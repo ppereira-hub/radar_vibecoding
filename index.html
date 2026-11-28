@@ -279,6 +279,20 @@
   .result-btn:hover { background: #f3f3f5; }
   .results { max-height: 220px; overflow: auto; margin-top: 8px; }
 
+  /* Novo: sugestões da IA no ecrã Agrupar */
+  .ai-card { padding: 18px; margin-bottom: 16px; }
+  .ai-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .ai-head h2 { font-size: 15px; margin: 0 0 2px; }
+  .ai-loading { display: flex; align-items: center; gap: 10px; margin-top: 14px; color: var(--muted); }
+  .spinner { width: 16px; height: 16px; border: 2px solid var(--line); border-top-color: var(--primary); border-radius: 50%; animation: spin .8s linear infinite; flex: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .ai-error { margin-top: 14px; background: var(--danger-soft); color: var(--danger); border-radius: var(--radius-sm); padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .ai-suggestion { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 14px; margin-top: 12px; }
+  .ai-suggestion .tag { display: inline-block; font-size: 12px; padding: 2px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); margin-bottom: 6px; }
+  .ai-suggestion ul { margin: 8px 0 0; padding-left: 18px; }
+  .ai-suggestion li { margin-bottom: 4px; }
+  .ai-suggestion .row { display: flex; gap: 8px; margin-top: 12px; }
+
   /* ---------- 11. JANELA LATERAL DE DETALHE (cinzenta, com cartões brancos, como "My agenda") ---------- */
   #panel-overlay { position: fixed; inset: 0; background: rgba(20, 20, 24, .2); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; }
   #panel-overlay.open { opacity: 1; pointer-events: auto; }
@@ -393,7 +407,10 @@ function freshUI() {
     openProblemId: null,        // problema aberto na janela lateral
     detailChannel: 'all', moveFor: null,
     heatAll: false,             // quadro "Problemas com mais comentários": mostrar todos?
-    modal: null                 // janela modal aberta (associar ou juntar)
+    modal: null,                // janela modal aberta (associar ou juntar)
+    // Novo: sugestões da IA no ecrã Agrupar
+    // status: 'idle' (nada pedido) | 'loading' (à espera) | 'error' (falhou) | 'done' (com sugestões)
+    ai: { status: 'idle', error: '', groups: [] }
   };
 }
 
@@ -917,9 +934,70 @@ function renderGroup() {
     </div>${panel}</div>`;
   }
 
-  return head + `<div class="card">
+  return head + renderAiSuggestions(list) + `<div class="card">
     <label class="list-head"><input type="checkbox" data-change="group-all" ${allSel ? 'checked' : ''}> Comentários por agrupar (${list.length})</label>
     ${items}</div>` + bar;
+}
+
+// Novo: cartão "Sugestões da IA" (aparece por cima da lista de comentários por agrupar)
+function renderAiSuggestions(list) {
+  const ai = ui.ai;
+  const loading = ai.status === 'loading';
+  const head = `<div class="ai-head"><div><h2>Sugestões da IA</h2>
+      <p class="sub small">A IA propõe problemas para os comentários por agrupar. Nada muda até aceitares.</p></div>
+    <button class="btn small ${loading ? '' : 'primary'}" data-action="ai-suggest" ${loading ? 'disabled' : ''}>
+      ${loading ? 'A analisar…' : (ai.status === 'done' ? 'Pedir novas sugestões' : 'Sugerir com IA')}</button></div>`;
+
+  let body = '';
+  if (loading) {
+    body = `<div class="ai-loading" role="status"><span class="spinner"></span>A analisar ${plural(list.length, 'comentário', 'comentários')}. Pode demorar alguns segundos.</div>`;
+  } else if (ai.status === 'error') {
+    body = `<div class="ai-error" role="alert"><span><b>Não foi possível obter sugestões.</b> ${esc(ai.error)}</span>
+      <button class="btn small" data-action="ai-suggest">Tentar outra vez</button></div>`;
+  } else if (ai.status === 'done') {
+    // Só mostra comentários que continuam por agrupar (podem ter sido agrupados entretanto)
+    const open = new Map(list.map(r => [r.id, r]));
+    const groups = ai.groups
+      .map((g, i) => ({ ...g, i, ids: g.commentIds.filter(id => open.has(id)), target: g.problemId ? problemById(g.problemId) : null }))
+      .filter(g => g.ids.length && (g.target || g.title));
+    body = groups.length ? groups.map(g => `<div class="ai-suggestion">
+        <span class="tag">${g.target ? 'Juntar a problema existente' : 'Novo problema'}</span>
+        <div><b>${esc(g.target ? g.target.title : g.title)}</b></div>
+        ${g.reason ? `<div class="meta">${esc(g.reason)}</div>` : ''}
+        <ul>${g.ids.map(id => `<li>${esc(open.get(id).text)}</li>`).join('')}</ul>
+        <div class="row">
+          <button class="btn small primary" data-action="ai-accept" data-i="${g.i}">${g.target ? 'Juntar' : 'Criar problema'} (${g.ids.length})</button>
+          <button class="btn small" data-action="ai-dismiss" data-i="${g.i}">Ignorar</button>
+        </div></div>`).join('')
+      : `<p class="muted small" style="margin:12px 0 0">Não há sugestões por rever.</p>`;
+  }
+  return `<div class="card ai-card">${head}${body}</div>`;
+}
+
+// Novo: pede sugestões à Netlify Function (que fala com a OpenAI; a key fica no Netlify)
+async function requestAiSuggestions() {
+  if (location.protocol === 'file:') {
+    ui.ai = { status: 'error', groups: [], error: 'A IA só funciona com a app publicada no Netlify (ou a correr com "netlify dev"), não com o ficheiro aberto diretamente no browser.' };
+    render(); return;
+  }
+  const comments = unassigned().map(r => ({ id: r.id, text: r.text, channel: r.channel }));
+  const problems = db.problems.map(p => ({ id: p.id, title: p.title }));
+  ui.ai = { status: 'loading', error: '', groups: [] };
+  render();
+  try {
+    const res = await fetch('/.netlify/functions/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ comments, problems })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `O servidor respondeu com o erro ${res.status}.`);
+    ui.ai = { status: 'done', error: '', groups: Array.isArray(data.groups) ? data.groups : [] };
+  } catch (e) {
+    const msg = e instanceof TypeError ? 'Sem ligação ao servidor. Verifica a internet e tenta outra vez.' : e.message;
+    ui.ai = { status: 'error', error: msg, groups: [] };
+  }
+  render();
 }
 
 // Passo 58: filtra títulos que contêm TODAS as palavras escritas
@@ -1267,6 +1345,31 @@ const actions = {
     saveDb();
     toast(`${plural(ids.length, 'comentário junto', 'comentários juntos')} a «${p.title}»`);
     ui.selected.clear(); ui.groupMode = null; render();
+  },
+  // Novo: sugestões da IA
+  'ai-suggest'() { requestAiSuggestions(); },
+  'ai-dismiss'(el) { ui.ai.groups[+el.dataset.i].commentIds = []; render(); },
+  'ai-accept'(el) {
+    const g = ui.ai.groups[+el.dataset.i];
+    const ids = g.commentIds.filter(id => unassigned().some(r => r.id === id));
+    g.commentIds = [];
+    if (!ids.length) { render(); return; }
+    let p = g.problemId ? problemById(g.problemId) : null;
+    const isNew = !p;
+    if (isNew) {
+      // Igual a "Criar problema" (passos 63–68), com o título sugerido
+      p = { id: uid(), title: g.title, screenId: null, link: '', status: 'Por analisar', createdAt: new Date().toISOString() };
+      db.problems.push(p);
+    }
+    db.reports.forEach(r => { if (ids.includes(r.id)) r.problemId = p.id; });
+    ids.forEach(id => ui.selected.delete(id));
+    saveDb();
+    if (isNew) {
+      ui.modal = { type: 'associate', problemId: p.id, screenSel: '', newName: '', link: '', suggestId: null, error: '', fromCreate: true };
+    } else {
+      toast(`${plural(ids.length, 'comentário junto', 'comentários juntos')} a «${p.title}»`);
+    }
+    render();
   },
   'open-create'() { ui.groupMode = null; ui.modal = { type: 'create', title: '', error: '' }; render(); },
   'create-problem'() {
