@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Radar — Feedback organizado</title>
+
+<!-- Fonte Inter (Google Fonts). Se não carregar, o browser usa a fonte do sistema (system-ui). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<!--
+  ============================================================
+  RADAR v1 — protótipo funcional num único ficheiro
+  ============================================================
+  Como está organizado este ficheiro:
+    1. <style>  → o aspeto visual (cores, tamanhos, componentes)
+    2. <body>   → quatro "contentores" vazios que o JavaScript preenche
+    3. <script> → a lógica: dados, regras do pseudocódigo e desenho dos ecrãs
+
+  IMPORTANTE (limitações deste protótipo):
+  - Não há servidor. Os dados ficam guardados no browser (localStorage),
+    separados por email. Se limpares os dados do browser, perdes tudo.
+  - O "link mágico" é simulado: não é enviado nenhum email.
+  - Os números do pseudocódigo (ex.: "passo 43") aparecem nos comentários
+    para conseguires ligar o código ao documento.
+-->
+
+<style>
+  /* =====================================================================
+     ESTILO v2 — inspirado na imagem de referência:
+     contentor claro com cantos muito arredondados, menu lateral claro,
+     cartões de resumo em cores pastel, botões em forma de pílula,
+     estados com bolinha de cor e janela lateral cinzenta com cartões brancos.
+     ===================================================================== */
+
+  /* ---------- 1. VARIÁVEIS DE DESIGN (os "tokens") ---------- */
+  :root {
+    --page: #e4e4e7;          /* fundo à volta da app */
+    --bg: #f7f7f8;            /* fundo da área principal */
+    --surface: #ffffff;       /* cartões e tabelas */
+    --panel: #ededef;         /* janela lateral (como a coluna direita da imagem) */
+    --sidebar: #fbfbfb;       /* menu lateral claro */
+    --text: #1d1d20;
+    --muted: #6f7079;
+    --border: #ebebee;
+    --line: #e2e2e6;          /* linhas divisórias */
+    --primary: #26262a;       /* botão principal (pílula escura) */
+    --primary-hover: #3a3a40;
+    --accent: #5b63c9;        /* links */
+    --accent-soft: #eceefb;
+    --danger: #d14343;
+    --danger-soft: #fcecec;
+    --warn: #b8660f;
+    --warn-soft: #fdf1dc;
+    --ok: #3f9a5c;
+    --ok-soft: #e5f3e9;
+    /* Cores pastel dos cartões de resumo */
+    --pastel-yellow: #f6d77c;
+    --pastel-blue: #cbd9e7;
+    --pastel-lilac: #e3d7ec;
+    --pastel-green: #d3e8d9;
+    /* Cores das bolinhas de estado */
+    --dot-analisar: #e8913a;
+    --dot-manut: #5b7fd6;
+    --dot-roadmap: #9a6fd0;
+    --dot-resolvido: #57a86c;
+    --radius-xl: 28px;
+    --radius: 18px;
+    --radius-sm: 12px;
+    --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--font); color: var(--text); background: var(--page); font-size: 14px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; letter-spacing: -.01em; }
+  h2 { font-size: 18px; font-weight: 600; margin: 0 0 6px; }
+  h3 { font-size: 16px; font-weight: 600; margin: 0; }
+  .sub { color: var(--muted); margin: 0; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  .err { color: var(--danger); margin: 8px 0 0; font-size: 13px; }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 10px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .spacer { flex: 1; }
+
+  /* ---------- 2. BOTÕES (pílulas, como "View all" e "Explore plans") ---------- */
+  .btn { font: inherit; font-weight: 500; border: 1px solid var(--line); background: var(--surface); color: var(--text);
+         padding: 9px 16px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .btn:hover { background: #f3f3f5; }
+  .btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn.primary:hover { background: var(--primary-hover); }
+  .btn.ghost { background: transparent; }
+  .btn.link { border: none; background: none; color: var(--accent); padding: 4px 0; border-radius: 0; }
+  .btn.link:hover { text-decoration: underline; background: none; }
+  .btn.danger-link { border: none; background: none; color: var(--danger); padding: 4px 0; border-radius: 0; }
+  .btn.small { padding: 6px 12px; font-size: 13px; }
+  .btn.full { width: 100%; justify-content: center; }
+  .btn[disabled] { opacity: .45; cursor: not-allowed; }
+  .btn svg { width: 16px; height: 16px; }
+
+  /* ---------- 3. CAMPOS DE FORMULÁRIO ---------- */
+  .field { display: block; margin-bottom: 14px; }
+  .field > span { display: block; font-weight: 500; margin-bottom: 6px; font-size: 13px; }
+  input[type=text], input[type=date], textarea, select {
+    font: inherit; width: 100%; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm);
+    background: #fff; color: var(--text);
+  }
+  input:focus, textarea:focus, select:focus { outline: 3px solid var(--accent-soft); border-color: #b9bde8; }
+  textarea { min-height: 180px; resize: vertical; }
+
+  /* ---------- 4. ECRÃS DE ENTRADA (login e configuração) ---------- */
+  .auth { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+  .auth-card { width: 100%; max-width: 420px; background: var(--surface); border-radius: var(--radius-xl); padding: 36px; box-shadow: 0 30px 60px rgba(0,0,0,.08); }
+  .auth-card .brand { color: var(--text); margin-bottom: 24px; padding: 0; }
+  .auth-card h1 { font-size: 24px; }
+  .auth-card form, .auth-card .stack { margin-top: 20px; display: grid; gap: 10px; }
+  .sim-note { background: var(--pastel-lilac); color: #4a3a5c; border-radius: var(--radius-sm); padding: 10px 14px; font-size: 13px; }
+
+  /* ---------- 5. ESTRUTURA DA APP (contentor arredondado + menu lateral claro) ---------- */
+  /* O fundo do contentor desenha a coluna do menu, para ela continuar quando a página é comprida */
+  .shell { display: flex; min-height: calc(100vh - 48px); margin: 24px;
+           background: linear-gradient(90deg, var(--sidebar) 231px, var(--border) 231px, var(--border) 232px, var(--bg) 232px); border-radius: var(--radius-xl);
+           overflow: clip; box-shadow: 0 30px 60px rgba(0,0,0,.07); }  /* "clip" (e não "hidden") para o menu ficar fixo ao fazer scroll */
+  .sidebar { width: 232px; flex-shrink: 0; background: linear-gradient(180deg, #fff 0%, var(--sidebar) 100%); color: var(--text);
+             border-right: 1px solid var(--border); border-top-left-radius: var(--radius-xl); padding: 30px 0 22px; display: flex; flex-direction: column;
+             position: sticky; top: 24px; height: calc(100vh - 48px); }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 24px; margin-bottom: 36px; }
+  .brand svg { width: 30px; height: 30px; flex-shrink: 0; }
+  .brand-name { font-weight: 700; font-size: 18px; }
+  .team { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
+  .nav { display: grid; gap: 4px; padding-right: 20px; }
+  /* Item do menu: o ativo tem fundo cinzento e uma barra escura à esquerda (como "Home" na imagem) */
+  .nav-item { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 24px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+              color: #4a4b53; background: none; border: none; font: inherit; cursor: pointer; text-align: left; }
+  .nav-item svg { width: 18px; height: 18px; color: #8a8b93; }
+  .nav-item:hover { background: #f2f2f4; }
+  .nav-item.active { background: #efeff1; color: var(--text); font-weight: 600; }
+  .nav-item.active::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; border-radius: 0 3px 3px 0; background: var(--primary); }
+  .nav-item.active svg { color: var(--text); }
+  .demo-badge { margin: 18px 24px 0; font-size: 12px; background: #fdf1d0; color: #7a5a0c; padding: 7px 12px; border-radius: 999px; text-align: center; }
+  /* Rodapé do menu (email + Sair), no lugar do bloco "Join Premium" */
+  .side-foot { margin: auto 18px 0; text-align: center; padding: 16px 12px; }
+  .side-foot .user { font-size: 12px; color: var(--muted); word-break: break-all; margin-bottom: 10px; }
+  .side-btn { background: var(--primary); color: #fff; border-color: var(--primary); width: 100%; justify-content: center; }
+  .side-btn:hover { background: var(--primary-hover); }
+  .main { flex: 1; padding: 32px 36px 80px; min-width: 0; }
+
+  /* Cabeçalho de cada página (como "Welcome back, Emily!") */
+  .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 26px; flex-wrap: wrap; }
+  .head-actions { display: flex; gap: 10px; align-items: center; }
+  .select-pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 0 6px 0 14px; }
+  .select-pill svg { width: 16px; height: 16px; color: var(--muted); }
+  .select-pill select { border: none; padding: 9px 6px; width: auto; font-weight: 500; background: transparent; outline: none; }
+
+  /* ---------- 6. CARTÕES, AVISOS E ESTADOS VAZIOS ---------- */
+  .card { background: var(--surface); border: none; border-radius: var(--radius); }
+  .card.pad { padding: 24px; }
+
+  /* Cartões de resumo em cores pastel (como "Unpaid invoices", "Account balance", "Pending") */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 30px; }
+  .stat { display: flex; flex-direction: column; justify-content: flex-start; min-height: 128px; padding: 20px; border-radius: var(--radius); }
+  .stat:nth-child(1) { background: var(--pastel-yellow); }
+  .stat:nth-child(2) { background: var(--pastel-blue); }
+  .stat:nth-child(3) { background: var(--pastel-lilac); }
+  .stat:nth-child(4) { background: var(--pastel-green); }
+  .stat-top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }   /* ícone + número na mesma linha */
+  .stat-icon { width: 40px; height: 40px; border-radius: 50%; background: #fff; color: var(--text); display: grid; place-items: center; flex-shrink: 0; }
+  .stat-icon svg { width: 18px; height: 18px; }
+  .stat-num { font-size: 32px; font-weight: 600; letter-spacing: -.02em; line-height: 1; }
+  .stat-label { font-weight: 500; color: #2a2a2e; }
+  .stat-sub { color: rgba(29,29,32,.7); font-size: 12px; margin-top: 4px; }
+
+  /* Quadro "Problemas com mais comentários": título fora do cartão, como "Recent Messages" */
+  .heat-section { background: none; padding: 0; margin-bottom: 30px; }
+  .heat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .heat-card { text-align: left; font: inherit; border: none; border-radius: var(--radius); padding: 16px 18px; cursor: pointer; min-height: 132px;
+               display: flex; flex-direction: column; gap: 4px; transition: transform .12s, box-shadow .12s; }
+  .heat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,.06); }
+  .heat-num { font-size: 28px; font-weight: 600; line-height: 1.1; }
+  .heat-extra { font-size: 12px; font-weight: 500; opacity: .75; }
+  .heat-title { font-weight: 600; margin-top: 6px; }
+  .heat-meta { font-size: 12px; opacity: .7; margin-top: auto; padding-top: 6px; }
+  /* Intensidade em escala de amarelo: do mais claro (menos comentários) ao mais forte (mais comentários).
+     O texto fica sempre escuro, porque se lê bem em todos os tons de amarelo. */
+  .heat-1 { background: #fdf7e3; color: var(--text); }
+  .heat-2 { background: #fbebb5; color: var(--text); }
+  .heat-3 { background: var(--pastel-yellow); color: var(--text); }
+  .heat-4 { background: #eeb83c; color: var(--text); }
+
+  .banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #fdf1d0; color: #6b4e08;
+            padding: 12px 14px 12px 18px; border-radius: 999px; margin-bottom: 22px; }
+  .empty { text-align: center; padding: 48px 24px; }
+  .empty p { color: var(--muted); margin: 0 0 20px; }
+  .steps { list-style: none; padding: 0; margin: 0 auto 24px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .steps li { display: flex; align-items: center; gap: 10px; background: var(--bg); border-radius: 999px; padding: 10px 18px 10px 10px; font-weight: 500; }
+  .steps li span { width: 26px; height: 26px; border-radius: 50%; background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 13px; }
+  .success-icon { width: 48px; height: 48px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); display: grid; place-items: center; margin: 0 auto 14px; }
+  .success-icon svg { width: 24px; height: 24px; }
+
+  /* ---------- 7. FILTROS (separadores em pílula) ---------- */
+  .toolbar { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tab { font: inherit; font-weight: 500; border: 1px solid var(--line); background: var(--surface); color: var(--text); padding: 7px 14px; border-radius: 999px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
+  .tab:hover { background: #f3f3f5; }
+  .tab .count { background: #efeff1; border-radius: 999px; padding: 0 8px; font-size: 12px; }
+  .tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .tab.active .count { background: rgba(255,255,255,.18); }
+  .filters { display: flex; gap: 8px; }
+  .filters select { width: auto; padding: 7px 12px; border-radius: 999px; }
+
+  /* ---------- 8. TABELAS (como "Session Requests": cabeçalho cinzento, linhas finas) ---------- */
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-weight: 400; color: var(--muted); font-size: 13px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  td { padding: 14px 18px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr.clickable { cursor: pointer; }
+  tr.clickable:hover td { background: #fafafb; }
+  .p-title { font-weight: 500; }
+  .p-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .unknown { color: var(--muted); font-style: italic; }
+
+  /* Etiquetas de estado: pílula branca com bolinha de cor (como "Approved", "Pending", "Declined") */
+  .status { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px; border-radius: 999px; font-weight: 500; font-size: 13px;
+            white-space: nowrap; background: #fff; color: var(--text); border: 1px solid var(--line); }
+  .status::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: currentColor; flex-shrink: 0;
+                    box-shadow: inset 0 0 0 4px rgba(255,255,255,.45); }
+  .st-analisar::before { background: var(--dot-analisar); }
+  .st-manut::before { background: var(--dot-manut); }
+  .st-roadmap::before { background: var(--dot-roadmap); }
+  .st-resolvido::before { background: var(--dot-resolvido); }
+  /* No detalhe o estado é um menu: pílula com o texto na cor do estado */
+  select.status { padding: 6px 12px; border: 1px solid var(--line) !important; background: #fff; }
+  select.st-analisar { color: var(--dot-analisar); }
+  select.st-manut { color: var(--dot-manut); }
+  select.st-roadmap { color: var(--dot-roadmap); }
+  select.st-resolvido { color: var(--dot-resolvido); }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* Chips de avisos/erros na revisão */
+  .chip { display: inline-block; font-size: 12px; padding: 3px 10px; border-radius: 999px; margin: 2px 4px 2px 0; }
+  .chip.error { background: var(--danger-soft); color: var(--danger); }
+  .chip.warn { background: var(--warn-soft); color: var(--warn); }
+  .chip.neutral { background: #efeff1; color: #44454d; }
+  tr.excluded td { opacity: .5; }
+  .review-table td { vertical-align: top; padding: 12px 14px; }
+  .review-table select, .review-table input[type=text] { padding: 7px 10px; font-size: 13px; }
+  .cell-text { max-width: 360px; white-space: pre-wrap; }
+  .truncate { display: inline-block; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+
+  /* ---------- 9. IMPORTAR ---------- */
+  .methods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; max-width: 760px; }
+  .method { text-align: left; font: inherit; background: var(--surface); border: 2px solid transparent; border-radius: var(--radius); padding: 18px; cursor: pointer; }
+  .method:hover { border-color: var(--line); }
+  .method.active { border-color: var(--primary); }
+  .method b { display: block; margin-bottom: 2px; }
+  .form-card { max-width: 760px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .dropzone { display: block; border: 1.5px dashed #cfcfd6; border-radius: var(--radius); padding: 32px; text-align: center; cursor: pointer; background: var(--bg); }
+  .dropzone:hover { border-color: var(--primary); }
+  .dropzone input { display: none; }
+
+  /* ---------- 10. AGRUPAR ---------- */
+  .back { margin-bottom: 12px; font-size: 13px; }
+  .report-item { display: flex; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--border); align-items: flex-start; cursor: pointer; }
+  .report-item:last-child { border-bottom: none; }
+  .report-item.selected { background: #f3f1f8; }
+  .report-item input { margin-top: 3px; accent-color: var(--primary); }
+  .meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .list-head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line); font-weight: 500; }
+  .list-head input, td input[type=checkbox], th input[type=checkbox] { accent-color: var(--primary); }
+  .action-bar { position: sticky; bottom: 16px; margin-top: 16px; background: var(--primary); color: #fff; border-radius: var(--radius); padding: 14px 18px; box-shadow: 0 14px 34px rgba(0,0,0,.18); }
+  .action-bar .btn { background: #3a3a40; color: #fff; border-color: #4a4a52; }
+  .action-bar .btn.active { background: #fff; color: var(--text); }
+  .mode-panel { margin-top: 12px; background: #fff; color: var(--text); border-radius: var(--radius-sm); padding: 14px; }
+  .result-btn { display: block; width: 100%; text-align: left; font: inherit; background: none; border: none; border-radius: 10px; padding: 9px 10px; cursor: pointer; }
+  .result-btn:hover { background: #f3f3f5; }
+  .results { max-height: 220px; overflow: auto; margin-top: 8px; }
+
+  /* ---------- 11. JANELA LATERAL DE DETALHE (cinzenta, com cartões brancos, como "My agenda") ---------- */
+  #panel-overlay { position: fixed; inset: 0; background: rgba(20, 20, 24, .2); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; }
+  #panel-overlay.open { opacity: 1; pointer-events: auto; }
+  #panel { position: fixed; top: 12px; right: 12px; bottom: 12px; width: min(540px, calc(100% - 24px)); background: var(--panel); z-index: 21; border-radius: var(--radius-xl);
+           transform: translateX(110%); transition: transform .25s ease; overflow-y: auto; box-shadow: 0 20px 50px rgba(0,0,0,.12); }
+  #panel.open { transform: translateX(0); }
+  .panel-head { display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; position: sticky; top: 0; background: var(--panel); z-index: 1; }
+  .panel-body { padding: 4px 24px 28px; }
+  .title-input { font-size: 20px !important; font-weight: 600; border-color: transparent !important; background: transparent !important; padding: 6px 8px !important; margin-left: -8px; }
+  .title-input:hover { border-color: #d6d6db !important; }
+  .meta-grid { display: grid; grid-template-columns: 110px 1fr; gap: 12px 16px; margin: 14px 0 26px; align-items: center; background: #fff; border-radius: var(--radius); padding: 18px; }
+  .meta-grid dt { color: var(--muted); font-size: 13px; }
+  .meta-grid dd { margin: 0; }
+  .meta-grid select { width: auto; padding: 6px 12px; }
+  .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 12px; }
+  .section-head { flex-wrap: wrap; }
+  .section-head h3 { white-space: nowrap; }
+  .section-head .row { flex-wrap: nowrap; justify-content: flex-end; }
+  .section-head select { width: auto; padding: 6px 12px; font-size: 13px; border-radius: 999px; }
+  .evidence { background: #fff; border-radius: var(--radius); padding: 16px 18px; margin-bottom: 10px; }
+  .evidence p { margin: 0 0 8px; white-space: pre-wrap; }
+  .evidence .actions { display: flex; gap: 16px; margin-top: 8px; flex-wrap: wrap; }
+  .move-box { display: flex; gap: 8px; margin-top: 10px; }
+  .move-box select { padding: 7px 10px; }
+  .panel-foot { padding-top: 14px; margin-top: 14px; }
+  .panel-foot .btn { width: 100%; justify-content: center; background: transparent; border-color: #cfcfd5; }
+  .icon-btn { border: none; background: #fff; cursor: pointer; padding: 8px; border-radius: 50%; color: var(--text); }
+  .icon-btn:hover { background: #f6f6f7; }
+  .icon-btn svg { width: 16px; height: 16px; display: block; }
+
+  /* ---------- 12. JANELA MODAL E MENSAGENS (toast) ---------- */
+  .modal-bg { position: fixed; inset: 0; background: rgba(20, 20, 24, .35); display: grid; place-items: center; z-index: 30; padding: 16px; }
+  .modal { background: #fff; border-radius: 24px; width: 100%; max-width: 440px; padding: 26px; box-shadow: 0 24px 60px rgba(0,0,0,.18); }
+  .attach-list { max-height: 340px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+  .modal .foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+  .note { background: #fdf1d0; color: #6b4e08; border-radius: var(--radius-sm); padding: 10px 14px; font-size: 13px; margin-bottom: 12px; }
+  #toast-root { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); z-index: 40; display: grid; gap: 8px; }
+  .toast { background: var(--primary); color: #fff; padding: 12px 20px; border-radius: 999px; box-shadow: 0 10px 30px rgba(0,0,0,.2); animation: up .2s ease; }
+  @keyframes up { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  /* ---------- 13. ECRÃS PEQUENOS ---------- */
+  @media (max-width: 820px) {
+    .shell { flex-direction: column; margin: 0; border-radius: 0; min-height: 100vh; background: var(--bg); }
+    .sidebar { width: 100%; height: auto; position: static; flex-direction: row; align-items: center; gap: 12px; padding: 12px; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--border); }
+    .brand { margin: 0; padding: 0 8px; }
+    .nav { display: flex; padding: 0; }
+    .nav-item { border-radius: 999px; padding: 8px 14px; }
+    .nav-item.active::before { display: none; }
+    .side-foot { margin: 0 0 0 auto; padding: 0; display: flex; gap: 8px; align-items: center; }
+    .side-foot .user { display: none; }
+    .main { padding: 20px 16px 80px; }
+    .methods, .grid-2 { grid-template-columns: 1fr; }
+    .hide-sm { display: none; }
+  }
+</style>
+</head>
+
+<body>
+  <!-- O JavaScript desenha tudo dentro destes contentores -->
+  <div id="app"></div>                                       <!-- ecrã atual -->
+  <div id="panel-overlay" data-action="close-panel"></div>   <!-- fundo escurecido da janela lateral -->
+  <aside id="panel" aria-label="Detalhe do problema"></aside><!-- janela lateral de detalhe -->
+  <div id="modal-root"></div>                                <!-- janelas modais -->
+  <div id="toast-root" aria-live="polite"></div>             <!-- mensagens curtas de confirmação -->
+
+<script>
+/* =====================================================================
+   PARTE 1 — LISTAS FIXAS (decisões de 27/11/2026)
+   ===================================================================== */
+
+// Canais permitidos. No CSV a coluna "canal" tem de usar exatamente estes nomes.
+const CHANNELS = ['Email', 'Slack', 'Zendesk', 'Google My Business', 'Facebook', 'Trustpilot',
+                  'Portal da Queixa', 'Opiniões Verificadas', 'Inquérito', 'Reunião', 'Outro'];
+
+// Os 4 estados de um problema (Canvas de 21/11).
+const STATUSES = ['Por analisar', 'Manutenção', 'Roadmap', 'Resolvido'];
+const STATUS_CLASS = { 'Por analisar': 'st-analisar', 'Manutenção': 'st-manut', 'Roadmap': 'st-roadmap', 'Resolvido': 'st-resolvido' };
+
+// Períodos do filtro da lista (30 dias por defeito).
+const PERIODS = [['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'], ['90', 'Últimos 90 dias'], ['all', 'Todo o período']];
+
+// Nomes usados para guardar no browser.
+const STORE_PREFIX = 'radar-v1:';      // + email → dados dessa conta
+const SESSION_KEY = 'radar-v1-sessao'; // email com sessão iniciada
+
+
+/* =====================================================================
+   PARTE 2 — O ESTADO DA APP
+   Pensa nisto como o "ficheiro Figma" da app em memória:
+   - session: quem está autenticado
+   - db: os dados guardados da equipa (comentários, problemas, ecrãs/fluxos)
+   - ui: o que está visível agora (ecrã, filtros, seleções, janelas abertas)
+   ===================================================================== */
+
+let session = { email: null };
+let db = null;  // { team:{name}, reports:[], problems:[], screens:[], demo:false }
+let ui = freshUI();
+
+// Estado inicial da interface (usado ao arrancar e ao sair).
+function freshUI() {
+  return {
+    auth: { step: 'email', email: '', error: '' },  // login: 'email' ou 'sent'
+    setupError: '',
+    view: 'problemas',          // problemas | importar | rever | guardado | agrupar
+    period: '30', screenFilter: 'all', statusFilter: 'all', sort: 'volume',
+    importTab: 'texto', importError: '', csvError: false,
+    pasteDraft: { text: '', channel: '', date: '' },
+    review: null,               // linhas em revisão antes de guardar
+    saveResult: null,
+    selected: new Set(),        // comentários selecionados no ecrã Agrupar
+    groupMode: null, groupError: '', groupSearch: '',
+    openProblemId: null,        // problema aberto na janela lateral
+    detailChannel: 'all', moveFor: null,
+    heatAll: false,             // quadro "Problemas com mais comentários": mostrar todos?
+    modal: null                 // janela modal aberta (associar ou juntar)
+  };
+}
+
+
+/* =====================================================================
+   PARTE 3 — PEQUENAS FERRAMENTAS (funções auxiliares)
+   ===================================================================== */
+
+// Cria um identificador único (como o ID de uma camada no Figma).
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+// Protege o texto dos utilizadores antes de o mostrar (evita que "<b>" num comentário vire HTML).
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// Datas: na interface usamos DD/MM/AAAA; por dentro guardamos AAAA-MM-DD (fácil de comparar).
+function dmyToIso(s) {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec((s || '').trim());
+  if (!m) return null;
+  const [, d, mo, y] = m;
+  const dt = new Date(+y, +mo - 1, +d);
+  // Recusa datas impossíveis, como 31/02/2026
+  if (dt.getFullYear() !== +y || dt.getMonth() !== +mo - 1 || dt.getDate() !== +d) return null;
+  return `${y}-${mo}-${d}`;
+}
+function isoToDmy(iso) { if (!iso) return ''; const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; }
+function localIso(t) { return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; }
+function daysAgoIso(n) { const t = new Date(); t.setDate(t.getDate() - n); return localIso(t); }
+
+// Um comentário conta no período se tiver data e essa data estiver dentro do período escolhido.
+// Comentários sem data nunca contam (passo 42).
+function inPeriod(iso) {
+  if (!iso) return false;
+  if (ui.period === 'all') return true;
+  return iso >= daysAgoIso(Number(ui.period));
+}
+
+// Normaliza texto para comparar (minúsculas, sem acentos, sem espaços a mais). Usado nos duplicados e na pesquisa.
+function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim(); }
+
+// Um quadro de contagem (ícone, número, legenda e linha de detalhe)
+// Layout dos cartões de resumo: ícone à esquerda, alinhado com o número grande;
+// por baixo, o rótulo e a linha de detalhe.
+function statCard(icon, num, label, sub) {
+  return `<div class="stat">
+    <div class="stat-top"><div class="stat-icon">${icon}</div><div class="stat-num">${num}</div></div>
+    <div class="stat-label">${label}</div>
+    <div class="stat-sub">${sub}</div>
+  </div>`;
+}
+
+// Texto do botão da janela "Associar comentários"
+function attachLabel(n) { return n ? `Associar ${plural(n, 'comentário', 'comentários')}` : 'Seleciona comentários'; }
+
+// "1 comentário" / "3 comentários"
+function plural(n, one, many) { return `${n} ${n === 1 ? one : many}`; }
+
+// Atalhos para encontrar dados
+const problemById = id => db.problems.find(p => p.id === id);
+const reportsOf = pid => db.reports.filter(r => r.problemId === pid);
+const unassigned = () => db.reports.filter(r => !r.problemId);
+function screenName(id) { const s = db.screens.find(x => x.id === id); return s ? s.name : null; }
+
+// Ordena comentários do mais recente para o mais antigo; os sem data ficam no fim.
+function byDateDesc(a, b) {
+  if (a.date && b.date) return b.date.localeCompare(a.date);
+  if (a.date) return -1;
+  if (b.date) return 1;
+  return b.importedAt.localeCompare(a.importedAt);
+}
+
+// Números de um problema para a lista e o detalhe (passos 83–85 e 90).
+function problemStats(p) {
+  const rs = reportsOf(p.id);
+  const undated = rs.filter(r => !r.date).length;
+  // "Atividade mais recente" = data do comentário mais recente (ou data de importação, se não tiver data). [Suposição]
+  const last = rs.reduce((m, r) => { const v = r.date || r.importedAt.slice(0, 10); return v > m ? v : m; }, '');
+  return { total: rs.length, undated, inPeriod: rs.filter(r => inPeriod(r.date)).length, onlyUndated: rs.length > 0 && undated === rs.length, last };
+}
+
+// Mensagem curta no fundo do ecrã que desaparece sozinha.
+function toast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  document.getElementById('toast-root').appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+
+/* =====================================================================
+   PARTE 4 — GUARDAR E LER DADOS (no browser)
+   Num produto real isto seria o servidor. Aqui usamos o localStorage.
+   Se falhar (ex.: browser em modo privado e cheio), devolvemos "false"
+   para a interface mostrar o erro do passo 50.
+   ===================================================================== */
+
+function loadAccount(email) {
+  try { const raw = localStorage.getItem(STORE_PREFIX + email); return raw ? JSON.parse(raw) : null; }
+  catch (e) { return null; }
+}
+function saveDb() {
+  try { localStorage.setItem(STORE_PREFIX + session.email, JSON.stringify(db)); return true; }
+  catch (e) { return false; }
+}
+function saveSession() { try { session.email ? localStorage.setItem(SESSION_KEY, session.email) : localStorage.removeItem(SESSION_KEY); } catch (e) {} }
+
+
+/* =====================================================================
+   PARTE 5 — ÍCONES (SVG simples, desenhados com traço)
+   ===================================================================== */
+
+const ic = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+const ICON = {
+  logo: `<svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="14" stroke="#7b8cff" stroke-width="2.5"/><path d="M16 6a10 10 0 0 1 10 10" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M16 11a5 5 0 0 1 5 5" stroke="#b9c2ff" stroke-width="2.5" stroke-linecap="round"/><circle cx="16" cy="16" r="2.2" fill="#fff"/></svg>`,
+  chart: ic('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+  upload: ic('<path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>'),
+  cal: ic('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>'),
+  check: ic('<path d="M5 12l5 5L20 7"/>'),
+  close: ic('<path d="M6 6l12 12M18 6L6 18"/>'),
+  grid: ic('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
+  alert: ic('<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>'),
+  monitor: ic('<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'),
+  ext: ic('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>')
+};
+// Logótipo com texto escuro (para os ecrãs de entrada, que têm fundo branco)
+const logoDark = () => `<div class="brand">${ICON.logo.replace('#fff', '#15161b').replace('#fff', '#15161b')}<span class="brand-name">Radar</span></div>`;
+
+
+/* =====================================================================
+   PARTE 6 — DESENHAR OS ECRÃS
+   Cada função "render..." devolve o HTML de um ecrã a partir do estado.
+   Sempre que algo muda, chamamos render() e o ecrã é redesenhado.
+   ===================================================================== */
+
+// Função principal: decide que ecrã mostrar.
+function render() {
+  const app = document.getElementById('app');
+  if (!session.email) app.innerHTML = renderAuth();          // A. Entrar
+  else if (!db.team) app.innerHTML = renderSetup();          // B. Configuração inicial
+  else app.innerHTML = renderShell(renderView());            // App com menu (D)
+  renderPanel();
+  renderModal();
+}
+
+/* ---------- A. ENTRAR (passos 1–10) ---------- */
+function renderAuth() {
+  const a = ui.auth;
+  if (a.step === 'email') {
+    return `<div class="auth"><div class="auth-card">
+      ${logoDark()}
+      <h1>Entrar</h1>
+      <p class="sub">Recebe um link de acesso no teu email. Não precisas de palavra-passe.</p>
+      <form data-submit="send-link" novalidate>
+        <label class="field" style="margin:0"><span>Email</span>
+          <input type="text" id="login-email" inputmode="email" autocomplete="email" placeholder="nome@empresa.pt" value="${esc(a.email)}">
+        </label>
+        ${a.error ? `<p class="err" style="margin:0">${a.error}</p>` : ''}
+        <button class="btn primary full" type="submit">Enviar link de acesso</button>
+      </form>
+    </div></div>`;
+  }
+  // Passo 6: link "enviado"
+  return `<div class="auth"><div class="auth-card">
+    ${logoDark()}
+    <h1>Verifica o teu email</h1>
+    <p class="sub">Enviámos um link para <b>${esc(a.email)}</b>.</p>
+    <div class="stack">
+      <div class="sim-note"><b>Simulação:</b> este protótipo não envia emails. Carrega em "Abrir link" para fazer de conta que abriste o email.</div>
+      <button class="btn primary full" data-action="open-link">Abrir link (simulação)</button>
+      <button class="btn full" data-action="resend">Reenviar</button>
+      <button class="btn link" data-action="change-email">Usar outro email</button>
+    </div>
+  </div></div>`;
+}
+
+/* ---------- B. CONFIGURAÇÃO INICIAL (passos 11–16) ---------- */
+function renderSetup() {
+  return `<div class="auth"><div class="auth-card">
+    ${logoDark()}
+    <h1>Bem-vindo ao Radar</h1>
+    <p class="sub">Como se chama a tua equipa ou empresa? Os dados ficam separados por equipa.</p>
+    <form data-submit="create-team" novalidate>
+      <label class="field" style="margin:0"><span>Nome da equipa ou empresa</span>
+        <input type="text" id="team-name" placeholder="Ex.: Equipa Produto">
+      </label>
+      ${ui.setupError ? `<p class="err" style="margin:0">${ui.setupError}</p>` : ''}
+      <button class="btn primary full" type="submit">Começar</button>
+    </form>
+  </div></div>`;
+}
+
+/* ---------- D. ESTRUTURA COM MENU LATERAL (passos 19–20) ---------- */
+function renderShell(content) {
+  const isImport = ['importar', 'rever', 'guardado'].includes(ui.view);
+  const navItem = (view, label, icon, active) =>
+    `<button class="nav-item ${active ? 'active' : ''}" data-action="go" data-view="${view}">${icon}<span>${label}</span></button>`;
+  return `<div class="shell">
+    <aside class="sidebar">
+      <div class="brand">${ICON.logo.replace('#fff', '#1d1d20').replace('#fff', '#1d1d20')}<div><div class="brand-name">Radar</div><div class="team">${esc(db.team.name)}</div></div></div>
+      <nav class="nav">
+        ${navItem('problemas', 'Problemas', ICON.chart, !isImport)}
+        ${navItem('importar', 'Importar', ICON.upload, isImport)}
+      </nav>
+      ${db.demo ? '<div class="demo-badge hide-sm">A usar dados fictícios</div>' : ''}
+      <div class="side-foot">
+        <div class="user">${esc(session.email)}</div>
+        <button class="btn side-btn small" data-action="logout">Sair</button>
+      </div>
+    </aside>
+    <main class="main">${content}</main>
+  </div>`;
+}
+
+// Escolhe o conteúdo da área principal
+function renderView() {
+  switch (ui.view) {
+    case 'importar': return renderImport();
+    case 'rever': return renderReview();
+    case 'guardado': return renderSaved();
+    case 'agrupar': return renderGroup();
+    default: return renderProblems();
+  }
+}
+
+/* ---------- C + I. LISTA DE PROBLEMAS (passos 17–18 e 80–89) ---------- */
+function renderProblems() {
+  const hasReports = db.reports.length > 0;
+  const head = `<header class="page-head">
+    <div><h1>Problemas</h1><p class="sub">Feedback organizado por problemas e pelos ecrãs ou fluxos do produto.</p></div>
+    <div class="head-actions">
+      ${hasReports ? `<label class="select-pill">${ICON.cal}
+        <select data-change="period" aria-label="Período">
+          ${PERIODS.map(([v, l]) => `<option value="${v}" ${ui.period === v ? 'selected' : ''}>${l}</option>`).join('')}
+        </select></label>` : ''}
+      <button class="btn primary" data-action="go" data-view="importar">${ICON.upload} Importar feedback</button>
+    </div>
+  </header>`;
+
+  // Passo 17: estado vazio com 3 passos (substitui o product tour)
+  if (!hasReports) {
+    return head + `<div class="card empty">
+      <h2>Começa por importar feedback</h2>
+      <p>Em três passos transformas comentários dispersos em problemas localizados no produto.</p>
+      <ol class="steps"><li><span>1</span>Importa feedback</li><li><span>2</span>Agrupa em problemas</li><li><span>3</span>Associa a ecrãs ou fluxos</li></ol>
+      <div class="row" style="justify-content:center">
+        <button class="btn primary" data-action="go" data-view="importar">Importar feedback</button>
+        <button class="btn" data-action="demo">Experimentar com dados fictícios</button>
+      </div>
+    </div>`;
+  }
+
+  // Novo (28/11): quadro com o número de comentários importados.
+  // Mostra o total e quantos têm data dentro do período escolhido. Sem percentagens de crescimento.
+  const total = db.reports.length;
+  const inP = db.reports.filter(r => inPeriod(r.date)).length;
+  const noDate = db.reports.filter(r => !r.date).length;
+  const periodText = PERIODS.find(p => p[0] === ui.period)[1].toLowerCase();
+
+  // Novo (28/11): mais 3 quadros. Contam o total atual (não dependem do período).
+  // Problemas ativos = todos os que não estão "Resolvido".
+  const resolved = db.problems.filter(p => p.status === 'Resolvido').length;
+  const active = db.problems.length - resolved;
+  // Comentários sem ecrã = comentários em problemas "Por identificar" + comentários ainda por agrupar
+  const unknownIds = new Set(db.problems.filter(p => !p.screenId).map(p => p.id));
+  const inUnknown = db.reports.filter(r => unknownIds.has(r.problemId)).length;
+  const notGrouped = unassigned().length;
+  const noScreen = inUnknown + notGrouped;
+  // Ecrãs/fluxos que têm pelo menos um problema associado
+  const screensUsed = new Set(db.problems.filter(p => p.screenId).map(p => p.screenId)).size;
+
+  const stats = `<div class="stats">
+    ${statCard(ICON.upload, total, total === 1 ? 'Comentário importado' : 'Comentários importados',
+        `${inP} no período (${periodText})${noDate ? ` · ${noDate} sem data` : ''}`)}
+    ${statCard(ICON.grid, active, active === 1 ? 'Problema ativo' : 'Problemas ativos',
+        `${resolved} ${resolved === 1 ? 'resolvido' : 'resolvidos'} · ${db.problems.length} no total`)}
+    ${statCard(ICON.alert, noScreen, noScreen === 1 ? 'Comentário sem ecrã associado' : 'Comentários sem ecrã associado',
+        `${inUnknown} em problemas "Por identificar" · ${notGrouped} por agrupar`)}
+    ${statCard(ICON.monitor, screensUsed, screensUsed === 1 ? 'Ecrã/fluxo com problemas' : 'Ecrãs/fluxos com problemas',
+        `de ${db.screens.length} ${db.screens.length === 1 ? 'ecrã/fluxo criado' : 'ecrãs/fluxos criados'}`)}
+  </div>`;
+
+  // Novo (28/11): quadro "Problemas com mais comentários".
+  // O número grande é o TOTAL de comentários do problema (com e sem data, de qualquer período).
+  // Por baixo, a divisão: quantos estão no período escolhido, sem data e fora do período.
+  // A ordem e a cor também usam o total. Mede volume de feedback, NÃO utilização nem gravidade.
+  const ranked = db.problems.map(p => { const s = problemStats(p); return { p, total: s.total, n: s.inPeriod, undated: s.undated, outside: s.total - s.inPeriod - s.undated }; })
+    .filter(x => x.total > 0)
+    .sort((a, b) => b.total - a.total || b.n - a.n)
+    ;
+  // Por defeito mostra só os 5 primeiros; "Ver mais" mostra os restantes no mesmo quadro
+  const visible = ui.heatAll ? ranked : ranked.slice(0, 5);
+  const max = ranked.length ? ranked[0].total : 0;
+  const heatCards = visible.map(({ p, total, n, undated, outside }) => {
+    const level = Math.max(1, Math.ceil((total / max) * 4));  // intensidade de 1 a 4
+    const screen = screenName(p.screenId);
+    // Divisão do total (só mostra as partes que existem)
+    const parts = [`${n} no período`, undated ? `${undated} sem data` : '', outside ? `${outside} fora do período` : ''].filter(Boolean).join(' · ');
+    return `<button class="heat-card heat-${level}" data-action="open-problem" data-id="${p.id}">
+      <div class="heat-num">${total}</div>
+      <div class="heat-extra">${parts}</div>
+      <div class="heat-title">${esc(p.title)}</div>
+      <div class="heat-meta">${screen ? esc(screen) : 'Por identificar'} · ${p.status}</div>
+    </button>`;
+  }).join('');
+  const heat = `<section class="card heat-section">
+    <div class="section-head"><h3>Problemas com mais comentários</h3>
+      ${ranked.length > 5 ? `<button class="btn link small" data-action="toggle-heat">${ui.heatAll ? 'Ver menos' : `Ver mais (${ranked.length - 5})`}</button>` : ''}</div>
+    ${ranked.length ? `<div class="heat-grid">${heatCards}</div>
+      <p class="hint">O número grande é o total de comentários do problema; "no período" refere-se a: ${periodText}. Cor mais intensa = mais comentários no total. Indica volume de feedback, não gravidade nem frequência de uso.</p>`
+      : `<p class="muted" style="margin:0">Ainda não há comentários associados a problemas.</p>`}
+  </section>`;
+
+  // Passo 80: aviso de comentários por agrupar
+  const n = unassigned().length;
+  const banner = n ? `<div class="banner"><span><b>${plural(n, 'comentário', 'comentários')} por agrupar.</b> Junta-os a problemas para aparecerem nesta lista.</span>
+    <button class="btn small primary" data-action="go" data-view="agrupar">Agrupar</button></div>` : '';
+
+  // Passo 81: filtros. Primeiro o filtro de ecrã/fluxo…
+  const base = db.problems.filter(p => ui.screenFilter === 'all' || (ui.screenFilter === 'none' ? !p.screenId : p.screenId === ui.screenFilter));
+  // …depois os separadores de estado, com contagens
+  const tabs = [['all', 'Todos', base.length], ...STATUSES.map(s => [s, s, base.filter(p => p.status === s).length])];
+  let list = base.filter(p => ui.statusFilter === 'all' || p.status === ui.statusFilter).map(p => ({ p, s: problemStats(p) }));
+
+  // Passo 82: ordenação
+  if (ui.sort === 'volume') list.sort((a, b) => b.s.inPeriod - a.s.inPeriod || b.s.total - a.s.total);
+  else list.sort((a, b) => b.s.last.localeCompare(a.s.last));
+
+  const toolbar = `<div class="toolbar">
+    <div class="tabs">${tabs.map(([v, l, c]) => `<button class="tab ${ui.statusFilter === v ? 'active' : ''}" data-action="status-filter" data-value="${esc(v)}">${l} <span class="count">${c}</span></button>`).join('')}</div>
+    <div class="filters">
+      <select data-change="screen-filter" aria-label="Ecrã ou fluxo">
+        <option value="all">Todos os ecrãs/fluxos</option>
+        <option value="none" ${ui.screenFilter === 'none' ? 'selected' : ''}>Por identificar</option>
+        ${db.screens.map(s => `<option value="${s.id}" ${ui.screenFilter === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
+      </select>
+      <select data-change="sort" aria-label="Ordenar">
+        <option value="volume" ${ui.sort === 'volume' ? 'selected' : ''}>Mais comentários no período</option>
+        <option value="recent" ${ui.sort === 'recent' ? 'selected' : ''}>Atividade mais recente</option>
+      </select>
+    </div>
+  </div>`;
+
+  // Ainda não há problemas criados
+  if (!db.problems.length) {
+    return head + stats + heat + banner + `<div class="card empty"><h2>Ainda não há problemas</h2>
+      <p>Agrupa os comentários importados para criares o primeiro problema.</p>
+      <button class="btn primary" data-action="go" data-view="agrupar">Agrupar comentários</button></div>`;
+  }
+
+  // Passo 87: nenhum resultado com os filtros
+  if (!list.length) {
+    return head + stats + heat + banner + toolbar + `<div class="card empty"><h2>Nenhum problema com estes filtros</h2>
+      <p>Experimenta outro período, ecrã/fluxo ou estado.</p>
+      <button class="btn" data-action="clear-filters">Limpar filtros</button></div>`;
+  }
+
+  // Passos 83–85: tabela
+  const periodLabel = PERIODS.find(p => p[0] === ui.period)[1].toLowerCase();
+  const rows = list.map(({ p, s }) => {
+    const screen = screenName(p.screenId);
+    let count;
+    if (s.onlyUndated) count = `<span class="muted">Sem data</span>`;                // passo 85
+    else count = `<b>${s.inPeriod}</b>${s.undated ? ` <span class="muted small">+${s.undated} sem data</span>` : ''}`; // passo 84
+    return `<tr class="clickable" data-action="open-problem" data-id="${p.id}">
+      <td><div class="p-title">${esc(p.title)}</div><div class="p-sub">${plural(s.total, 'comentário', 'comentários')} no total</div></td>
+      <td>${screen ? esc(screen) : '<span class="unknown">Por identificar</span>'}</td>
+      <td>${count}</td>
+      <td><span class="status ${STATUS_CLASS[p.status]}">${p.status}</span></td>
+    </tr>`;
+  }).join('');
+
+  return head + stats + heat + banner + toolbar + `<div class="card"><table>
+    <thead><tr><th>Problema</th><th>Ecrã / fluxo</th><th>Comentários (${periodLabel})</th><th>Estado</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>`;
+}
+
+/* ---------- E. IMPORTAR (passos 21–38) ---------- */
+function renderImport() {
+  const d = ui.pasteDraft;
+  const methods = `<div class="methods">
+    <button class="method ${ui.importTab === 'texto' ? 'active' : ''}" data-action="import-tab" data-tab="texto"><b>Colar texto</b><span class="muted small">Um ou vários comentários, separados por uma linha em branco.</span></button>
+    <button class="method ${ui.importTab === 'csv' ? 'active' : ''}" data-action="import-tab" data-tab="csv"><b>Carregar CSV</b><span class="muted small">Colunas: texto, canal, data, link.</span></button>
+  </div>`;
+
+  let form;
+  if (ui.importTab === 'texto') {
+    // E1. Colar texto (passos 23–31)
+    form = `<div class="card pad form-card">
+      <label class="field"><span>Comentários</span>
+        <textarea id="paste-text" placeholder="Cola aqui um ou vários comentários.&#10;&#10;Deixa uma linha em branco entre cada comentário.">${esc(d.text)}</textarea>
+      </label>
+      <div class="grid-2">
+        <label class="field"><span>Canal (para todos os comentários colados)</span>
+          <select id="paste-channel"><option value="">Escolhe o canal</option>
+            ${CHANNELS.map(c => `<option ${d.channel === c ? 'selected' : ''}>${c}</option>`).join('')}
+          </select>
+        </label>
+        <label class="field"><span>Data <span class="muted">(opcional)</span></span>
+          <input type="date" id="paste-date" value="${esc(d.date)}">
+        </label>
+      </div>
+      ${ui.importError ? `<p class="err" style="margin:0 0 12px">${ui.importError}</p>` : ''}
+      <button class="btn primary" data-action="preview-text">Pré-visualizar</button>
+    </div>`;
+  } else {
+    // E2. Carregar CSV (passos 32–38)
+    form = `<div class="card pad form-card">
+      <label class="dropzone">
+        <input type="file" accept=".csv,text/csv" data-change="csv-file">
+        ${ICON.upload.replace('<svg', '<svg style="width:28px;height:28px;color:#6b6f7b"')}
+        <p style="margin:8px 0 4px"><b>Escolhe um ficheiro CSV</b></p>
+        <p class="muted small" style="margin:0">Colunas: texto, canal, data, link · Data em DD/MM/AAAA · Canal com os nomes da lista</p>
+      </label>
+      ${ui.importError ? `<p class="err">${ui.importError}</p>` : ''}
+      <div class="row" style="margin-top:12px">
+        <button class="btn ${ui.csvError ? 'primary' : 'link'}" data-action="download-template">Descarregar modelo CSV</button>
+      </div>
+    </div>`;
+  }
+
+  return `<header class="page-head"><div><h1>Importar feedback</h1>
+    <p class="sub">Cola comentários ou carrega um CSV. Revês tudo antes de guardar.</p></div></header>` + methods + form;
+}
+
+/* ---------- F. REVER ANTES DE GUARDAR (passos 39–52) ---------- */
+function renderReview() {
+  const r = ui.review;
+  const sel = r.rows.filter(x => x.selected);
+  const withErrors = r.rows.filter(x => x.errors.length).length;
+
+  const rows = r.rows.map(row => {
+    // Se o canal não está na lista, mostramos o valor original para a pessoa perceber o que veio no ficheiro
+    const unknown = row.channel && !CHANNELS.includes(row.channel);
+    return `<tr class="${row.selected ? '' : 'excluded'}">
+      <td><input type="checkbox" data-change="review-check" data-id="${row.id}" ${row.selected ? 'checked' : ''} aria-label="Incluir comentário"></td>
+      <td class="cell-text">${row.text ? esc(row.text) : '<span class="unknown">(vazio)</span>'}</td>
+      <td style="min-width:150px"><select data-change="review-channel" data-id="${row.id}">
+        <option value="">Escolhe</option>
+        ${unknown ? `<option selected value="${esc(row.channel)}">${esc(row.channel)} (?)</option>` : ''}
+        ${CHANNELS.map(c => `<option ${row.channel === c ? 'selected' : ''}>${c}</option>`).join('')}
+      </select></td>
+      <td style="min-width:120px"><input type="text" data-change="review-date" data-id="${row.id}" value="${esc(row.date)}" placeholder="DD/MM/AAAA"></td>
+      <td>${row.link ? `<a class="truncate" href="${esc(row.link)}" target="_blank" rel="noopener">${esc(row.link)}</a>` : '<span class="muted">—</span>'}</td>
+      <td>${row.errors.map(e => `<span class="chip error">${e}</span>`).join('')}${row.warnings.map(w => `<span class="chip warn">${w}</span>`).join('')}</td>
+    </tr>`;
+  }).join('');
+
+  // Passo 48: sem linhas marcadas → botão desativado com texto explicativo
+  const saveBtn = sel.length
+    ? `<button class="btn primary" data-action="save-review">Guardar ${plural(sel.length, 'comentário', 'comentários')}</button>`
+    : `<button class="btn primary" disabled>Não há comentários selecionados</button>`;
+
+  return `<header class="page-head"><div><h1>Rever antes de guardar</h1>
+    <p class="sub">${plural(r.rows.length, 'linha', 'linhas')} · ${sel.length} selecionadas · ${withErrors} com erros. Desmarca o que queres excluir e corrige canal ou data.</p></div></header>
+    <div class="card" style="overflow-x:auto"><table class="review-table">
+      <thead><tr><th><input type="checkbox" data-change="review-all" ${sel.length === r.rows.length ? 'checked' : ''} aria-label="Selecionar todas"></th>
+        <th>Texto</th><th>Canal</th><th>Data</th><th>Link</th><th>Avisos</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+    <div class="row" style="margin-top:16px">
+      <button class="btn" data-action="go" data-view="importar">Voltar</button>
+      <span class="spacer"></span>
+      ${r.msg ? `<span class="err" style="margin:0">${r.msg}</span>` : ''}
+      ${saveBtn}
+    </div>`;
+}
+
+/* ---------- Passo 52: resultado da gravação ---------- */
+function renderSaved() {
+  const s = ui.saveResult;
+  return `<div class="card empty" style="max-width:520px;margin:40px auto">
+    <div class="success-icon">${ICON.check}</div>
+    <h2>${plural(s.saved, 'comentário guardado', 'comentários guardados')} · ${plural(s.excluded, 'excluído', 'excluídos')}</h2>
+    <p>Os comentários ainda não estão associados a nenhum problema.</p>
+    <div class="row" style="justify-content:center">
+      <button class="btn primary" data-action="go" data-view="agrupar">Agrupar agora</button>
+      <button class="btn" data-action="go" data-view="problemas">Ver problemas</button>
+    </div></div>`;
+}
+
+/* ---------- G. AGRUPAR EM PROBLEMAS (passos 53–69) ---------- */
+function renderGroup() {
+  const list = unassigned().sort(byDateDesc);
+  // Limpa seleções de comentários que já foram agrupados
+  ui.selected = new Set([...ui.selected].filter(id => list.some(r => r.id === id)));
+
+  // Cabeçalho com "Voltar" (regressa à lista de Problemas) e "Criar problema" (sempre visível)
+  const head = `<button class="btn link back" data-action="go" data-view="problemas">← Voltar a Problemas</button>
+    <header class="page-head"><div><h1>Agrupar em problemas</h1>
+    <p class="sub">Seleciona comentários sobre o mesmo problema e junta-os a um problema existente ou cria um novo.</p></div>
+    <div class="head-actions"><button class="btn primary" data-action="open-create">+ Criar problema</button></div></header>`;
+
+  // Passo 69: nada por agrupar
+  if (!list.length) {
+    return head + `<div class="card empty"><div class="success-icon">${ICON.check}</div>
+      <h2>Todos os comentários estão agrupados</h2><p>Podes ver e acompanhar os problemas na lista.</p>
+      <button class="btn primary" data-action="go" data-view="problemas">Ver problemas</button></div>`;
+  }
+
+  const items = list.map(r => `<label class="report-item ${ui.selected.has(r.id) ? 'selected' : ''}">
+      <input type="checkbox" data-change="group-check" data-id="${r.id}" ${ui.selected.has(r.id) ? 'checked' : ''}>
+      <div><div>${esc(r.text)}</div><div class="meta">${esc(r.channel)} · ${r.date ? isoToDmy(r.date) : 'Sem data'}</div></div>
+    </label>`).join('');
+
+  const allSel = ui.selected.size === list.length;
+  let bar = '';
+  if (ui.selected.size) {
+    // Passo 55: ações disponíveis
+    let panel = '';
+    if (ui.groupMode === 'join') {
+      // Passos 56–59: pesquisa por título
+      panel = `<div class="mode-panel">
+        <input type="text" id="join-search" data-input="group-search" placeholder="Escreve palavras do título do problema" value="${esc(ui.groupSearch)}">
+        <div class="results" id="join-results">${renderJoinResults()}</div></div>`;
+    }
+    bar = `<div class="action-bar"><div class="row">
+      <b>${plural(ui.selected.size, 'comentário selecionado', 'comentários selecionados')}</b><span class="spacer"></span>
+      <button class="btn small ${ui.groupMode === 'join' ? 'active' : ''}" data-action="group-mode" data-mode="join" ${db.problems.length ? '' : 'disabled title="Ainda não há problemas"'}>Juntar a problema existente</button>
+      <button class="btn small" data-action="open-create">Criar novo problema</button>
+    </div>${panel}</div>`;
+  }
+
+  return head + `<div class="card">
+    <label class="list-head"><input type="checkbox" data-change="group-all" ${allSel ? 'checked' : ''}> Comentários por agrupar (${list.length})</label>
+    ${items}</div>` + bar;
+}
+
+// Passo 58: filtra títulos que contêm TODAS as palavras escritas
+function renderJoinResults() {
+  const words = norm(ui.groupSearch).split(' ').filter(Boolean);
+  const found = db.problems.filter(p => words.every(w => norm(p.title).includes(w)));
+  if (!found.length) return `<p class="muted small" style="padding:8px">Nenhum problema com essas palavras.</p>`;
+  return found.map(p => `<button class="result-btn" data-action="join-to" data-id="${p.id}">${esc(p.title)}
+    <span class="muted small"> · ${screenName(p.screenId) ? esc(screenName(p.screenId)) : 'Por identificar'}</span></button>`).join('');
+}
+
+/* ---------- J + K. JANELA LATERAL DE DETALHE (passos 90–102) ---------- */
+function renderPanel() {
+  const panel = document.getElementById('panel');
+  const overlay = document.getElementById('panel-overlay');
+  const p = db && ui.openProblemId ? problemById(ui.openProblemId) : null;
+  if (!p) { panel.classList.remove('open'); overlay.classList.remove('open'); panel.innerHTML = ''; return; }
+
+  const s = problemStats(p);
+  const all = reportsOf(p.id).sort(byDateDesc);
+  const channels = [...new Set(all.map(r => r.channel))];
+  const shown = ui.detailChannel === 'all' ? all : all.filter(r => r.channel === ui.detailChannel);
+  const others = db.problems.filter(x => x.id !== p.id);
+  const periodLabel = PERIODS.find(x => x[0] === ui.period)[1].toLowerCase();
+
+  // Passo 91: comentários originais completos (os resumos nunca substituem as evidências)
+  const evidence = shown.map(r => `<div class="evidence">
+      <p>${esc(r.text)}</p>
+      <div class="meta"><span class="chip neutral">${esc(r.channel)}</span> ${r.date ? isoToDmy(r.date) : 'Sem data'}
+        ${r.link ? ` · <a href="${esc(r.link)}" target="_blank" rel="noopener">Abrir fonte ↗</a>` : ''}</div>
+      ${ui.moveFor === r.id ? (others.length
+        ? `<div class="move-box"><select id="move-target">${others.map(o => `<option value="${o.id}">${esc(o.title)}</option>`).join('')}</select>
+           <button class="btn small primary" data-action="move-confirm" data-id="${r.id}">Mover</button>
+           <button class="btn small" data-action="move-cancel">Cancelar</button></div>`
+        : `<p class="muted small">Não há outros problemas. <button class="btn link small" data-action="move-cancel">Fechar</button></p>`)
+      : `<div class="actions">
+          <button class="btn link small" data-action="move-start" data-id="${r.id}">Mover para outro problema</button>
+          <button class="btn danger-link small" data-action="remove-report" data-id="${r.id}">Retirar deste problema</button>
+        </div>`}
+    </div>`).join('');
+
+  panel.innerHTML = `
+    <div class="panel-head"><span class="muted small">Problema</span>
+      <button class="icon-btn" data-action="close-panel" aria-label="Fechar">${ICON.close}</button></div>
+    <div class="panel-body">
+      <input type="text" class="title-input" data-change="edit-title" value="${esc(p.title)}" aria-label="Título do problema">
+      <dl class="meta-grid">
+        <dt>Ecrã / fluxo</dt>
+        <dd class="row">${screenName(p.screenId) ? esc(screenName(p.screenId)) : '<span class="unknown">Por identificar</span>'}
+          <button class="btn link small" data-action="open-associate" data-id="${p.id}">Editar</button></dd>
+        <dt>Referência</dt>
+        <dd>${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">Abrir link ↗</a>` : '<span class="muted">Sem link</span>'}</dd>
+        <dt>Estado</dt>
+        <dd><select data-change="edit-status" class="status ${STATUS_CLASS[p.status]}" style="border:none">
+          ${STATUSES.map(st => `<option ${p.status === st ? 'selected' : ''}>${st}</option>`).join('')}</select></dd>
+        <dt>Comentários</dt>
+        <dd><b>${s.inPeriod}</b> no período (${periodLabel}) · ${s.total} no total${s.undated ? ` · <span class="muted">${s.undated} sem data</span>` : ''}</dd>
+      </dl>
+
+      <div class="section-head"><h3>Comentários originais</h3>
+        <div class="row">
+        ${channels.length > 1 ? `<select data-change="detail-channel" aria-label="Filtrar por canal">
+          <option value="all">Todos os canais</option>
+          ${channels.map(c => `<option ${ui.detailChannel === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>` : ''}
+          <!-- Novo: acrescentar a este problema comentários que ainda estão por agrupar -->
+          <button class="btn small" data-action="open-attach">+ Associar comentários</button>
+        </div>
+      </div>
+      ${evidence || '<p class="muted">Este problema não tem comentários.</p>'}
+
+      <div class="panel-foot">
+        <button class="btn" data-action="open-merge" ${others.length ? '' : 'disabled'}>Juntar com outro problema</button>
+      </div>
+    </div>`;
+  panel.classList.add('open');
+  overlay.classList.add('open');
+}
+
+/* ---------- H. JANELAS MODAIS: associar ao produto e juntar problemas ---------- */
+function renderModal() {
+  const root = document.getElementById('modal-root');
+  const m = ui.modal;
+  if (!m) { root.innerHTML = ''; return; }
+  const p = problemById(m.problemId);
+
+  if (m.type === 'create') {
+    // Passos 62–65: criar problema. Usa os comentários selecionados; se não houver, cria o problema vazio.
+    const n = ui.selected.size;
+    root.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true">
+      <h2>Criar problema</h2>
+      <p class="sub" style="margin-bottom:16px">${n ? `${plural(n, 'comentário selecionado vai', 'comentários selecionados vão')} ficar associados a este problema.`
+        : 'Sem comentários selecionados: o problema é criado vazio e podes juntar-lhe comentários depois.'}</p>
+      <form data-submit="create-problem" novalidate>
+        <label class="field"><span>Título do problema</span>
+          <input type="text" id="new-title" value="${esc(m.title)}" placeholder="Ex.: Não é claro se a fatura foi emitida"></label>
+        ${m.error ? `<p class="err">${m.error}</p>` : ''}
+        <div class="foot">
+          <button class="btn" type="button" data-action="close-modal">Cancelar</button>
+          <button class="btn primary" type="submit">Criar</button>
+        </div>
+      </form></div></div>`;
+    const input = document.getElementById('new-title');
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  }
+
+  if (m.type === 'attach') {
+    // Novo: associar comentários por agrupar a ESTE problema (a partir do detalhe)
+    const list = unassigned().sort(byDateDesc);
+    const items = list.map(r => `<label class="report-item ${m.picked.has(r.id) ? 'selected' : ''}" id="attach-item-${r.id}">
+        <input type="checkbox" data-change="attach-check" data-id="${r.id}" ${m.picked.has(r.id) ? 'checked' : ''}>
+        <div><div>${esc(r.text)}</div><div class="meta">${esc(r.channel)} · ${r.date ? isoToDmy(r.date) : 'Sem data'}</div></div>
+      </label>`).join('');
+    root.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true" style="max-width:560px">
+      <h2>Associar comentários</h2>
+      <p class="sub" style="margin-bottom:16px">Escolhe os comentários por agrupar que pertencem a «${esc(p.title)}».</p>
+      ${list.length ? `<div class="attach-list">${items}</div>`
+        : `<p class="muted">Não há comentários por agrupar. Importa feedback para teres comentários novos.</p>`}
+      <div class="foot">
+        <button class="btn" data-action="close-modal">Cancelar</button>
+        ${list.length ? `<button class="btn primary" id="attach-save" data-action="attach-save" ${m.picked.size ? '' : 'disabled'}>${attachLabel(m.picked.size)}</button>` : ''}
+      </div></div></div>`;
+  }
+
+  if (m.type === 'associate') {
+    // Passos 70–79
+    const linkWarn = m.link && !/^http/i.test(m.link.trim());
+    const suggest = m.suggestId ? db.screens.find(s => s.id === m.suggestId) : null;
+    root.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true">
+      <h2>Associar ao produto</h2>
+      <p class="sub" style="margin-bottom:16px">Problema: «${esc(p.title)}»</p>
+      <label class="field"><span>Ecrã ou fluxo</span>
+        <select data-change="assoc-screen">
+          ${m.screenSel === '' ? '<option value="" selected>Escolhe uma opção</option>' : ''}
+          ${db.screens.map(s => `<option value="${s.id}" ${m.screenSel === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
+          <option value="__none" ${m.screenSel === '__none' ? 'selected' : ''}>Por identificar</option>
+          <option value="__new" ${m.screenSel === '__new' ? 'selected' : ''}>+ Criar ecrã/fluxo</option>
+        </select>
+      </label>
+      ${m.screenSel === '__new' ? `<label class="field"><span>Nome do ecrã ou fluxo</span>
+        <input type="text" data-input="assoc-new" value="${esc(m.newName)}" placeholder="Ex.: Checkout / Confirmação"></label>` : ''}
+      ${suggest ? `<div class="note" id="assoc-suggest">Já existe «${esc(suggest.name)}».
+        <button class="btn link small" data-action="assoc-use-existing">Usar o existente</button></div>` : ''}
+      <label class="field"><span>Link de referência <span class="muted">(opcional · Figma ou produto)</span></span>
+        <input type="text" data-input="assoc-link" value="${esc(m.link)}" placeholder="https://…">
+        <div class="hint" id="link-warn" style="color:var(--warn);${linkWarn ? '' : 'display:none'}">O link não começa por "http". Podes guardar na mesma.</div>
+      </label>
+      ${m.error ? `<p class="err">${m.error}</p>` : ''}
+      <div class="foot">
+        <button class="btn" data-action="close-modal">${m.fromCreate ? 'Agora não' : 'Cancelar'}</button>
+        <button class="btn primary" data-action="assoc-save">Guardar</button>
+      </div></div></div>`;
+  }
+
+  if (m.type === 'merge') {
+    // Passos 98–102
+    const others = db.problems.filter(x => x.id !== p.id);
+    const target = m.target ? problemById(m.target) : null;
+    const n = reportsOf(p.id).length;
+    root.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true">
+      <h2>Juntar com outro problema</h2>
+      <p class="sub" style="margin-bottom:16px">«${esc(p.title)}» vai ser junto ao problema que escolheres.</p>
+      <label class="field"><span>Problema de destino</span>
+        <select data-change="merge-target">
+          <option value="">Escolhe o problema</option>
+          ${others.map(o => `<option value="${o.id}" ${m.target === o.id ? 'selected' : ''}>${esc(o.title)}</option>`).join('')}
+        </select></label>
+      ${target ? `<div class="note">Os ${plural(n, 'comentário passa', 'comentários passam')} para «${esc(target.title)}». Este problema deixa de existir.</div>` : ''}
+      <div class="foot">
+        <button class="btn" data-action="close-modal">Cancelar</button>
+        <button class="btn primary" data-action="merge-confirm" ${target ? '' : 'disabled'}>Confirmar</button>
+      </div></div></div>`;
+  }
+}
+
+
+/* =====================================================================
+   PARTE 7 — LER CSV
+   Lê o ficheiro linha a linha, respeitando textos entre aspas
+   (um comentário pode ter vírgulas lá dentro).
+   Aceita vírgula ou ponto e vírgula, porque o Excel em português
+   costuma exportar com ";". [Suposição]
+   ===================================================================== */
+function parseCSV(text) {
+  text = text.replace(/^﻿/, '');  // remove um carácter invisível que o Excel às vezes põe no início
+  const first = text.split(/\r?\n/)[0];
+  const sep = first.split(';').length > first.split(',').length ? ';' : ',';
+  const rows = []; let row = [], field = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else quoted = false; }
+      else field += c;
+    } else if (c === '"') quoted = true;
+    else if (c === sep) { row.push(field); field = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(field); rows.push(row); row = []; field = '';
+    } else field += c;
+  }
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  return rows.filter(r => r.some(v => v.trim() !== ''));  // ignora linhas vazias
+}
+
+
+/* =====================================================================
+   PARTE 8 — VALIDAR A REVISÃO (passos 39–43)
+   "initial" = primeira validação: só aí desmarcamos os possíveis duplicados,
+   para não voltar a desmarcar algo que a pessoa marcou de propósito.
+   ===================================================================== */
+function validateRows(initial) {
+  const seen = new Set(db.reports.map(r => norm(r.text) + '|' + r.channel));  // comentários já guardados
+  ui.review.rows.forEach(row => {
+    row.errors = []; row.warnings = [];
+    if (!row.text.trim()) row.errors.push('Falta o texto');                                  // passo 39
+    if (!row.channel) row.errors.push('Falta o canal');                                      // passo 40
+    else if (!CHANNELS.includes(row.channel)) row.errors.push('Canal desconhecido');
+    if (row.date && !dmyToIso(row.date)) row.errors.push('Data não reconhecida');            // passo 41
+    if (!row.date) row.warnings.push('Sem data: não entra nas contagens por período');       // passo 42
+    const key = norm(row.text) + '|' + row.channel;                                          // passo 43
+    if (row.text.trim() && seen.has(key)) { row.warnings.push('Possível duplicado'); if (initial) row.selected = false; }
+    seen.add(key);  // também compara com as linhas anteriores deste lote
+  });
+}
+
+function startReview(rows) {
+  ui.review = { rows: rows.map(r => ({ id: uid(), selected: true, ...r })), msg: '' };
+  validateRows(true);
+  ui.view = 'rever';
+  ui.importError = ''; ui.csvError = false;
+  render();
+}
+
+
+/* =====================================================================
+   PARTE 9 — AÇÕES
+   Cada botão tem um atributo data-action="nome". Quando é clicado,
+   corremos a função com esse nome. É como ligar um botão a um
+   "interaction" no protótipo do Figma.
+   ===================================================================== */
+const actions = {
+  /* --- A. Entrar --- */
+  'send-link'() {
+    const email = document.getElementById('login-email').value.trim();
+    ui.auth.email = email;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { ui.auth.error = 'Verifica o email'; render(); return; } // passo 4
+    ui.auth = { step: 'sent', email, error: '' };                                                         // passos 5–6
+    render();
+  },
+  'resend'() { toast('Enviámos um novo link (simulação)'); },
+  'change-email'() { ui.auth.step = 'email'; render(); },
+  'open-link'() {
+    // Passos 7–10. (A expiração do link, passo 8, não é simulada neste protótipo.)
+    session.email = ui.auth.email.toLowerCase();
+    db = loadAccount(session.email) || { team: null, reports: [], problems: [], screens: [], demo: false };
+    saveSession();
+    ui.view = 'problemas';
+    render();
+  },
+  'logout'() {
+    session.email = null; db = null; ui = freshUI(); saveSession(); render();
+  },
+
+  /* --- B. Configuração inicial --- */
+  'create-team'() {
+    const name = document.getElementById('team-name').value.trim();
+    if (!name) { ui.setupError = 'Indica um nome'; render(); return; }  // passo 14
+    db.team = { name };                                                  // passo 15
+    saveDb(); ui.view = 'problemas'; render();                           // passo 16
+  },
+
+  /* --- D. Navegação --- */
+  'go'(el) {
+    ui.view = el.dataset.view;
+    ui.openProblemId = null; ui.groupMode = null; ui.importError = ''; ui.csvError = false;
+    render();
+    window.scrollTo(0, 0);
+  },
+
+  /* --- Dados fictícios para testar (Proposta) --- */
+  'demo'() { loadDemo(); toast('Dados fictícios carregados'); render(); },
+
+  /* --- I. Filtros da lista --- */
+  'toggle-heat'() { ui.heatAll = !ui.heatAll; render(); },
+  'status-filter'(el) { ui.statusFilter = el.dataset.value; render(); },
+  'clear-filters'() { ui.statusFilter = 'all'; ui.screenFilter = 'all'; ui.period = '30'; render(); },
+
+  /* --- E. Importar --- */
+  'import-tab'(el) { ui.importTab = el.dataset.tab; ui.importError = ''; ui.csvError = false; render(); },
+  'preview-text'() {
+    const text = document.getElementById('paste-text').value;
+    const channel = document.getElementById('paste-channel').value;
+    const date = document.getElementById('paste-date').value;   // vem como AAAA-MM-DD
+    ui.pasteDraft = { text, channel, date };                     // guarda o rascunho para não se perder
+    if (!text.trim()) { ui.importError = 'Cola pelo menos um comentário'; render(); return; }  // passo 28
+    if (!channel) { ui.importError = 'Escolhe o canal'; render(); return; }                // passo 29
+    // Passo 30: cada linha em branco separa um comentário
+    const parts = text.split(/\n\s*\n/).map(t => t.trim()).filter(Boolean);
+    startReview(parts.map(t => ({ text: t, channel, date: date ? isoToDmy(date) : '', link: '' })));
+  },
+  'download-template'() {
+    // Cria o ficheiro modelo no momento e descarrega-o
+    const csv = '﻿texto,canal,data,link\n"Não percebo se a fatura foi emitida, fica tudo igual depois de carregar.",Email,05/11/2026,https://exemplo.com/ticket/123\n"Onde está a opção de devolução?",Zendesk,,\n';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'modelo_radar.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  },
+
+  /* --- F. Guardar a revisão (passos 47–52) --- */
+  'save-review'() {
+    const r = ui.review;
+    const sel = r.rows.filter(x => x.selected);
+    const invalid = sel.filter(x => x.errors.length);
+    if (invalid.length) { r.msg = `${plural(invalid.length, 'linha', 'linhas')} por corrigir`; render(); return; } // passo 49
+    const now = new Date().toISOString();
+    const fresh = sel.map(x => ({ id: uid(), text: x.text.trim(), channel: x.channel, date: x.date ? dmyToIso(x.date) : null,
+                                  link: x.link || '', problemId: null, importedAt: now }));   // passo 51: sem problema
+    const before = db.reports;
+    db.reports = db.reports.concat(fresh);
+    if (!saveDb()) {  // passo 50: erro ao guardar → mantém o ecrã e os dados
+      db.reports = before;
+      r.msg = 'Não foi possível guardar. Os teus dados não se perderam, tenta de novo.';
+      render(); return;
+    }
+    ui.saveResult = { saved: fresh.length, excluded: r.rows.length - fresh.length };
+    ui.review = null; ui.pasteDraft = { text: '', channel: '', date: '' };
+    ui.view = 'guardado'; render();
+  },
+
+  /* --- G. Agrupar --- */
+  'group-mode'(el) {
+    ui.groupMode = ui.groupMode === el.dataset.mode ? null : el.dataset.mode;
+    ui.groupError = ''; ui.groupSearch = '';
+    render();
+    const focus = document.getElementById(ui.groupMode === 'join' ? 'join-search' : 'new-title');
+    if (focus) focus.focus();
+  },
+  'join-to'(el) {
+    // Passos 59–61
+    const p = problemById(el.dataset.id);
+    const ids = [...ui.selected];
+    db.reports.forEach(r => { if (ids.includes(r.id)) r.problemId = p.id; });
+    saveDb();
+    toast(`${plural(ids.length, 'comentário junto', 'comentários juntos')} a «${p.title}»`);
+    ui.selected.clear(); ui.groupMode = null; render();
+  },
+  'open-create'() { ui.groupMode = null; ui.modal = { type: 'create', title: '', error: '' }; render(); },
+  'create-problem'() {
+    // Passos 63–68
+    const title = document.getElementById('new-title').value.trim();
+    if (!title) { ui.modal.error = 'Indica um título'; renderModal(); return; }
+    const p = { id: uid(), title, screenId: null, link: '', status: 'Por analisar', createdAt: new Date().toISOString() };
+    db.problems.push(p);
+    const ids = [...ui.selected];
+    db.reports.forEach(r => { if (ids.includes(r.id)) r.problemId = p.id; });
+    saveDb();
+    ui.selected.clear(); ui.groupMode = null;
+    ui.modal = { type: 'associate', problemId: p.id, screenSel: '', newName: '', link: '', suggestId: null, error: '', fromCreate: true };
+    render();
+  },
+
+  /* --- H. Associar ao produto --- */
+  'open-associate'(el) {
+    const p = problemById(el.dataset.id);
+    ui.modal = { type: 'associate', problemId: p.id, screenSel: p.screenId || '__none', newName: '', link: p.link || '', suggestId: null, error: '' };
+    renderModal();
+  },
+  'assoc-use-existing'() { const m = ui.modal; m.screenSel = m.suggestId; m.suggestId = null; m.newName = ''; renderModal(); },
+  'assoc-save'() {
+    const m = ui.modal, p = problemById(m.problemId);
+    if (m.screenSel === '') { m.error = 'Escolhe um ecrã/fluxo ou "Por identificar"'; renderModal(); return; }
+    let screenId = null;                                         // "Por identificar" (passo 73)
+    if (m.screenSel === '__new') {                               // passos 74–76
+      const name = m.newName.trim();
+      if (!name) { m.error = 'Indica um nome'; renderModal(); return; }
+      const existing = db.screens.find(s => norm(s.name) === norm(name));
+      if (existing) { m.suggestId = existing.id; m.error = ''; renderModal(); return; }  // passo 75
+      const s = { id: uid(), name };
+      db.screens.push(s); screenId = s.id;
+    } else if (m.screenSel !== '__none') screenId = m.screenSel; // passo 72
+    p.screenId = screenId;
+    p.link = m.link.trim();                                      // passo 79: sem link não é erro
+    if (!saveDb()) { m.error = 'Não foi possível guardar. Tenta de novo.'; renderModal(); return; }
+    ui.modal = null;
+    toast('Associação guardada');
+    render();
+  },
+  'close-modal'() { ui.modal = null; renderModal(); },
+
+  /* --- I/J. Abrir e fechar o detalhe --- */
+  'open-problem'(el) { ui.openProblemId = el.dataset.id; ui.detailChannel = 'all'; ui.moveFor = null; renderPanel(); },
+  'close-panel'() { ui.openProblemId = null; ui.moveFor = null; renderPanel(); },
+
+  /* --- K. Corrigir associações --- */
+  'move-start'(el) { ui.moveFor = el.dataset.id; renderPanel(); },
+  'move-cancel'() { ui.moveFor = null; renderPanel(); },
+  'move-confirm'(el) {
+    const r = db.reports.find(x => x.id === el.dataset.id);
+    const target = problemById(document.getElementById('move-target').value);
+    r.problemId = target.id; saveDb();
+    ui.moveFor = null; toast(`Comentário movido para «${target.title}»`); render();
+  },
+  'remove-report'(el) {
+    const r = db.reports.find(x => x.id === el.dataset.id);
+    r.problemId = null; saveDb();                                  // passo 97
+    toast('Comentário devolvido a "Comentários por agrupar"'); render();
+  },
+  // Novo: associar comentários por agrupar ao problema aberto no detalhe
+  'open-attach'() { ui.modal = { type: 'attach', problemId: ui.openProblemId, picked: new Set() }; renderModal(); },
+  'attach-save'() {
+    const m = ui.modal, p = problemById(m.problemId);
+    const n = m.picked.size;
+    if (!n) return;
+    db.reports.forEach(r => { if (m.picked.has(r.id)) r.problemId = p.id; });
+    if (!saveDb()) { toast('Não foi possível guardar. Tenta de novo.'); return; }
+    ui.modal = null;
+    toast(`${plural(n, 'comentário associado', 'comentários associados')} a «${p.title}»`);
+    render();
+  },
+  'open-merge'() { ui.modal = { type: 'merge', problemId: ui.openProblemId, target: '' }; renderModal(); },
+  'merge-confirm'() {
+    const m = ui.modal, target = problemById(m.target);
+    db.reports.forEach(r => { if (r.problemId === m.problemId) r.problemId = target.id; });  // passo 102
+    db.problems = db.problems.filter(p => p.id !== m.problemId);
+    saveDb();
+    ui.modal = null; ui.openProblemId = target.id;               // abre o problema de destino
+    toast(`Problemas juntos em «${target.title}»`); render();
+  }
+};
+
+// Ações ligadas a mudanças em campos (menus, caixas de seleção, ficheiros)
+const changes = {
+  'period'(el) { ui.period = el.value; render(); },
+  'screen-filter'(el) { ui.screenFilter = el.value; render(); },
+  'sort'(el) { ui.sort = el.value; render(); },
+  'csv-file'(el) {
+    const file = el.files[0];
+    if (!file) return;
+    ui.csvError = false;
+    if (!/\.csv$/i.test(file.name)) { ui.importError = 'Só aceitamos ficheiros CSV'; render(); return; }  // passo 34
+    const reader = new FileReader();
+    reader.onload = () => {
+      const rows = parseCSV(reader.result);
+      const header = (rows[0] || []).map(h => h.trim().toLowerCase()).join(',');
+      if (header !== 'texto,canal,data,link') {                                     // passos 35–36
+        ui.importError = 'O ficheiro não segue o modelo'; ui.csvError = true; render(); return;
+      }
+      if (rows.length < 2) { ui.importError = 'O ficheiro não tem comentários'; render(); return; }
+      // Passo 37: lê as linhas
+      startReview(rows.slice(1).map(r => ({ text: (r[0] || '').trim(), channel: (r[1] || '').trim(), date: (r[2] || '').trim(), link: (r[3] || '').trim() })));
+    };
+    reader.onerror = () => { ui.importError = 'Não foi possível ler o ficheiro'; render(); };
+    reader.readAsText(file, 'UTF-8');
+  },
+  // Revisão (passos 45–46): depois de cada correção, validamos de novo
+  'review-check'(el) { ui.review.rows.find(r => r.id === el.dataset.id).selected = el.checked; ui.review.msg = ''; validateRows(false); render(); },
+  'review-all'(el) { ui.review.rows.forEach(r => r.selected = el.checked); ui.review.msg = ''; render(); },
+  'review-channel'(el) { ui.review.rows.find(r => r.id === el.dataset.id).channel = el.value; ui.review.msg = ''; validateRows(false); render(); },
+  'review-date'(el) { ui.review.rows.find(r => r.id === el.dataset.id).date = el.value.trim(); ui.review.msg = ''; validateRows(false); render(); },
+  // Agrupar
+  'group-check'(el) { el.checked ? ui.selected.add(el.dataset.id) : ui.selected.delete(el.dataset.id); render(); },
+  'group-all'(el) { ui.selected = el.checked ? new Set(unassigned().map(r => r.id)) : new Set(); render(); },
+  // Modal associar
+  'assoc-screen'(el) { const m = ui.modal; m.screenSel = el.value; m.suggestId = null; m.error = ''; renderModal(); },
+  // Novo: marcar/desmarcar comentários na janela "Associar comentários".
+  // Só atualiza o item e o botão, para a lista não saltar para o topo.
+  'attach-check'(el) {
+    const m = ui.modal;
+    el.checked ? m.picked.add(el.dataset.id) : m.picked.delete(el.dataset.id);
+    document.getElementById('attach-item-' + el.dataset.id).classList.toggle('selected', el.checked);
+    const btn = document.getElementById('attach-save');
+    btn.disabled = !m.picked.size;
+    btn.textContent = attachLabel(m.picked.size);
+  },
+  'merge-target'(el) { ui.modal.target = el.value; renderModal(); },
+  // Detalhe
+  'edit-title'(el) {
+    const p = problemById(ui.openProblemId);
+    const v = el.value.trim();
+    if (!v) { el.value = p.title; toast('Indica um título'); return; }
+    p.title = v; saveDb(); render();
+  },
+  'edit-status'(el) { problemById(ui.openProblemId).status = el.value; saveDb(); toast('Estado guardado'); render(); }, // passo 94
+  'detail-channel'(el) { ui.detailChannel = el.value; renderPanel(); }
+};
+
+// Ações enquanto a pessoa escreve (sem redesenhar tudo, para não perder o cursor)
+const inputs = {
+  'group-search'(el) { ui.groupSearch = el.value; document.getElementById('join-results').innerHTML = renderJoinResults(); },
+  'assoc-new'(el) { ui.modal.newName = el.value; ui.modal.suggestId = null; const s = document.getElementById('assoc-suggest'); if (s) s.remove(); },
+  'assoc-link'(el) {
+    ui.modal.link = el.value;
+    document.getElementById('link-warn').style.display = el.value && !/^http/i.test(el.value.trim()) ? '' : 'none';  // passo 78
+  }
+};
+
+// "Ouvintes": ficam atentos a cliques, mudanças, escrita e formulários em toda a página
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-action]');
+  if (el && !el.disabled && actions[el.dataset.action]) actions[el.dataset.action](el, e);
+});
+document.addEventListener('change', e => {
+  const el = e.target.closest('[data-change]');
+  if (el && changes[el.dataset.change]) changes[el.dataset.change](el, e);
+});
+document.addEventListener('input', e => {
+  const el = e.target.closest('[data-input]');
+  if (el && inputs[el.dataset.input]) inputs[el.dataset.input](el, e);
+});
+document.addEventListener('submit', e => {
+  const form = e.target.closest('[data-submit]');
+  if (!form) return;
+  e.preventDefault();  // impede o browser de recarregar a página
+  actions[form.dataset.submit](form, e);
+});
+// Tecla Esc fecha primeiro a modal e depois a janela lateral
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (ui.modal) actions['close-modal']();
+  else if (ui.openProblemId) actions['close-panel']();
+});
+
+
+/* =====================================================================
+   PARTE 10 — DADOS FICTÍCIOS (Proposta, só para testar)
+   Todos os textos são inventados. As datas são relativas a hoje,
+   para os filtros de período terem algo para mostrar.
+   ===================================================================== */
+function loadDemo() {
+  const now = new Date().toISOString();
+  const s1 = { id: uid(), name: 'Checkout / Confirmação' };
+  const s2 = { id: uid(), name: 'Vendas / Histórico' };
+  const s3 = { id: uid(), name: 'Produtos / Listagem' };
+  const p1 = { id: uid(), title: 'Não é claro se a fatura foi emitida', screenId: s1.id, link: 'https://exemplo.com/figma/checkout', status: 'Manutenção', createdAt: now };
+  const p2 = { id: uid(), title: 'Dificuldade em encontrar a opção de devolução', screenId: s2.id, link: '', status: 'Por analisar', createdAt: now };
+  const p3 = { id: uid(), title: 'Filtros perdem-se ao voltar atrás', screenId: s3.id, link: '', status: 'Resolvido', createdAt: now };
+  const p4 = { id: uid(), title: 'Exportação de ficheiros demora muito', screenId: null, link: '', status: 'Roadmap', createdAt: now };
+  // [texto, canal, dias atrás (null = sem data), problema]
+  const raw = [
+    ['Depois de carregar em emitir não aparece nada, não sei se a fatura foi criada.', 'Email', 2, p1],
+    ['Emiti duas vezes a mesma fatura porque achei que não tinha funcionado.', 'Zendesk', 5, p1],
+    ['Falta uma confirmação clara quando a fatura é emitida.', 'Trustpilot', 12, p1],
+    ['O ecrã fica igual depois de emitir. Confuso.', 'Inquérito', 40, p1],
+    ['Cliente ligou a perguntar se a fatura foi mesmo emitida.', 'Reunião', null, p1],
+    ['Não encontro onde fazer uma devolução de uma venda.', 'Zendesk', 3, p2],
+    ['Onde está a nota de crédito? Procurei no histórico e nada.', 'Email', 9, p2],
+    ['A opção de devolução está muito escondida.', 'Google My Business', 20, p2],
+    ['Sempre que volto atrás na lista de produtos perco os filtros.', 'Slack', 60, p3],
+    ['Os filtros desaparecem ao voltar da ficha do produto.', 'Zendesk', 75, p3],
+    ['A exportação demora vários minutos.', 'Email', null, p4],
+    ['Exportar o mês inteiro bloqueia a página.', 'Portal da Queixa', null, p4],
+    ['Gostava de poder imprimir talões mais pequenos.', 'Opiniões Verificadas', 1, null],
+    ['A app pede login muitas vezes no tablet.', 'Facebook', 4, null],
+    ['Não percebo a diferença entre os planos.', 'Outro', null, null]
+  ];
+  db.screens = [s1, s2, s3];
+  db.problems = [p1, p2, p3, p4];
+  db.reports = raw.map(([text, channel, days, p]) => ({ id: uid(), text, channel, date: days === null ? null : daysAgoIso(days), link: '', problemId: p ? p.id : null, importedAt: now }));
+  db.demo = true;
+  saveDb();
+}
+
+
+/* =====================================================================
+   PARTE 11 — ARRANQUE
+   Se já havia uma sessão iniciada neste browser, entra diretamente.
+   ===================================================================== */
+(function start() {
+  let saved = null;
+  try { saved = localStorage.getItem(SESSION_KEY); } catch (e) {}
+  if (saved) {
+    session.email = saved;
+    db = loadAccount(saved) || { team: null, reports: [], problems: [], screens: [], demo: false };
+  }
+  render();
+})();
+</script>
+</body>
+</html>
