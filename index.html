@@ -974,7 +974,7 @@ function renderAiSuggestions(list) {
   return `<div class="card ai-card">${head}${body}</div>`;
 }
 
-// Novo: pede sugestões à Netlify Function (que fala com o Gemini; a key fica no Netlify)
+// Novo: pede sugestões à Netlify Edge Function /api/chat (que fala com o Gemini; a key fica no Netlify)
 async function requestAiSuggestions() {
   if (location.protocol === 'file:') {
     ui.ai = { status: 'error', groups: [], error: 'A IA só funciona com a app publicada no Netlify (ou a correr com "netlify dev"), não com o ficheiro aberto diretamente no browser.' };
@@ -985,14 +985,14 @@ async function requestAiSuggestions() {
   ui.ai = { status: 'loading', error: '', groups: [] };
   render();
   try {
-    const res = await fetch('/.netlify/functions/chat', {
+    const res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ comments, problems })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || (res.status === 502 || res.status === 504
-      ? `A função da IA demorou demasiado ou falhou (erro ${res.status}). Tenta outra vez; se continuar, vê os logs da função "chat" no Netlify.`
+      ? `A função da IA demorou demasiado ou falhou (erro ${res.status}). Tenta outra vez; se continuar, vê os logs da Edge Function "chat" no Netlify.`
       : `O servidor respondeu com o erro ${res.status}.`));
     ui.ai = { status: 'done', error: '', groups: Array.isArray(data.groups) ? data.groups : [] };
   } catch (e) {

@@ -1,5 +1,9 @@
 /*
-  Netlify Function: /.netlify/functions/chat
+  Netlify Edge Function: /api/chat
+
+  Porquê uma Edge Function: as Netlify Functions normais são cortadas aos
+  10 segundos e o Gemini às vezes demora mais. Uma Edge Function pode ficar
+  à espera da resposta até cerca de 40 segundos.
 
   É o "intermediário" entre o Radar (no browser) e a API do Gemini (Google).
   - O browser envia os comentários por agrupar e os problemas que já existem.
@@ -14,7 +18,7 @@
 // Modelos a experimentar, por ordem. Se nenhum existir para a key, a função
 // pergunta à Google que modelos "flash" a key pode usar e escolhe um.
 // Pode ser fixado sem mexer no código com a variável GEMINI_MODEL no Netlify.
-const MODELS = [process.env.GEMINI_MODEL, 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'].filter(Boolean);
+const MODELS = [Netlify.env.get('GEMINI_MODEL'), 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'].filter(Boolean);
 const API = 'https://generativelanguage.googleapis.com/v1beta';
 
 // Cancela um pedido que demore mais do que ms milissegundos
@@ -81,20 +85,19 @@ const SCHEMA = {
 };
 
 // Resposta JSON com uma mensagem de erro em português que o Radar mostra tal como está
-function reply(statusCode, body) {
-  return {
-    statusCode,
-    headers: { 'Content-Type': 'application/json; charset=utf-8' },
-    body: JSON.stringify(body)
-  };
+function reply(status, body) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8' }
+  });
 }
 
-exports.handler = async (event) => {
-  if (event.httpMethod !== 'POST') {
+export default async (request) => {
+  if (request.method !== 'POST') {
     return reply(405, { error: 'Pedido inválido.' });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = Netlify.env.get('GEMINI_API_KEY');
   if (!apiKey) {
     return reply(500, { error: 'A IA ainda não está configurada: falta a variável GEMINI_API_KEY no Netlify.' });
   }
@@ -102,7 +105,7 @@ exports.handler = async (event) => {
   // 1. Ler e limpar o que o browser enviou
   let input;
   try {
-    input = JSON.parse(event.body || '{}');
+    input = JSON.parse((await request.text()) || '{}');
   } catch (e) {
     return reply(400, { error: 'Pedido inválido.' });
   }
@@ -120,9 +123,9 @@ exports.handler = async (event) => {
   }
 
   // 2. Perguntar ao modelo (API do Gemini). Se um modelo não existir (erro 404), tenta o seguinte.
-  // O Netlify corta a função aos 10 segundos, por isso há um limite de tempo total de 9 segundos
-  // e o "raciocínio" do modelo fica desligado (é mais rápido e chega para agrupar comentários).
-  const deadline = Date.now() + 9000;
+  // A Edge Function tem de começar a responder em 40 segundos, por isso há um limite total de 35 segundos.
+  // O "raciocínio" do modelo fica desligado: é mais rápido e chega para agrupar comentários.
+  const deadline = Date.now() + 35000;
   const body = thinking => JSON.stringify({
     systemInstruction: { parts: [{ text: INSTRUCTIONS }] },
     contents: [{ role: 'user', parts: [{ text: JSON.stringify({ comentarios: comments, problemasExistentes: problems }) }] }],
@@ -213,3 +216,6 @@ exports.handler = async (event) => {
     return reply(502, { error: 'A resposta da IA veio num formato inesperado. Tenta outra vez.' });
   }
 };
+
+// Endereço onde o Radar chama esta função
+export const config = { path: '/api/chat' };
