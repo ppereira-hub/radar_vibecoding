@@ -991,7 +991,9 @@ async function requestAiSuggestions() {
       body: JSON.stringify({ comments, problems })
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || `O servidor respondeu com o erro ${res.status}.`);
+    if (!res.ok) throw new Error(data.error || (res.status === 502 || res.status === 504
+      ? `A função da IA demorou demasiado ou falhou (erro ${res.status}). Tenta outra vez; se continuar, vê os logs da função "chat" no Netlify.`
+      : `O servidor respondeu com o erro ${res.status}.`));
     ui.ai = { status: 'done', error: '', groups: Array.isArray(data.groups) ? data.groups : [] };
   } catch (e) {
     const msg = e instanceof TypeError ? 'Sem ligação ao servidor. Verifica a internet e tenta outra vez.' : e.message;

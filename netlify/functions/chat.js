@@ -17,10 +17,22 @@
 const MODELS = [process.env.GEMINI_MODEL, 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'].filter(Boolean);
 const API = 'https://generativelanguage.googleapis.com/v1beta';
 
+// Cancela um pedido que demore mais do que ms milissegundos
+function timeoutSignal(ms) {
+  const c = new AbortController();
+  setTimeout(() => c.abort(Object.assign(new Error('timeout'), { name: 'TimeoutError' })), Math.max(500, ms));
+  return c.signal;
+}
+
+// Tira a mensagem de erro legível da resposta da Google (não contém a key)
+function googleMessage(detail) {
+  try { return JSON.parse(detail).error.message.slice(0, 200); } catch (e) { return 'sem detalhe.'; }
+}
+
 // Pergunta à Google que modelos esta key pode usar e escolhe o "flash" mais recente
 async function findFlashModel(apiKey) {
   try {
-    const r = await fetch(`${API}/models?pageSize=200`, { headers: { 'x-goog-api-key': apiKey } });
+    const r = await fetch(`${API}/models?pageSize=200`, { headers: { 'x-goog-api-key': apiKey }, signal: timeoutSignal(3000) });
     if (!r.ok) return null;
     const names = ((await r.json()).models || [])
       .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
@@ -108,16 +120,35 @@ exports.handler = async (event) => {
   }
 
   // 2. Perguntar ao modelo (API do Gemini). Se um modelo não existir (erro 404), tenta o seguinte.
-  const payload = JSON.stringify({
+  // O Netlify corta a função aos 10 segundos, por isso há um limite de tempo total de 9 segundos
+  // e o "raciocínio" do modelo fica desligado (é mais rápido e chega para agrupar comentários).
+  const deadline = Date.now() + 9000;
+  const body = thinking => JSON.stringify({
     systemInstruction: { parts: [{ text: INSTRUCTIONS }] },
     contents: [{ role: 'user', parts: [{ text: JSON.stringify({ comentarios: comments, problemasExistentes: problems }) }] }],
-    generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA }
+    generationConfig: {
+      responseMimeType: 'application/json',
+      responseSchema: SCHEMA,
+      ...(thinking ? { thinkingConfig: thinking } : {})
+    }
   });
-  const ask = model => fetch(`${API}/models/${model}:generateContent`, {
-    method: 'POST',
-    headers: { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json' },
-    body: payload
-  });
+  const ask = async model => {
+    const left = deadline - Date.now();
+    if (left < 500) throw Object.assign(new Error('timeout'), { name: 'TimeoutError' });
+    const call = thinking => fetch(`${API}/models/${model}:generateContent`, {
+      method: 'POST',
+      headers: { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json' },
+      body: body(thinking),
+      signal: timeoutSignal(deadline - Date.now())
+    });
+    const r = await call({ thinkingBudget: 0 });
+    // Alguns modelos não aceitam desligar o raciocínio: repete sem essa opção
+    if (r.status === 400) {
+      const detail = await r.clone().text().catch(() => '');
+      if (/thinking/i.test(detail)) return call(null);
+    }
+    return r;
+  };
 
   let res, model;
   try {
@@ -130,6 +161,10 @@ exports.handler = async (event) => {
       if (found && !MODELS.includes(found)) { model = found; res = await ask(model); }
     }
   } catch (e) {
+    console.error('Gemini: falha no pedido', model, e.name, e.message);
+    if (e.name === 'TimeoutError' || e.name === 'AbortError') {
+      return reply(504, { error: 'O Gemini demorou demasiado a responder. Tenta outra vez; se continuar, experimenta com menos comentários.' });
+    }
     return reply(502, { error: 'Não foi possível contactar o Gemini. Tenta outra vez daqui a pouco.' });
   }
   console.log('Gemini: modelo usado', model, res.status);
@@ -144,7 +179,7 @@ exports.handler = async (event) => {
       res.status === 403 ? 'A API key do Gemini não tem permissão para usar este modelo. Confirma a key no Google AI Studio.' :
       res.status === 429 ? 'O Gemini recusou o pedido por excesso de uso. Espera um minuto e tenta outra vez.' :
       res.status === 404 ? 'Nenhum modelo Gemini Flash está disponível para esta key. Confirma a key no Google AI Studio.' :
-      `O Gemini devolveu um erro (${res.status}). Tenta outra vez daqui a pouco.`;
+      `O Gemini devolveu o erro ${res.status} (${model}): ${googleMessage(detail)}`;
     return reply(502, { error: msg });
   }
 
