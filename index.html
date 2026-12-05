@@ -950,17 +950,19 @@ function renderAiSuggestions(list) {
 
   let body = '';
   if (loading) {
-    body = `<div class="ai-loading" role="status"><span class="spinner"></span>A analisar ${plural(list.length, 'comentário', 'comentários')}. Pode demorar alguns segundos.</div>`;
-  } else if (ai.status === 'error') {
+    const progress = ai.total > 1 ? ` (${ai.finished} de ${ai.total} lotes)` : '';
+    body = `<div class="ai-loading" role="status"><span class="spinner"></span>A analisar ${plural(list.length, 'comentário', 'comentários')}${progress}…</div>`;
+  }
+  if (ai.status === 'error') {
     body = `<div class="ai-error" role="alert"><span><b>Não foi possível obter sugestões.</b> ${esc(ai.error)}</span>
       <button class="btn small" data-action="ai-suggest">Tentar outra vez</button></div>`;
-  } else if (ai.status === 'done') {
+  } else if (ai.status === 'done' || (loading && ai.groups.length)) {
     // Só mostra comentários que continuam por agrupar (podem ter sido agrupados entretanto)
     const open = new Map(list.map(r => [r.id, r]));
     const groups = ai.groups
       .map((g, i) => ({ ...g, i, ids: g.commentIds.filter(id => open.has(id)), target: g.problemId ? problemById(g.problemId) : null }))
       .filter(g => g.ids.length && (g.target || g.title));
-    body = groups.length ? groups.map(g => `<div class="ai-suggestion">
+    body += groups.length ? groups.map(g => `<div class="ai-suggestion">
         <span class="tag">${g.target ? 'Juntar a problema existente' : 'Novo problema'}</span>
         <div><b>${esc(g.target ? g.target.title : g.title)}</b></div>
         ${g.reason ? `<div class="meta">${esc(g.reason)}</div>` : ''}
@@ -969,36 +971,62 @@ function renderAiSuggestions(list) {
           <button class="btn small primary" data-action="ai-accept" data-i="${g.i}">${g.target ? 'Juntar' : 'Criar problema'} (${g.ids.length})</button>
           <button class="btn small" data-action="ai-dismiss" data-i="${g.i}">Ignorar</button>
         </div></div>`).join('')
-      : `<p class="muted small" style="margin:12px 0 0">Não há sugestões por rever.</p>`;
+      : (loading ? '' : `<p class="muted small" style="margin:12px 0 0">Não há sugestões por rever.</p>`);
+    if (ai.status === 'done') {
+      const partial = ai.failed ? ` ${plural(ai.failed, 'lote falhou', 'lotes falharam')}: ${esc(ai.error)}` : '';
+      body = `<p class="meta" style="margin:6px 0 0">Análise feita em ${ai.seconds} s.${partial}</p>` + body;
+    }
   }
   return `<div class="card ai-card">${head}${body}</div>`;
 }
 
-// Novo: pede sugestões à Netlify Edge Function /api/chat (que fala com o Gemini; a key fica no Netlify)
+// Novo: pede sugestões à Netlify Edge Function /api/chat (que fala com o Gemini; a key fica no Netlify).
+// Para ser rápido, os comentários vão em lotes pequenos, todos ao mesmo tempo,
+// e as sugestões aparecem à medida que cada lote responde.
+const AI_BATCH = 15;
 async function requestAiSuggestions() {
   if (location.protocol === 'file:') {
     ui.ai = { status: 'error', groups: [], error: 'A IA só funciona com a app publicada no Netlify (ou a correr com "netlify dev"), não com o ficheiro aberto diretamente no browser.' };
     render(); return;
   }
-  const comments = unassigned().map(r => ({ id: r.id, text: r.text, channel: r.channel }));
+  const all = unassigned().map(r => ({ id: r.id, text: r.text, channel: r.channel }));
   const problems = db.problems.map(p => ({ id: p.id, title: p.title }));
-  ui.ai = { status: 'loading', error: '', groups: [] };
+  const batches = [];
+  for (let i = 0; i < all.length; i += AI_BATCH) batches.push(all.slice(i, i + AI_BATCH));
+  const run = { status: 'loading', error: '', groups: [], total: batches.length, finished: 0, failed: 0, started: Date.now(), seconds: null };
+  ui.ai = run;
   render();
-  try {
-    const res = await fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ comments, problems })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || (res.status === 502 || res.status === 504
-      ? `A função da IA demorou demasiado ou falhou (erro ${res.status}). Tenta outra vez; se continuar, vê os logs da Edge Function "chat" no Netlify.`
-      : `O servidor respondeu com o erro ${res.status}.`));
-    ui.ai = { status: 'done', error: '', groups: Array.isArray(data.groups) ? data.groups : [] };
-  } catch (e) {
-    const msg = e instanceof TypeError ? 'Sem ligação ao servidor. Verifica a internet e tenta outra vez.' : e.message;
-    ui.ai = { status: 'error', error: msg, groups: [] };
-  }
+
+  // Junta as sugestões de um lote às que já chegaram (o mesmo problema vindo de lotes diferentes fica num só cartão)
+  const addGroups = groups => groups.forEach(g => {
+    const same = run.groups.find(x => (g.problemId && x.problemId === g.problemId) || (!g.problemId && !x.problemId && norm(x.title) === norm(g.title)));
+    if (same) same.commentIds.push(...g.commentIds);
+    else run.groups.push({ ...g, commentIds: [...g.commentIds] });
+  });
+
+  await Promise.all(batches.map(async comments => {
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ comments, problems })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || (res.status === 502 || res.status === 504
+        ? `A função da IA demorou demasiado ou falhou (erro ${res.status}). Tenta outra vez; se continuar, vê os logs da Edge Function "chat" no Netlify.`
+        : `O servidor respondeu com o erro ${res.status}.`));
+      addGroups(Array.isArray(data.groups) ? data.groups : []);
+    } catch (e) {
+      run.failed++;
+      run.error = e instanceof TypeError ? 'Sem ligação ao servidor. Verifica a internet e tenta outra vez.' : e.message;
+    }
+    run.finished++;
+    if (ui.ai === run && ui.view === 'agrupar') render();
+  }));
+
+  if (ui.ai !== run) return;   // entretanto foi feito outro pedido
+  run.seconds = Math.max(1, Math.round((Date.now() - run.started) / 1000));
+  run.status = run.failed === run.total ? 'error' : 'done';
   render();
 }
 

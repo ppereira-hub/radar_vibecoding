@@ -15,10 +15,16 @@
   conseguir usar esta função como uma "ChatGPT grátis" com a tua key.
 */
 
-// Modelos a experimentar, por ordem. Se nenhum existir para a key, a função
-// pergunta à Google que modelos "flash" a key pode usar e escolhe um.
+// Modelos a experimentar, por ordem: primeiro os "Flash-Lite", os mais rápidos.
+// Se nenhum existir para a key, a função pergunta à Google que modelos "flash" a key pode usar.
 // Pode ser fixado sem mexer no código com a variável GEMINI_MODEL no Netlify.
-const MODELS = [Netlify.env.get('GEMINI_MODEL'), 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'].filter(Boolean);
+const MODELS = [Netlify.env.get('GEMINI_MODEL'), 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-2.0-flash-lite',
+  'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'].filter(Boolean);
+
+// Memória enquanto a função está "acordada": o modelo que funcionou e se aceita desligar o raciocínio.
+// Assim os pedidos seguintes vão direto ao modelo certo, sem tentativas.
+let knownModel = null;
+const noThinkingFails = new Set();
 const API = 'https://generativelanguage.googleapis.com/v1beta';
 
 // Cancela um pedido que demore mais do que ms milissegundos
@@ -45,13 +51,14 @@ async function findFlashModel(apiKey) {
     const stable = names.filter(n => !/(preview|exp)/i.test(n));
     const pool = stable.length ? stable : names;
     pool.sort((a, b) => b.localeCompare(a, 'en', { numeric: true }));
-    return pool[0] || null;
+    // Prefere um "lite" (mais rápido)
+    return pool.find(n => /lite/i.test(n)) || pool[0] || null;
   } catch (e) {
     return null;
   }
 }
-const MAX_COMMENTS = 150;      // limite por pedido, para controlar custos e tempo
-const MAX_TEXT = 1000;         // caracteres por comentário enviados à IA
+const MAX_COMMENTS = 60;       // limite por pedido (o Radar envia lotes de 15, em paralelo)
+const MAX_TEXT = 500;          // caracteres por comentário enviados à IA
 
 const INSTRUCTIONS = `És um assistente de Product Design de um software de faturação português.
 Recebes comentários de clientes que ainda não estão agrupados e a lista de problemas que já existem.
@@ -61,7 +68,8 @@ Agrupa os comentários que falam do MESMO problema de utilização.
   que descreva o problema do ponto de vista do utilizador (ex.: "Não é claro se a fatura foi emitida").
 - Usa apenas ids de comentários que recebeste. Cada comentário entra no máximo num grupo.
 - Deixa de fora comentários que não falam de um problema claro.
-- Em "reason", explica numa frase curta porque é que estes comentários estão juntos.`;
+- Em "reason", no máximo 12 palavras a dizer o que os comentários têm em comum.
+- Responde depressa, sem explicações fora do JSON.`;
 
 // Formato exato da resposta que pedimos ao modelo
 const SCHEMA = {
@@ -126,9 +134,16 @@ export default async (request) => {
   // A Edge Function tem de começar a responder em 40 segundos, por isso há um limite total de 35 segundos.
   // O "raciocínio" do modelo fica desligado: é mais rápido e chega para agrupar comentários.
   const deadline = Date.now() + 35000;
+  // Ids curtos (c1, c2… e p1, p2…) em vez dos ids longos do Radar: menos texto para o modelo ler e escrever
+  const cId = new Map(comments.map((c, i) => ['c' + (i + 1), c.id]));
+  const pId = new Map(problems.map((p, i) => ['p' + (i + 1), p.id]));
+  const prompt = JSON.stringify({
+    comentarios: comments.map((c, i) => ({ id: 'c' + (i + 1), texto: c.text })),
+    problemasExistentes: problems.map((p, i) => ({ id: 'p' + (i + 1), titulo: p.title }))
+  });
   const body = thinking => JSON.stringify({
     systemInstruction: { parts: [{ text: INSTRUCTIONS }] },
-    contents: [{ role: 'user', parts: [{ text: JSON.stringify({ comentarios: comments, problemasExistentes: problems }) }] }],
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
     generationConfig: {
       responseMimeType: 'application/json',
       responseSchema: SCHEMA,
@@ -144,18 +159,20 @@ export default async (request) => {
       body: body(thinking),
       signal: timeoutSignal(deadline - Date.now())
     });
+    if (noThinkingFails.has(model)) return call(null);
     const r = await call({ thinkingBudget: 0 });
-    // Alguns modelos não aceitam desligar o raciocínio: repete sem essa opção
+    // Alguns modelos não aceitam desligar o raciocínio: repete sem essa opção e lembra-se disso
     if (r.status === 400) {
       const detail = await r.clone().text().catch(() => '');
-      if (/thinking/i.test(detail)) return call(null);
+      if (/thinking/i.test(detail)) { noThinkingFails.add(model); return call(null); }
     }
     return r;
   };
 
   let res, model;
+  const started = Date.now();
   try {
-    for (model of MODELS) {
+    for (model of (knownModel ? [knownModel, ...MODELS.filter(m => m !== knownModel)] : MODELS)) {
       res = await ask(model);
       if (res.status !== 404) break;
     }
@@ -170,7 +187,8 @@ export default async (request) => {
     }
     return reply(502, { error: 'Não foi possível contactar o Gemini. Tenta outra vez daqui a pouco.' });
   }
-  console.log('Gemini: modelo usado', model, res.status);
+  console.log('Gemini: modelo usado', model, res.status, `${comments.length} comentários`, `${Date.now() - started} ms`);
+  if (res.ok) knownModel = model;
 
   if (!res.ok) {
     // O detalhe técnico fica nos logs do Netlify; a pessoa vê uma mensagem clara
@@ -194,16 +212,15 @@ export default async (request) => {
       .join('');
     const parsed = JSON.parse(text);
 
-    const validComment = new Set(comments.map(c => c.id));
-    const validProblem = new Set(problems.map(p => p.id));
+    // Converte os ids curtos de volta para os ids do Radar
     const used = new Set();
     const groups = (parsed.groups || [])
       .map(g => {
-        const ids = (g.commentIds || []).filter(id => validComment.has(id) && !used.has(id));
+        const ids = (g.commentIds || []).map(id => cId.get(id)).filter(id => id && !used.has(id));
         ids.forEach(id => used.add(id));
         return {
           title: String(g.title || '').trim(),
-          problemId: validProblem.has(g.problemId) ? g.problemId : '',
+          problemId: pId.get(g.problemId) || '',
           commentIds: ids,
           reason: String(g.reason || '').trim()
         };
