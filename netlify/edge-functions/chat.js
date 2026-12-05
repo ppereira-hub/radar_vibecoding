@@ -24,7 +24,15 @@ const MODELS = [Netlify.env.get('GEMINI_MODEL'), 'gemini-flash-lite-latest', 'ge
 // Memória enquanto a função está "acordada": o modelo que funcionou e se aceita desligar o raciocínio.
 // Assim os pedidos seguintes vão direto ao modelo certo, sem tentativas.
 let knownModel = null;
-const noThinkingFails = new Set();
+const variantFor = new Map();   // modelo → que versão do pedido ele aceita (ver VARIANTS)
+
+// Versões do pedido, da mais rápida para a mais simples. Alguns modelos recusam certas opções
+// com "erro 400"; nesse caso a função tenta a versão seguinte e lembra-se da que funcionou.
+const VARIANTS = [
+  { thinking: true, schema: true },    // raciocínio desligado + formato JSON exato
+  { thinking: false, schema: true },   // sem a opção de raciocínio
+  { thinking: false, schema: false }   // só "responde em JSON"
+];
 const API = 'https://generativelanguage.googleapis.com/v1beta';
 
 // Cancela um pedido que demore mais do que ms milissegundos
@@ -60,6 +68,11 @@ async function findFlashModel(apiKey) {
 const MAX_COMMENTS = 60;       // limite por pedido (o Radar envia lotes de 15, em paralelo)
 const MAX_TEXT = 500;          // caracteres por comentário enviados à IA
 
+// Usado quando o modelo não aceita o formato exato (responseSchema)
+const FORMAT_HINT = `
+Responde só com JSON neste formato:
+{"groups":[{"title":"","problemId":"","commentIds":["c1"],"reason":""}]}`;
+
 const INSTRUCTIONS = `És um assistente de Product Design de um software de faturação português.
 Recebes comentários de clientes que ainda não estão agrupados e a lista de problemas que já existem.
 Agrupa os comentários que falam do MESMO problema de utilização.
@@ -71,21 +84,21 @@ Agrupa os comentários que falam do MESMO problema de utilização.
 - Em "reason", no máximo 12 palavras a dizer o que os comentários têm em comum.
 - Responde depressa, sem explicações fora do JSON.`;
 
-// Formato exato da resposta que pedimos ao modelo
+// Formato exato da resposta que pedimos ao modelo (tipos em maiúsculas, como na documentação do Gemini)
 const SCHEMA = {
-  type: 'object',
+  type: 'OBJECT',
   required: ['groups'],
   properties: {
     groups: {
-      type: 'array',
+      type: 'ARRAY',
       items: {
-        type: 'object',
+        type: 'OBJECT',
         required: ['title', 'problemId', 'commentIds', 'reason'],
         properties: {
-          title: { type: 'string' },
-          problemId: { type: 'string' },
-          commentIds: { type: 'array', items: { type: 'string' } },
-          reason: { type: 'string' }
+          title: { type: 'STRING' },
+          problemId: { type: 'STRING' },
+          commentIds: { type: 'ARRAY', items: { type: 'STRING' } },
+          reason: { type: 'STRING' }
         }
       }
     }
@@ -141,31 +154,33 @@ export default async (request) => {
     comentarios: comments.map((c, i) => ({ id: 'c' + (i + 1), texto: c.text })),
     problemasExistentes: problems.map((p, i) => ({ id: 'p' + (i + 1), titulo: p.title }))
   });
-  const body = thinking => JSON.stringify({
-    systemInstruction: { parts: [{ text: INSTRUCTIONS }] },
+  const body = v => JSON.stringify({
+    systemInstruction: { parts: [{ text: v.schema ? INSTRUCTIONS : INSTRUCTIONS + FORMAT_HINT }] },
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
     generationConfig: {
       responseMimeType: 'application/json',
-      responseSchema: SCHEMA,
-      ...(thinking ? { thinkingConfig: thinking } : {})
+      ...(v.schema ? { responseSchema: SCHEMA } : {}),
+      ...(v.thinking ? { thinkingConfig: { thinkingBudget: 0 } } : {})
     }
   });
   const ask = async model => {
     const left = deadline - Date.now();
     if (left < 500) throw Object.assign(new Error('timeout'), { name: 'TimeoutError' });
-    const call = thinking => fetch(`${API}/models/${model}:generateContent`, {
+    const call = v => fetch(`${API}/models/${model}:generateContent`, {
       method: 'POST',
       headers: { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json' },
-      body: body(thinking),
+      body: body(v),
       signal: timeoutSignal(deadline - Date.now())
     });
-    if (noThinkingFails.has(model)) return call(null);
-    const r = await call({ thinkingBudget: 0 });
-    // Alguns modelos não aceitam desligar o raciocínio: repete sem essa opção e lembra-se disso
-    if (r.status === 400) {
+    let i = variantFor.get(model) || 0, r;
+    for (; i < VARIANTS.length; i++) {
+      r = await call(VARIANTS[i]);
+      if (r.status !== 400) break;
       const detail = await r.clone().text().catch(() => '');
-      if (/thinking/i.test(detail)) { noThinkingFails.add(model); return call(null); }
+      if (/API_KEY_INVALID|API key not valid/i.test(detail)) break;   // key errada: não adianta tentar outra versão
+      console.log('Gemini: 400 com a versão', i, model, googleMessage(detail));
     }
+    if (r.ok) variantFor.set(model, i);
     return r;
   };
 
