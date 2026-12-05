@@ -11,8 +11,29 @@
   conseguir usar esta função como uma "ChatGPT grátis" com a tua key.
 */
 
-// Pode ser trocado sem mexer no código com a variável GEMINI_MODEL no Netlify
-const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+// Modelos a experimentar, por ordem. Se nenhum existir para a key, a função
+// pergunta à Google que modelos "flash" a key pode usar e escolhe um.
+// Pode ser fixado sem mexer no código com a variável GEMINI_MODEL no Netlify.
+const MODELS = [process.env.GEMINI_MODEL, 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'].filter(Boolean);
+const API = 'https://generativelanguage.googleapis.com/v1beta';
+
+// Pergunta à Google que modelos esta key pode usar e escolhe o "flash" mais recente
+async function findFlashModel(apiKey) {
+  try {
+    const r = await fetch(`${API}/models?pageSize=200`, { headers: { 'x-goog-api-key': apiKey } });
+    if (!r.ok) return null;
+    const names = ((await r.json()).models || [])
+      .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+      .map(m => m.name.replace(/^models\//, ''))
+      .filter(n => /flash/i.test(n) && !/(image|tts|audio|live|thinking|embedding)/i.test(n));
+    const stable = names.filter(n => !/(preview|exp)/i.test(n));
+    const pool = stable.length ? stable : names;
+    pool.sort((a, b) => b.localeCompare(a, 'en', { numeric: true }));
+    return pool[0] || null;
+  } catch (e) {
+    return null;
+  }
+}
 const MAX_COMMENTS = 150;      // limite por pedido, para controlar custos e tempo
 const MAX_TEXT = 1000;         // caracteres por comentário enviados à IA
 
@@ -86,21 +107,32 @@ exports.handler = async (event) => {
     return reply(400, { error: 'Não há comentários por agrupar.' });
   }
 
-  // 2. Perguntar ao modelo (API do Gemini)
-  let res;
+  // 2. Perguntar ao modelo (API do Gemini). Se um modelo não existir (erro 404), tenta o seguinte.
+  const payload = JSON.stringify({
+    systemInstruction: { parts: [{ text: INSTRUCTIONS }] },
+    contents: [{ role: 'user', parts: [{ text: JSON.stringify({ comentarios: comments, problemasExistentes: problems }) }] }],
+    generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA }
+  });
+  const ask = model => fetch(`${API}/models/${model}:generateContent`, {
+    method: 'POST',
+    headers: { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json' },
+    body: payload
+  });
+
+  let res, model;
   try {
-    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-      method: 'POST',
-      headers: { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: INSTRUCTIONS }] },
-        contents: [{ role: 'user', parts: [{ text: JSON.stringify({ comentarios: comments, problemasExistentes: problems }) }] }],
-        generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA }
-      })
-    });
+    for (model of MODELS) {
+      res = await ask(model);
+      if (res.status !== 404) break;
+    }
+    if (res.status === 404) {
+      const found = await findFlashModel(apiKey);
+      if (found && !MODELS.includes(found)) { model = found; res = await ask(model); }
+    }
   } catch (e) {
     return reply(502, { error: 'Não foi possível contactar o Gemini. Tenta outra vez daqui a pouco.' });
   }
+  console.log('Gemini: modelo usado', model, res.status);
 
   if (!res.ok) {
     // O detalhe técnico fica nos logs do Netlify; a pessoa vê uma mensagem clara
@@ -111,7 +143,7 @@ exports.handler = async (event) => {
       badKey || res.status === 401 ? 'A API key do Gemini não é válida. Confirma GEMINI_API_KEY no Netlify.' :
       res.status === 403 ? 'A API key do Gemini não tem permissão para usar este modelo. Confirma a key no Google AI Studio.' :
       res.status === 429 ? 'O Gemini recusou o pedido por excesso de uso. Espera um minuto e tenta outra vez.' :
-      res.status === 404 ? `O modelo ${MODEL} não está disponível para esta key.` :
+      res.status === 404 ? 'Nenhum modelo Gemini Flash está disponível para esta key. Confirma a key no Google AI Studio.' :
       `O Gemini devolveu um erro (${res.status}). Tenta outra vez daqui a pouco.`;
     return reply(502, { error: msg });
   }
