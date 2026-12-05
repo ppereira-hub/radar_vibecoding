@@ -974,7 +974,7 @@ function renderAiSuggestions(list) {
   return `<div class="card ai-card">${head}${body}</div>`;
 }
 
-// Novo: pede sugestões à Netlify Function (que fala com a OpenAI; a key fica no Netlify)
+// Novo: pede sugestões à Netlify Function (que fala com o Gemini; a key fica no Netlify)
 async function requestAiSuggestions() {
   if (location.protocol === 'file:') {
     ui.ai = { status: 'error', groups: [], error: 'A IA só funciona com a app publicada no Netlify (ou a correr com "netlify dev"), não com o ficheiro aberto diretamente no browser.' };

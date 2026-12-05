@@ -1,9 +1,9 @@
 /*
   Netlify Function: /.netlify/functions/chat
 
-  É o "intermediário" entre o Radar (no browser) e a OpenAI.
+  É o "intermediário" entre o Radar (no browser) e a API do Gemini (Google).
   - O browser envia os comentários por agrupar e os problemas que já existem.
-  - Esta função junta a API key (que só existe no Netlify, em OPENAI_API_KEY)
+  - Esta função junta a API key (que só existe no Netlify, em GEMINI_API_KEY)
     e pergunta ao modelo como agrupar os comentários.
   - Devolve ao browser só as sugestões. A key nunca sai daqui.
 
@@ -11,7 +11,8 @@
   conseguir usar esta função como uma "ChatGPT grátis" com a tua key.
 */
 
-const MODEL = 'gpt-5.4-mini';
+// Pode ser trocado sem mexer no código com a variável GEMINI_MODEL no Netlify
+const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 const MAX_COMMENTS = 150;      // limite por pedido, para controlar custos e tempo
 const MAX_TEXT = 1000;         // caracteres por comentário enviados à IA
 
@@ -28,14 +29,12 @@ Agrupa os comentários que falam do MESMO problema de utilização.
 // Formato exato da resposta que pedimos ao modelo
 const SCHEMA = {
   type: 'object',
-  additionalProperties: false,
   required: ['groups'],
   properties: {
     groups: {
       type: 'array',
       items: {
         type: 'object',
-        additionalProperties: false,
         required: ['title', 'problemId', 'commentIds', 'reason'],
         properties: {
           title: { type: 'string' },
@@ -62,9 +61,9 @@ exports.handler = async (event) => {
     return reply(405, { error: 'Pedido inválido.' });
   }
 
-  const apiKey = process.env.OPENAI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    return reply(500, { error: 'A IA ainda não está configurada: falta a variável OPENAI_API_KEY no Netlify.' });
+    return reply(500, { error: 'A IA ainda não está configurada: falta a variável GEMINI_API_KEY no Netlify.' });
   }
 
   // 1. Ler e limpar o que o browser enviou
@@ -87,42 +86,41 @@ exports.handler = async (event) => {
     return reply(400, { error: 'Não há comentários por agrupar.' });
   }
 
-  // 2. Perguntar ao modelo (Responses API da OpenAI)
+  // 2. Perguntar ao modelo (API do Gemini)
   let res;
   try {
-    res = await fetch('https://api.openai.com/v1/responses', {
+    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
       method: 'POST',
-      headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      headers: { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: MODEL,
-        instructions: INSTRUCTIONS,
-        input: JSON.stringify({ comentarios: comments, problemasExistentes: problems }),
-        text: { format: { type: 'json_schema', name: 'agrupamento', strict: true, schema: SCHEMA } }
+        systemInstruction: { parts: [{ text: INSTRUCTIONS }] },
+        contents: [{ role: 'user', parts: [{ text: JSON.stringify({ comentarios: comments, problemasExistentes: problems }) }] }],
+        generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA }
       })
     });
   } catch (e) {
-    return reply(502, { error: 'Não foi possível contactar a OpenAI. Tenta outra vez daqui a pouco.' });
+    return reply(502, { error: 'Não foi possível contactar o Gemini. Tenta outra vez daqui a pouco.' });
   }
 
   if (!res.ok) {
     // O detalhe técnico fica nos logs do Netlify; a pessoa vê uma mensagem clara
     const detail = await res.text().catch(() => '');
-    console.error('OpenAI', res.status, detail.slice(0, 500));
+    console.error('Gemini', res.status, detail.slice(0, 500));
+    const badKey = /API_KEY_INVALID|API key not valid/i.test(detail);
     const msg =
-      res.status === 401 ? 'A API key da OpenAI não é válida. Confirma OPENAI_API_KEY no Netlify.' :
-      res.status === 429 ? 'A OpenAI recusou o pedido por excesso de uso ou falta de saldo. Tenta mais tarde.' :
-      res.status === 404 ? `O modelo ${MODEL} não está disponível nesta conta da OpenAI.` :
-      'A OpenAI devolveu um erro. Tenta outra vez daqui a pouco.';
+      badKey || res.status === 401 ? 'A API key do Gemini não é válida. Confirma GEMINI_API_KEY no Netlify.' :
+      res.status === 403 ? 'A API key do Gemini não tem permissão para usar este modelo. Confirma a key no Google AI Studio.' :
+      res.status === 429 ? 'O Gemini recusou o pedido por excesso de uso. Espera um minuto e tenta outra vez.' :
+      res.status === 404 ? `O modelo ${MODEL} não está disponível para esta key.` :
+      `O Gemini devolveu um erro (${res.status}). Tenta outra vez daqui a pouco.`;
     return reply(502, { error: msg });
   }
 
   // 3. Tirar o texto da resposta e validar as sugestões
   try {
     const data = await res.json();
-    const text = (data.output || [])
-      .flatMap(item => item.content || [])
-      .filter(part => part.type === 'output_text')
-      .map(part => part.text)
+    const text = (data.candidates?.[0]?.content?.parts || [])
+      .map(part => part.text || '')
       .join('');
     const parsed = JSON.parse(text);
 
@@ -144,7 +142,7 @@ exports.handler = async (event) => {
 
     return reply(200, { groups });
   } catch (e) {
-    console.error('Resposta inesperada da OpenAI', e);
+    console.error('Resposta inesperada do Gemini', e);
     return reply(502, { error: 'A resposta da IA veio num formato inesperado. Tenta outra vez.' });
   }
 };
