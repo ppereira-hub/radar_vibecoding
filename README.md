@@ -42,6 +42,7 @@ No ecrã **Importar**, a opção **Google Sheets** lê uma folha publicada na We
 - Datas: aceita DD/MM/AAAA e AAAA-MM-DD, com ou sem hora. Se a coluna tiver datas como 12/31/2026, percebe que está em formato americano.
 - O pedido passa pela Netlify Edge Function `netlify/edge-functions/sheets.js` (endereço `/api/sheets`), porque o Google não deixa o browser ler a folha diretamente. A função só aceita links de `docs.google.com/spreadsheets/`.
 - **Ler automaticamente**: o mesmo painel do Slack. Guarda quantas linhas já foram lidas; nas leituras seguintes só entram as linhas acrescentadas depois disso (as respostas novas de um formulário ficam sempre no fim).
+- **Leituras programadas**: no fim do ecrã Importar há uma lista com todas as leituras automáticas ligadas (uma por canal do Slack e uma por folha), com Ler agora, Editar, Pausar/Retomar e Remover. Os botões **+ Adicionar canal do Slack** e **+ Adicionar folha do Google Sheets** acrescentam outra fonte. As contas com a regra antiga (uma por tipo) passam para a lista automaticamente.
 - Atenção: quem tiver o link publicado consegue ver a folha. Não publiques colunas com dados pessoais de que não precisas.
 
 ## Limitações
