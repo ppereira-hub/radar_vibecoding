@@ -248,6 +248,7 @@
   /* Cabeçalho de cada página (como "Welcome back, Emily!") */
   .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 26px; flex-wrap: wrap; }
   .head-actions { display: flex; gap: 10px; align-items: center; }
+  .page-head > .head-actions { margin-top: -4px; }   /* alinha o centro do filtro com a linha do título */
   .select-pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 0 6px 0 14px; box-shadow: var(--shadow); }
   .select-pill svg { width: 16px; height: 16px; color: var(--muted); }
   .select-pill select { border: none; padding: 9px 6px; width: auto; font-weight: 500; background: transparent; outline: none; }
@@ -856,14 +857,19 @@ function themeButton() {
     ${ICON.moon}<span class="hide-sm">Modo escuro</span><span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span></button>`;
 }
 
-// Ações do topo (mesma linha da saudação): período e Importar feedback no Dashboard e em Problemas; Resumo semanal só no Dashboard
-function topActions() {
-  if (!['dashboard', 'problemas'].includes(ui.view)) return '';
-  const period = db.reports.length ? `<label class="select-pill">${ICON.cal}
+// Ações do topo (mesma linha da saudação): Importar feedback no Dashboard e em Problemas; Resumo semanal só no Dashboard
+
+// Filtro de período: alinhado à direita do título da página (Dashboard e Problemas), só quando há comentários
+function periodPicker() {
+  if (!db.reports.length) return '';
+  return `<div class="head-actions"><label class="select-pill">${ICON.cal}
       <select data-change="period" aria-label="Período">
         ${PERIODS.map(([v, l]) => `<option value="${v}" ${ui.period === v ? 'selected' : ''}>${l}</option>`).join('')}
-      </select></label>` : '';
-  return `${period}${summaryButton()}<button class="btn primary" data-action="go" data-view="importar">${ICON.upload} Importar feedback</button>`;
+      </select></label></div>`;
+}
+function topActions() {
+  if (!['dashboard', 'problemas'].includes(ui.view)) return '';
+  return `${summaryButton()}<button class="btn primary" data-action="go" data-view="importar">${ICON.upload} Importar feedback</button>`;
 }
 
 // Nome e iniciais a partir do email (ex.: ana.silva@… → "Ana", "AS"). Não há fotografias: o avatar mostra as iniciais.
@@ -889,6 +895,7 @@ function renderProblems() {
   const hasReports = db.reports.length > 0;
   const head = `<header class="page-head">
     <div><h1>Problemas</h1><p class="sub">Feedback organizado por problemas e pelos ecrãs ou fluxos do produto.</p></div>
+    ${periodPicker()}
   </header>`;
 
   // Passo 17: estado vazio com 3 passos (substitui o product tour)
@@ -1192,6 +1199,7 @@ function renderDashboard() {
   const hasReports = db.reports.length > 0;
   const head = `<header class="page-head">
     <div><h1>Dashboard</h1><p class="sub">O que os clientes estão a dizer e onde está o problema no produto.</p></div>
+    ${periodPicker()}
   </header>`;
   if (!hasReports) return head + emptyStart();
 
