@@ -103,7 +103,7 @@
   /* ---------- 3. CAMPOS DE FORMULÁRIO ---------- */
   .field { display: block; margin-bottom: 14px; }
   .field > span { display: block; font-weight: 500; margin-bottom: 6px; font-size: 13px; }
-  input[type=text], input[type=date], textarea, select {
+  input[type=text], input[type=date], input[type=number], textarea, select {
     font: inherit; width: 100%; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm);
     background: #fff; color: var(--text);
   }
@@ -261,6 +261,16 @@
   .dropzone { display: block; border: 1.5px dashed #cfcfd6; border-radius: var(--radius); padding: 32px; text-align: center; cursor: pointer; background: var(--bg); }
   .dropzone:hover { border-color: var(--primary); }
   .dropzone input { display: none; }
+  /* Novo: expander "Ler automaticamente" no Importar → Slack */
+  .expander { border: 1px solid var(--line); border-radius: var(--radius-sm); margin-top: 20px; }
+  .expander-head { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; background: none; border: 0; font: inherit; color: inherit; text-align: left; padding: 14px 16px; cursor: pointer; border-radius: var(--radius-sm); }
+  .expander-head:hover { background: #f7f7f9; }
+  .expander-head b { display: block; margin-bottom: 2px; }
+  .expander-head .chev { flex: none; transition: transform .2s; color: var(--muted); }
+  .expander.open .expander-head .chev { transform: rotate(180deg); }
+  .expander-body { padding: 16px; border-top: 1px solid var(--line); }
+  .chip.on { background: var(--accent-soft); color: var(--accent); }
+  .times-input { width: 90px !important; }
   .slack-info { background: var(--bg); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 16px; }
 
   /* ---------- 10. AGRUPAR ---------- */
@@ -401,7 +411,7 @@ function freshUI() {
     period: '30', screenFilter: 'all', statusFilter: 'all', sort: 'volume',
     importTab: 'texto', importError: '', csvError: false,
     // Novo (12/12): importar do Slack. status: 'idle' | 'loading' (a carregar canais) | 'ready' | 'error'
-    slack: { status: 'idle', channels: [], channel: '', days: '30', frequency: null, error: '', reading: false },
+    slack: { status: 'idle', channels: [], channel: '', days: '30', expanded: false, draft: null, error: '', reading: false },
     pasteDraft: { text: '', channel: '', date: '' },
     review: null,               // linhas em revisão antes de guardar
     saveResult: null,
@@ -862,44 +872,67 @@ function renderSlackImport() {
       <button class="btn" data-action="slack-reload">Atualizar</button>
     </div>`;
   }
-  const sch = db.slackSchedule;
-  if (s.frequency === null) s.frequency = sch ? sch.frequency : 'manual';
+  const sch = schedNorm(db.slackSchedule);
   if (sch && !s.channel && s.channels.some(c => c.id === sch.channelId)) s.channel = sch.channelId;
-  const auto = s.frequency !== 'manual';
-  const status = sch ? `<div class="slack-info small" style="background:var(--accent-soft)">
-      <p style="margin:0 0 4px"><b>Leitura automática ativa</b> · #${esc(sch.channelName)} · ${SLACK_FREQ[sch.frequency].label.toLowerCase()}</p>
-      <p class="muted" style="margin:0 0 10px">${sch.lastFetch
-        ? `Última leitura: ${fmtDateTime(sch.lastFetch)}. A próxima acontece quando abrires o Radar a partir de ${fmtDateTime(sch.lastFetch + SLACK_FREQ[sch.frequency].seconds)}.`
-        : 'Ainda não houve nenhuma leitura guardada. A próxima acontece quando abrires o Radar.'}</p>
-      <div class="row"><button class="btn" data-action="slack-run-schedule" ${s.reading ? 'disabled' : ''}>Ler mensagens novas agora</button>
-        <button class="btn link" data-action="slack-stop-schedule">Voltar a manual</button></div>
-    </div>` : '';
   return `<div class="card pad form-card">
-    ${status}
     <div class="slack-info muted small">Cada mensagem do canal passa a ser um comentário com o canal <b>Slack</b>, a data da mensagem e o link para ela. As respostas dentro das conversas (threads) não entram.</div>
     <div class="grid-2">
       <label class="field"><span>Canal do Slack</span>
-        <select id="slack-channel"><option value="">Escolhe o canal</option>
+        <select id="slack-channel" data-change="slack-channel"><option value="">Escolhe o canal</option>
           ${s.channels.map(c => `<option value="${esc(c.id)}" ${s.channel === c.id ? 'selected' : ''}>#${esc(c.name)}</option>`).join('')}
         </select>
       </label>
       <label class="field"><span>Mensagens dos</span>
-        <select id="slack-days">
+        <select id="slack-days" data-change="slack-days">
           ${[['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'], ['90', 'Últimos 90 dias'], ['365', 'Último ano']].map(([v, l]) => `<option value="${v}" ${s.days === v ? 'selected' : ''}>${l}</option>`).join('')}
         </select>
       </label>
     </div>
-    <label class="field"><span>Leitura</span>
-      <select id="slack-frequency" data-change="slack-frequency">
-        <option value="manual" ${!auto ? 'selected' : ''}>Manual (só quando carregas no botão)</option>
-        ${Object.entries(SLACK_FREQ).map(([v, f]) => `<option value="${v}" ${s.frequency === v ? 'selected' : ''}>Automática, ${f.label.toLowerCase()}</option>`).join('')}
-      </select>
-    </label>
-    ${auto ? `<p class="muted small" style="margin:-6px 0 14px">A leitura acontece quando abres o Radar: se já passou ${s.frequency === 'weekly' ? 'uma semana' : 'um dia'} desde a última, o Radar vai buscar só as mensagens novas e mostra-tas para reveres antes de guardar. Com o Radar fechado, nada é lido.</p>` : ''}
     ${ui.importError ? `<p class="err" style="margin:0 0 12px">${esc(ui.importError)}</p>` : ''}
     <div class="row">
-      <button class="btn primary" data-action="slack-read" ${s.reading ? 'disabled' : ''}>${s.reading ? 'A ler mensagens…' : auto ? 'Guardar agendamento e ler agora' : 'Pré-visualizar'}</button>
+      <button class="btn primary" data-action="slack-read" ${s.reading ? 'disabled' : ''}>${s.reading ? 'A ler mensagens…' : 'Pré-visualizar'}</button>
       <button class="btn link" data-action="slack-reload">Atualizar canais</button>
+    </div>
+    ${renderSlackAuto(sch)}
+  </div>`;
+}
+
+// Expander "Ler automaticamente": fechado por defeito, a leitura é manual até ser ligado aqui.
+function renderSlackAuto(sch) {
+  const s = ui.slack;
+  const head = `<button class="expander-head" data-action="slack-toggle-auto" aria-expanded="${s.expanded}">
+      <span><b>Ler automaticamente</b>
+        <span class="muted small">${sch ? `#${esc(sch.channelName)} · ${timesLabel(sch)}` : 'Desligado. Para já, só lês quando carregas em Pré-visualizar.'}</span></span>
+      <span class="row" style="gap:10px">${sch ? '<span class="chip on">Ligado</span>' : ''}
+        <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+    </button>`;
+  if (!s.expanded) return `<div class="expander">${head}</div>`;
+
+  const d = s.draft;
+  const P = SLACK_PERIODS[d.period];
+  const changed = !sch || sch.period !== d.period || sch.times !== d.times || sch.channelId !== s.channel;
+  const status = sch ? `<p class="muted small" style="margin:0 0 14px">${sch.lastFetch
+      ? `Última leitura: ${fmtDateTime(sch.lastFetch)}. A próxima acontece quando abrires o Radar a partir de ${fmtDateTime(sch.lastFetch + schedSeconds(sch))}.`
+      : 'Ainda não houve nenhuma leitura guardada. A próxima acontece quando abrires o Radar.'}
+      <button class="btn link" style="padding:0 4px" data-action="slack-run-schedule" ${s.reading ? 'disabled' : ''}>Ler mensagens novas agora</button></p>` : '';
+  return `<div class="expander open">${head}
+    <div class="expander-body">
+      <p class="muted small" style="margin:0 0 14px">O Radar vai buscar sozinho as mensagens novas do canal escolhido acima, quando o abres, e mostra-tas para reveres antes de guardar. Com o Radar fechado, nada é lido.</p>
+      ${status}
+      <div class="field"><span>Repetir</span>
+        <div class="tabs" role="radiogroup">${Object.entries(SLACK_PERIODS).map(([v, p]) =>
+          `<button class="tab ${d.period === v ? 'active' : ''}" role="radio" aria-checked="${d.period === v}" data-action="slack-period" data-period="${v}">${p.label}</button>`).join('')}</div>
+      </div>
+      <label class="field"><span>Quantas vezes por ${P.unit}</span>
+        <input class="times-input" type="number" id="slack-times" data-change="slack-times" min="1" max="${P.max}" value="${d.times}">
+      </label>
+      <p class="muted small" style="margin:-6px 0 16px">${intervalLabel(P.seconds / d.times)}</p>
+      <div class="row">
+        ${sch
+          ? `<button class="btn primary" data-action="slack-save-schedule" ${changed ? '' : 'disabled'}>Guardar alterações</button>
+             <button class="btn link" data-action="slack-stop-schedule">Desligar</button>`
+          : `<button class="btn primary" data-action="slack-save-schedule" ${s.reading ? 'disabled' : ''}>Ligar e ler agora</button>`}
+      </div>
     </div>
   </div>`;
 }
@@ -918,7 +951,25 @@ async function slackFetch(query) {
 // Novo (12/12): leitura agendada do Slack.
 // Sem servidor nem base de dados, o "agendamento" guarda a regra e a hora da última leitura (db.slackSchedule).
 // Quando o Radar abre e a leitura está em atraso, vai buscar só as mensagens novas desde a última.
-const SLACK_FREQ = { daily: { label: 'Todos os dias', seconds: 86400 }, weekly: { label: 'Todas as semanas', seconds: 7 * 86400 } };
+// Frequência = período (dia, semana, mês, ano) × quantas vezes nesse período. Ex.: 2 vezes por dia = a cada 12 horas.
+const SLACK_PERIODS = {
+  day:   { label: 'Todos os dias',    unit: 'dia',    seconds: 86400,       max: 24 },
+  week:  { label: 'Todas as semanas', unit: 'semana', seconds: 7 * 86400,   max: 7 },
+  month: { label: 'Todos os meses',   unit: 'mês',    seconds: 30 * 86400,  max: 31 },
+  year:  { label: 'Todos os anos',    unit: 'ano',    seconds: 365 * 86400, max: 12 }
+};
+// Agendamentos guardados na versão anterior ("daily"/"weekly") passam para o formato novo
+function schedNorm(sch) {
+  if (!sch) return null;
+  if (!sch.period) { sch.period = sch.frequency === 'weekly' ? 'week' : 'day'; sch.times = 1; delete sch.frequency; }
+  return sch;
+}
+function schedSeconds(sch) { return SLACK_PERIODS[sch.period].seconds / sch.times; }
+function timesLabel(sch) { return `${sch.times === 1 ? 'uma vez' : sch.times + ' vezes'} por ${SLACK_PERIODS[sch.period].unit}`; }
+function intervalLabel(sec) {
+  if (sec < 86400) { const h = Math.round(sec / 3600); return `Uma leitura a cada ${h === 1 ? 'hora' : h + ' horas'}, no máximo.`; }
+  const d = Math.round(sec / 86400); return `Uma leitura a cada ${d === 1 ? 'dia' : d + ' dias'}, no máximo.`;
+}
 function fmtDateTime(sec) {
   const t = new Date(sec * 1000);
   return `${isoToDmy(localIso(t))} às ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
@@ -929,21 +980,22 @@ function slackRows(msgs) {
 
 // auto = true quando corre sozinha ao abrir o Radar (só se estiver em atraso e sem mostrar erros grandes)
 async function runSlackSchedule(auto) {
-  const sch = db && db.slackSchedule;
+  const sch = schedNorm(db && db.slackSchedule);
   if (!sch || ui.slack.reading) return;
   const now = Date.now() / 1000;
   if (auto) {
     if (location.protocol === 'file:' || !db.team || ui.view === 'rever' || ui.modal) return;
-    if (sch.lastFetch && now - sch.lastFetch < SLACK_FREQ[sch.frequency].seconds) return;  // ainda não está na hora
+    if (sch.lastFetch && now - sch.lastFetch < schedSeconds(sch)) return;  // ainda não está na hora
   }
   ui.slack.reading = true; ui.importError = '';
   if (!auto) render();
   try {
-    const query = sch.lastFetch ? `since=${sch.lastFetch}` : `days=${Math.round(SLACK_FREQ[sch.frequency].seconds / 86400)}`;
+    const firstDays = Math.max(1, Math.round(schedSeconds(sch) / 86400));   // sem leitura anterior: o último intervalo
+    const query = sch.lastFetch ? `since=${sch.lastFetch}` : `days=${firstDays}`;
     const data = await slackFetch(`?channel=${encodeURIComponent(sch.channelId)}&${query}`);
     ui.slack.reading = false;
     const msgs = data.messages || [];
-    const since = sch.lastFetch ? `desde ${fmtDateTime(sch.lastFetch)}` : (sch.frequency === 'weekly' ? 'na última semana' : 'no último dia');
+    const since = sch.lastFetch ? `desde ${fmtDateTime(sch.lastFetch)}` : (firstDays === 1 ? 'no último dia' : `nos últimos ${firstDays} dias`);
     if (!msgs.length) {
       sch.lastFetch = data.fetchedAt || Math.floor(now); saveDb();
       toast(`Slack #${sch.channelName}: não há mensagens novas ${since}`);
@@ -1464,22 +1516,36 @@ const actions = {
   },
   'slack-reload'() { ui.importError = ''; loadSlackChannels(); },
   'slack-run-schedule'() { runSlackSchedule(false); },
-  'slack-stop-schedule'() { db.slackSchedule = null; ui.slack.frequency = 'manual'; saveDb(); toast('A leitura do Slack voltou a ser manual'); render(); },
+  'slack-stop-schedule'() { db.slackSchedule = null; ui.slack.draft = { period: 'day', times: 1 }; saveDb(); toast('Leitura automática desligada. A leitura do Slack voltou a ser manual.'); render(); },
+  'slack-toggle-auto'() {
+    const s = ui.slack;
+    s.expanded = !s.expanded;
+    if (s.expanded) { const sch = schedNorm(db.slackSchedule); s.draft = sch ? { period: sch.period, times: sch.times } : { period: 'day', times: 1 }; }
+    render();
+  },
+  'slack-period'(el) {
+    const d = ui.slack.draft;
+    d.period = el.dataset.period;
+    d.times = Math.min(d.times, SLACK_PERIODS[d.period].max);
+    render();
+  },
+  'slack-save-schedule'() {
+    const s = ui.slack, d = s.draft;
+    if (!s.channel) { ui.importError = 'Escolhe o canal do Slack'; render(); return; }
+    const old = schedNorm(db.slackSchedule);
+    const ch = s.channels.find(c => c.id === s.channel);
+    // Se for o mesmo canal, mantém a hora da última leitura
+    db.slackSchedule = { channelId: s.channel, channelName: ch ? ch.name : s.channel, period: d.period, times: d.times,
+                         lastFetch: old && old.channelId === s.channel ? old.lastFetch : null };
+    saveDb(); ui.importError = '';
+    toast(`Leitura automática ${old ? 'atualizada' : 'ligada'}: ${timesLabel(db.slackSchedule)}`);
+    if (old) render(); else runSlackSchedule(false);   // ao ligar, faz já a primeira leitura
+  },
   async 'slack-read'() {
     const s = ui.slack;
     s.channel = document.getElementById('slack-channel').value;
     s.days = document.getElementById('slack-days').value;
-    s.frequency = document.getElementById('slack-frequency').value;
     if (!s.channel) { ui.importError = 'Escolhe o canal'; render(); return; }
-    if (s.frequency !== 'manual') {
-      // Guarda (ou muda) o agendamento. Se for o mesmo canal, mantém a hora da última leitura.
-      const old = db.slackSchedule;
-      const ch = s.channels.find(c => c.id === s.channel);
-      db.slackSchedule = { channelId: s.channel, channelName: ch ? ch.name : s.channel, frequency: s.frequency,
-                           lastFetch: old && old.channelId === s.channel ? old.lastFetch : null };
-      saveDb();
-      toast(`Leitura automática guardada: ${SLACK_FREQ[s.frequency].label.toLowerCase()}`);
-    }
     ui.importError = ''; s.reading = true; render();
     try {
       const data = await slackFetch(`?channel=${encodeURIComponent(s.channel)}&days=${encodeURIComponent(s.days)}`);
@@ -1664,11 +1730,11 @@ const actions = {
 
 // Ações ligadas a mudanças em campos (menus, caixas de seleção, ficheiros)
 const changes = {
-  'slack-frequency'(el) {
-    const s = ui.slack;
-    s.frequency = el.value;
-    s.channel = document.getElementById('slack-channel').value;
-    s.days = document.getElementById('slack-days').value;
+  'slack-channel'(el) { ui.slack.channel = el.value; ui.importError = ''; if (ui.slack.expanded) render(); },
+  'slack-days'(el) { ui.slack.days = el.value; },
+  'slack-times'(el) {
+    const d = ui.slack.draft, max = SLACK_PERIODS[d.period].max;
+    d.times = Math.min(max, Math.max(1, parseInt(el.value, 10) || 1));
     render();
   },
   'period'(el) { ui.period = el.value; render(); },
