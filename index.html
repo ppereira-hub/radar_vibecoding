@@ -233,6 +233,20 @@
   .greet { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
   .topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
   .ai-btn svg { color: var(--accent); }
+  /* Sino de notificações e painel */
+  .notif { position: relative; }
+  .notif-btn { position: relative; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+               background: var(--surface); border: 1px solid var(--line); color: var(--text-2); box-shadow: var(--shadow); }
+  .notif-btn:hover, .notif-btn[aria-expanded="true"] { color: var(--text); background: var(--hover); }
+  .notif-btn svg { width: 20px; height: 20px; }
+  .notif-badge { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--danger); color: #fff;
+                 font-size: 11px; font-weight: 700; display: grid; place-items: center; border: 2px solid var(--surface); }
+  .notif-pop { position: absolute; right: 0; top: calc(100% + 10px); z-index: 15; width: 330px; max-width: calc(100vw - 32px); background: var(--surface);
+               border-radius: var(--radius); box-shadow: var(--shadow-lg); border: 1px solid var(--border); overflow: hidden; }
+  .notif-head { padding: 14px 16px 10px; font-weight: 600; }
+  .notif-item { display: flex; gap: 12px; padding: 12px 16px 16px; border-top: 1px solid var(--border); }
+  .notif-icon { flex: none; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: var(--warn-bg); color: var(--warn-ink); }
+  .notif-icon svg { width: 18px; height: 18px; }
   /* Interruptor do modo escuro (barra lateral, acima do utilizador) */
   .theme-switch { display: flex; align-items: center; gap: 12px; width: 100%; margin: auto 0 8px; padding: 10px 14px; border: 0; border-radius: 14px; background: none;
                   font: inherit; font-weight: 500; color: var(--text-2); cursor: pointer; text-align: left; }
@@ -524,6 +538,9 @@
     .side-foot { margin: 0; padding: 4px; background: none; }
     .theme-switch { width: auto; margin: 0 0 0 auto; padding: 6px; gap: 6px; }
     .topbar-actions { width: 100%; justify-content: flex-start; }
+    .topbar { position: relative; }
+    .notif { position: static; }
+    .notif-pop { left: 0; right: 0; width: auto; max-width: none; }
     .theme-switch > svg { width: 16px; height: 16px; }
     .side-foot .user { display: none; }
     .main { padding: 20px 16px 80px; }
@@ -746,6 +763,7 @@ const ICON = {
   spark: ic('<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'),
   copy: ic('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>'),
   mail: ic('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>'),
+  bell: ic('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>'),
   ext: ic('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>')
 };
 // Logótipo com texto escuro (para os ecrãs de entrada, que têm fundo branco)
@@ -843,7 +861,7 @@ function renderShell(content) {
     <main class="main">
       <div class="topbar">
         <p class="greet">${greeting()}${who ? `, ${esc(who)}` : ''} 👋</p>
-        <div class="topbar-actions">${topActions()}</div>
+        <div class="topbar-actions">${topActions()}${notifBell()}</div>
       </div>
       ${content}
     </main>
@@ -858,6 +876,23 @@ function themeButton() {
 }
 
 // Ações do topo (mesma linha da saudação): Importar feedback no Dashboard e em Problemas; Resumo semanal só no Dashboard
+
+// Notificações (sino no topo): por agora só o aviso de comentários por agrupar
+function notifBell() {
+  const n = unassigned().length;
+  const pop = ui.notifOpen ? `<div class="notif-pop" role="dialog" aria-label="Notificações">
+      <div class="notif-head">Notificações</div>
+      ${n ? `<div class="notif-item">
+          <span class="notif-icon">${ICON.alert}</span>
+          <div style="min-width:0;flex:1"><b>${plural(n, 'comentário', 'comentários')} por agrupar</b>
+            <p class="muted small" style="margin:2px 0 10px">Junta-os a problemas para entrarem na lista e nos gráficos.</p>
+            <button class="btn small primary" data-action="notif-go">Agrupar</button></div>
+        </div>` : `<p class="muted" style="margin:6px 16px 16px">Não há notificações. Está tudo agrupado.</p>`}
+    </div>` : '';
+  return `<div class="notif">
+    <button class="notif-btn" data-action="notif-toggle" aria-expanded="${!!ui.notifOpen}" aria-label="Notificações${n ? ` (${n} por agrupar)` : ''}" title="Notificações">
+      ${ICON.bell}${n ? `<span class="notif-badge">${n > 99 ? '99+' : n}</span>` : ''}</button>${pop}</div>`;
+}
 
 // Filtro de período: alinhado à direita do título da página (Dashboard e Problemas), só quando há comentários
 function periodPicker() {
@@ -1358,8 +1393,7 @@ function renderDashboard() {
 
   // Aviso de comentários por agrupar (passo 80)
   const n = unassigned().length;
-  const banner = n ? `<div class="banner"><span><b>${plural(n, 'comentário', 'comentários')} por agrupar.</b> Junta-os a problemas para entrarem nos gráficos de problemas.</span>
-    <button class="btn small primary" data-action="go" data-view="agrupar">Agrupar</button></div>` : '';
+  const banner = '';   // o aviso de comentários por agrupar no Dashboard passou para o sino de notificações, no topo (em Problemas fica)
 
   return head + banner + kpis + `<div class="dash-grid">${timeCard}${statusCard}${topCard}${screenCard}${growCard}${schedCard}</div>`;
 }
@@ -2430,6 +2464,8 @@ const actions = {
   'status-filter'(el) { ui.statusFilter = el.dataset.value; render(); },
   'clear-filters'() { ui.statusFilter = 'all'; ui.screenFilter = 'all'; ui.period = '30'; render(); },
   // Modo escuro: guarda a escolha no browser (vale para todas as contas neste browser)
+  'notif-toggle'() { ui.notifOpen = !ui.notifOpen; render(); },
+  'notif-go'() { ui.notifOpen = false; actions.go({ dataset: { view: 'agrupar' } }); },
   'toggle-theme'() {
     const next = currentTheme() === 'dark' ? 'light' : 'dark';
     try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
@@ -2861,6 +2897,8 @@ const inputs = {
 
 // "Ouvintes": ficam atentos a cliques, mudanças, escrita e formulários em toda a página
 document.addEventListener('click', e => {
+  // Fecha o painel de notificações ao clicar fora dele
+  if (ui.notifOpen && !e.target.closest('.notif')) { ui.notifOpen = false; render(); }
   const el = e.target.closest('[data-action]');
   if (el && !el.disabled && actions[el.dataset.action]) actions[el.dataset.action](el, e);
 });
@@ -2881,6 +2919,7 @@ document.addEventListener('submit', e => {
 // Tecla Esc fecha primeiro a modal e depois a janela lateral
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
+  if (ui.notifOpen) { ui.notifOpen = false; render(); return; }
   if (ui.modal) actions['close-modal']();
   else if (ui.openProblemId || ui.summaryOpen) actions['close-panel']();
 });
