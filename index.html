@@ -29,51 +29,56 @@
 
 <style>
   /* =====================================================================
-     ESTILO v2 — inspirado na imagem de referência:
-     contentor claro com cantos muito arredondados, menu lateral claro,
-     cartões de resumo em cores pastel, botões em forma de pílula,
-     estados com bolinha de cor e janela lateral cinzenta com cartões brancos.
+     ESTILO v3 (12/12/2026) — inspirado na imagem de referência (dashboard em tablet):
+     fundo claro azulado, menu lateral com avatar e item ativo em pílula azul,
+     saudação e pesquisa no topo, cartões brancos com cantos grandes e sombras suaves,
+     cartões de números com ícone e variação a cor, gráfico de área suave,
+     listas com "Ver todos" e barras de progresso.
      ===================================================================== */
 
   /* ---------- 1. VARIÁVEIS DE DESIGN (os "tokens") ---------- */
   :root {
-    --page: #e4e4e7;          /* fundo à volta da app */
-    --bg: #f7f7f8;            /* fundo da área principal */
+    --page: #eef2fa;          /* fundo da página (claro, ligeiramente azulado) */
+    --bg: #f5f7fc;            /* fundos discretos dentro dos cartões */
     --surface: #ffffff;       /* cartões e tabelas */
-    --panel: #ededef;         /* janela lateral (como a coluna direita da imagem) */
-    --sidebar: #fbfbfb;       /* menu lateral claro */
-    --text: #1d1d20;
-    --muted: #6f7079;
-    --border: #ebebee;
-    --line: #e2e2e6;          /* linhas divisórias */
-    --primary: #26262a;       /* botão principal (pílula escura) */
-    --primary-hover: #3a3a40;
-    --accent: #5b63c9;        /* links */
-    --accent-soft: #eceefb;
-    --danger: #d14343;
-    --danger-soft: #fcecec;
+    --panel: #f1f4fb;         /* janela lateral de detalhe */
+    --sidebar: rgba(255,255,255,.55);
+    --text: #1b2033;
+    --muted: #6b7287;
+    --border: #edf0f6;
+    --line: #e1e6f0;          /* linhas divisórias e contornos */
+    --primary: #5b74f2;       /* azul do item ativo e dos botões principais */
+    --primary-hover: #4a63e3;
+    --primary-soft: #e9edfe;
+    --ink: #1f2540;           /* barras escuras (barra de ações, mensagens) */
+    --accent: #4f68e8;        /* links ("Ver todos") */
+    --accent-soft: #e9edfe;
+    --danger: #d64545;
+    --danger-soft: #fdeeee;
     --warn: #b8660f;
     --warn-soft: #fdf1dc;
-    --ok: #3f9a5c;
-    --ok-soft: #e5f3e9;
-    /* Cores pastel dos cartões de resumo */
-    --pastel-yellow: #f6d77c;
-    --pastel-blue: #cbd9e7;
-    --pastel-lilac: #e3d7ec;
-    --pastel-green: #d3e8d9;
+    --ok: #1f9d55;
+    --ok-soft: #e3f5ea;
+    /* Fundos suaves dos ícones dos cartões de números */
+    --tint-blue: #e9edfe;   --tint-blue-ink: #5b74f2;
+    --tint-coral: #fdecec;  --tint-coral-ink: #e8656a;
+    --tint-violet: #f1ebfd; --tint-violet-ink: #8a63e0;
+    --tint-green: #e3f5ea;  --tint-green-ink: #1f9d55;
     /* Cores das bolinhas de estado */
-    --dot-analisar: #e8913a;
-    --dot-manut: #5b7fd6;
+    --dot-analisar: #f08a3c;
+    --dot-manut: #5b74f2;
     --dot-roadmap: #9a6fd0;
-    --dot-resolvido: #57a86c;
+    --dot-resolvido: #2fa866;
+    --shadow: 0 1px 2px rgba(31,37,64,.04), 0 8px 24px rgba(31,37,64,.06);
+    --shadow-lg: 0 20px 50px rgba(31,37,64,.12);
     --radius-xl: 28px;
-    --radius: 18px;
+    --radius: 22px;
     --radius-sm: 12px;
     --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
 
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: var(--font); color: var(--text); background: var(--page); font-size: 14px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  body { margin: 0; font-family: var(--font); color: var(--text); background: var(--page) linear-gradient(160deg, #e3eafb 0%, #eef2fa 38%, #f6f7fb 100%) fixed; font-size: 14px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
   h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; letter-spacing: -.01em; }
   h2 { font-size: 18px; font-weight: 600; margin: 0 0 6px; }
   h3 { font-size: 16px; font-weight: 600; margin: 0; }
@@ -88,11 +93,11 @@
   /* ---------- 2. BOTÕES (pílulas, como "View all" e "Explore plans") ---------- */
   .btn { font: inherit; font-weight: 500; border: 1px solid var(--line); background: var(--surface); color: var(--text);
          padding: 9px 16px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
-  .btn:hover { background: #f3f3f5; }
-  .btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn:hover { background: #f5f7fc; }
+  .btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: 0 6px 16px rgba(91,116,242,.28); }
   .btn.primary:hover { background: var(--primary-hover); }
   .btn.ghost { background: transparent; }
-  .btn.link { border: none; background: none; color: var(--accent); padding: 4px 0; border-radius: 0; }
+  .btn.link { border: none; background: none; color: var(--accent); padding: 4px 0; border-radius: 0; font-weight: 500; }
   .btn.link:hover { text-decoration: underline; background: none; }
   .btn.danger-link { border: none; background: none; color: var(--danger); padding: 4px 0; border-radius: 0; }
   .btn.small { padding: 6px 12px; font-size: 13px; }
@@ -112,71 +117,86 @@
 
   /* ---------- 4. ECRÃS DE ENTRADA (login e configuração) ---------- */
   .auth { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
-  .auth-card { width: 100%; max-width: 420px; background: var(--surface); border-radius: var(--radius-xl); padding: 36px; box-shadow: 0 30px 60px rgba(0,0,0,.08); }
+  .auth-card { width: 100%; max-width: 420px; background: var(--surface); border-radius: var(--radius-xl); padding: 36px; box-shadow: var(--shadow-lg); }
   .auth-card .brand { color: var(--text); margin-bottom: 24px; padding: 0; }
   .auth-card h1 { font-size: 24px; }
   .auth-card form, .auth-card .stack { margin-top: 20px; display: grid; gap: 10px; }
-  .sim-note { background: var(--pastel-lilac); color: #4a3a5c; border-radius: var(--radius-sm); padding: 10px 14px; font-size: 13px; }
+  .sim-note { background: var(--primary-soft); color: #33407a; border-radius: var(--radius-sm); padding: 10px 14px; font-size: 13px; }
 
-  /* ---------- 5. ESTRUTURA DA APP (contentor arredondado + menu lateral claro) ---------- */
-  /* O fundo do contentor desenha a coluna do menu, para ela continuar quando a página é comprida */
-  .shell { display: flex; min-height: calc(100vh - 48px); margin: 24px;
-           background: linear-gradient(90deg, var(--sidebar) 231px, var(--border) 231px, var(--border) 232px, var(--bg) 232px); border-radius: var(--radius-xl);
-           overflow: clip; box-shadow: 0 30px 60px rgba(0,0,0,.07); }  /* "clip" (e não "hidden") para o menu ficar fixo ao fazer scroll */
-  .sidebar { width: 232px; flex-shrink: 0; background: linear-gradient(180deg, #fff 0%, var(--sidebar) 100%); color: var(--text);
-             border-right: 1px solid var(--border); border-top-left-radius: var(--radius-xl); padding: 30px 0 22px; display: flex; flex-direction: column;
-             position: sticky; top: 24px; height: calc(100vh - 48px); }
-  .brand { display: flex; align-items: center; gap: 10px; padding: 0 24px; margin-bottom: 36px; }
-  .brand svg { width: 30px; height: 30px; flex-shrink: 0; }
-  .brand-name { font-weight: 700; font-size: 18px; }
-  .team { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
-  .nav { display: grid; gap: 4px; padding-right: 20px; }
-  /* Item do menu: o ativo tem fundo cinzento e uma barra escura à esquerda (como "Home" na imagem) */
-  .nav-item { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 24px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-              color: #4a4b53; background: none; border: none; font: inherit; cursor: pointer; text-align: left; }
-  .nav-item svg { width: 18px; height: 18px; color: #8a8b93; }
-  .nav-item:hover { background: #f2f2f4; }
-  .nav-item.active { background: #efeff1; color: var(--text); font-weight: 600; }
-  .nav-item.active::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; border-radius: 0 3px 3px 0; background: var(--primary); }
-  .nav-item.active svg { color: var(--text); }
-  .demo-badge { margin: 18px 24px 0; font-size: 12px; background: #fdf1d0; color: #7a5a0c; padding: 7px 12px; border-radius: 999px; text-align: center; }
-  /* Rodapé do menu (email + Sair), no lugar do bloco "Join Premium" */
-  .side-foot { margin: auto 18px 0; text-align: center; padding: 16px 12px; }
-  .side-foot .user { font-size: 12px; color: var(--muted); word-break: break-all; margin-bottom: 10px; }
-  .side-btn { background: var(--primary); color: #fff; border-color: var(--primary); width: 100%; justify-content: center; }
-  .side-btn:hover { background: var(--primary-hover); }
-  .main { flex: 1; padding: 32px 36px 80px; min-width: 0; }
+  /* ---------- 5. ESTRUTURA DA APP (menu lateral à esquerda + área principal) ---------- */
+  .shell { display: flex; min-height: 100vh; }
+  /* Menu lateral: vidro claro sobre o fundo azulado, fixo ao fazer scroll */
+  .sidebar { width: 248px; flex-shrink: 0; background: linear-gradient(180deg, rgba(255,255,255,.7) 0%, rgba(255,255,255,.35) 100%);
+             backdrop-filter: blur(12px); border-right: 1px solid rgba(255,255,255,.8); color: var(--text);
+             padding: 28px 18px 20px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; margin-bottom: 22px; }
+  .brand svg { width: 28px; height: 28px; flex-shrink: 0; }
+  .brand-name { font-weight: 700; font-size: 17px; letter-spacing: -.01em; }
+  .team { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+  /* Avatar com iniciais (sem fotografia) */
+  .avatar { width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 600; font-size: 15px; color: #fff;
+            background: linear-gradient(135deg, #7d92f7, #5b74f2); box-shadow: 0 0 0 3px #fff, 0 6px 16px rgba(91,116,242,.3); position: relative; }
+  .avatar.sm { width: 38px; height: 38px; font-size: 13px; box-shadow: 0 0 0 2px #fff; }
+  .avatar.sm::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%; background: #2fa866; border: 2px solid #fff; }
+  .nav { display: grid; gap: 6px; }
+  /* Item do menu: o ativo é uma pílula azul com texto branco (como "Overview" na imagem) */
+  .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 14px;
+              color: #3c4359; background: none; border: none; font: inherit; font-weight: 500; cursor: pointer; text-align: left; }
+  .nav-item svg { width: 20px; height: 20px; color: #6b7287; }
+  .nav-item:hover { background: rgba(255,255,255,.75); }
+  .nav-item.active { background: linear-gradient(135deg, #6f86f6, #5b74f2); color: #fff; font-weight: 600; box-shadow: 0 8px 20px rgba(91,116,242,.32); }
+  .nav-item.active svg { color: #fff; }
+  .demo-badge { margin: 18px 4px 0; font-size: 12px; background: #fdf1d0; color: #7a5a0c; padding: 7px 12px; border-radius: 999px; text-align: center; }
+  /* Rodapé do menu: avatar, email e Sair (como o médico no fundo da imagem) */
+  .side-foot { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 12px 10px; border-radius: 16px; background: rgba(255,255,255,.6); }
+  .side-foot .user { min-width: 0; flex: 1; }
+  .side-foot .user b { display: block; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .side-foot .user span { display: block; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .side-out { border: none; background: none; color: var(--muted); cursor: pointer; padding: 6px; border-radius: 10px; display: grid; place-items: center; }
+  .side-out:hover { background: #fff; color: var(--text); }
+  .side-out svg { width: 18px; height: 18px; }
+  .main { flex: 1; padding: 30px 36px 80px; min-width: 0; max-width: 1360px; }
+
+  /* Topo: saudação + pesquisa (como "Good Morning" e a caixa de pesquisa) */
+  .topbar { margin-bottom: 26px; }
+  .greet { font-size: 20px; font-weight: 600; margin: 0 0 14px; letter-spacing: -.01em; }
+  .search { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.75); border: 1px solid rgba(255,255,255,.9); border-radius: 999px;
+            padding: 0 18px; box-shadow: var(--shadow); }
+  .search svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
+  .search input { border: none !important; background: transparent !important; outline: none !important; padding: 13px 0 !important; }
+  .search .btn.link { color: var(--muted); }
 
   /* Cabeçalho de cada página (como "Welcome back, Emily!") */
   .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 26px; flex-wrap: wrap; }
   .head-actions { display: flex; gap: 10px; align-items: center; }
-  .select-pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 0 6px 0 14px; }
+  .select-pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 0 6px 0 14px; box-shadow: var(--shadow); }
   .select-pill svg { width: 16px; height: 16px; color: var(--muted); }
   .select-pill select { border: none; padding: 9px 6px; width: auto; font-weight: 500; background: transparent; outline: none; }
 
   /* ---------- 6. CARTÕES, AVISOS E ESTADOS VAZIOS ---------- */
-  .card { background: var(--surface); border: none; border-radius: var(--radius); }
+  .card { background: var(--surface); border: none; border-radius: var(--radius); box-shadow: var(--shadow); }
   .card.pad { padding: 24px; }
 
-  /* Cartões de resumo em cores pastel (como "Unpaid invoices", "Account balance", "Pending") */
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 30px; }
-  .stat { display: flex; flex-direction: column; justify-content: flex-start; min-height: 128px; padding: 20px; border-radius: var(--radius); }
-  .stat:nth-child(1) { background: var(--pastel-yellow); }
-  .stat:nth-child(2) { background: var(--pastel-blue); }
-  .stat:nth-child(3) { background: var(--pastel-lilac); }
-  .stat:nth-child(4) { background: var(--pastel-green); }
-  .stat-top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }   /* ícone + número na mesma linha */
-  .stat-icon { width: 40px; height: 40px; border-radius: 50%; background: #fff; color: var(--text); display: grid; place-items: center; flex-shrink: 0; }
-  .stat-icon svg { width: 18px; height: 18px; }
-  .stat-num { font-size: 32px; font-weight: 600; letter-spacing: -.02em; line-height: 1; }
-  .stat-label { font-weight: 500; color: #2a2a2e; }
-  .stat-sub { color: rgba(29,29,32,.7); font-size: 12px; margin-top: 4px; }
+  /* Cartões de números (como "Patients 1,247"): rótulo, número grande, variação a cor e ícone num quadrado suave */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 30px; }
+  .stat { position: relative; display: flex; flex-direction: column; min-height: 132px; padding: 22px 22px 20px; border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+  .stat-label { font-weight: 500; color: var(--muted); padding-right: 52px; }
+  .stat-num { font-size: 32px; font-weight: 600; letter-spacing: -.02em; line-height: 1; margin: 12px 0 10px; }
+  .stat-icon { position: absolute; top: 18px; right: 18px; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; }
+  .stat-icon svg { width: 22px; height: 22px; }
+  .stat:nth-child(4n+1) .stat-icon { background: var(--tint-blue); color: var(--tint-blue-ink); }
+  .stat:nth-child(4n+2) .stat-icon { background: var(--tint-coral); color: var(--tint-coral-ink); }
+  .stat:nth-child(4n+3) .stat-icon { background: var(--tint-violet); color: var(--tint-violet-ink); }
+  .stat:nth-child(4n+4) .stat-icon { background: var(--tint-green); color: var(--tint-green-ink); }
+  .stat-sub { color: var(--muted); font-size: 12px; margin-top: auto; }
+  .up-good, .down-good { color: var(--ok); font-weight: 600; }
+  .up-bad { color: var(--danger); font-weight: 600; }
 
   /* ---------- Dashboard (12/12): grelha de cartões brancos com gráficos simples em HTML/CSS ---------- */
-  .dash-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; }
+  .dash-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
   .span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-7 { grid-column: span 7; } .span-8 { grid-column: span 8; }
   @media (max-width: 1100px) { .dash-grid > * { grid-column: span 12; } }
-  .dcard { background: var(--surface); border-radius: var(--radius); padding: 20px 22px; min-width: 0; display: flex; flex-direction: column; }
+  .dcard { background: var(--surface); border-radius: var(--radius); padding: 22px 24px; min-width: 0; display: flex; flex-direction: column; box-shadow: var(--shadow); }
   .dcard-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
   .dcard-head h3 { margin-bottom: 2px; }
   .dcard-head .muted { font-size: 12px; }
@@ -191,44 +211,45 @@
   .tgrid div { border-top: 1px solid var(--border); position: relative; height: 0; }
   .tgrid div:first-child { border-top-color: var(--line); }
   .tgrid span { position: absolute; right: calc(100% + 8px); top: -8px; font-size: 11px; color: var(--muted); }
-  .tbars { position: absolute; inset: 0; display: flex; gap: 6px; align-items: stretch; }
+  .tbars { position: absolute; inset: 0; display: flex; gap: 0; align-items: stretch; }
+  .tarea { position: absolute; left: 0; right: 0; top: 0; height: calc(100% - 22px); width: 100%; overflow: visible; }
   .tcol { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; cursor: default; }
   .tcol-plot { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; border-radius: 6px; }
-  .tcol:hover .tcol-plot { background: #f4f4f6; }
+  .tcol:hover .tcol-plot { background: linear-gradient(180deg, rgba(91,116,242,0) 0%, rgba(91,116,242,.08) 100%); border-bottom: 2px solid rgba(91,116,242,.35); }
   .tbar { width: min(34px, 70%); display: flex; flex-direction: column-reverse; gap: 2px; }
   .tbar div { min-height: 2px; }
   .tbar div:last-child { border-radius: 4px 4px 0 0; }
   .tlab { height: 22px; line-height: 22px; font-size: 11px; color: var(--muted); white-space: nowrap; }
   /* Problemas por estado: barra segmentada + legenda clicável */
-  .sbar { display: flex; gap: 2px; height: 14px; border-radius: 999px; overflow: hidden; margin: 6px 0 18px; background: #efeff1; }
+  .sbar { display: flex; gap: 2px; height: 14px; border-radius: 999px; overflow: hidden; margin: 6px 0 18px; background: #eef1f7; }
   .slist { display: grid; gap: 4px; }
   .srow { display: flex; align-items: center; gap: 10px; font: inherit; color: inherit; text-align: left; background: none; border: 0; padding: 8px 10px; border-radius: 10px; cursor: pointer; }
-  .srow:hover { background: #f4f4f6; }
+  .srow:hover { background: #f3f5fb; }
   .srow .dot { width: 12px; height: 12px; border-radius: 50%; }
   .srow b { margin-left: auto; }
   .big-total { font-size: 32px; font-weight: 600; letter-spacing: -.02em; line-height: 1; }
   /* Listas com barras horizontais (top 5 e ecrãs) */
   .hlist { display: grid; gap: 4px; }
   .hrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; font: inherit; color: inherit; text-align: left; background: none; border: 0; padding: 8px 10px; border-radius: 10px; cursor: pointer; }
-  .hrow:hover { background: #f4f4f6; }
+  .hrow:hover { background: #f3f5fb; }
   .hrow .h-title { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hrow .h-val { font-weight: 600; text-align: right; }
-  .hrow .h-track { grid-column: 1 / -1; height: 8px; border-radius: 999px; background: #efeff1; overflow: hidden; }
-  .hrow .h-fill { height: 100%; border-radius: 999px; background: var(--accent); }
+  .hrow .h-track { grid-column: 1 / -1; height: 6px; border-radius: 999px; background: #eef1f7; overflow: hidden; }
+  .hrow .h-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #8a9cf8, var(--primary)); }
   .hrow .h-fill.none { background: #b4b5bc; }
   .hrow .h-meta { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
   /* Problemas em crescimento */
   .grow { display: flex; align-items: center; gap: 12px; }
-  .grow-num { flex: none; min-width: 48px; text-align: center; font-weight: 600; background: var(--pastel-yellow); border-radius: 999px; padding: 3px 10px; }
+  .grow-num { flex: none; min-width: 48px; text-align: center; font-weight: 600; background: var(--ok-soft); color: var(--ok); border-radius: 999px; padding: 3px 10px; }
   /* Resumo do período com IA */
   .ai-tag { display: inline-block; vertical-align: middle; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); margin-left: 6px; }
   .sum-text { margin: 0 0 16px; font-size: 15px; line-height: 1.6; max-width: 900px; }
   .sum-watch-head { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
   .sum-card .ai-loading { margin-top: 0; }
   /* Tooltip dos gráficos */
-  #tip { position: fixed; z-index: 50; pointer-events: none; background: var(--primary); color: #fff; font-size: 12px; line-height: 1.5; padding: 8px 12px; border-radius: 10px; white-space: pre-line; max-width: 260px; box-shadow: 0 8px 24px rgba(0,0,0,.18); display: none; }
+  #tip { position: fixed; z-index: 50; pointer-events: none; background: var(--ink); color: #fff; font-size: 12px; line-height: 1.5; padding: 8px 12px; border-radius: 10px; white-space: pre-line; max-width: 260px; box-shadow: 0 8px 24px rgba(0,0,0,.18); display: none; }
 
-  .banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #fdf1d0; color: #6b4e08;
+  .banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #fff6df; color: #6b4e08; box-shadow: var(--shadow);
             padding: 12px 14px 12px 18px; border-radius: 999px; margin-bottom: 22px; }
   .empty { text-align: center; padding: 48px 24px; }
   .empty p { color: var(--muted); margin: 0 0 20px; }
@@ -241,9 +262,9 @@
   /* ---------- 7. FILTROS (separadores em pílula) ---------- */
   .toolbar { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; }
   .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
-  .tab { font: inherit; font-weight: 500; border: 1px solid var(--line); background: var(--surface); color: var(--text); padding: 7px 14px; border-radius: 999px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
-  .tab:hover { background: #f3f3f5; }
-  .tab .count { background: #efeff1; border-radius: 999px; padding: 0 8px; font-size: 12px; }
+  .tab { font: inherit; font-weight: 500; border: 1px solid transparent; box-shadow: var(--shadow); background: var(--surface); color: var(--text); padding: 7px 14px; border-radius: 999px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
+  .tab:hover { background: #f3f5fb; }
+  .tab .count { background: #eef1f7; border-radius: 999px; padding: 0 8px; font-size: 12px; }
   .tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
   .tab.active .count { background: rgba(255,255,255,.18); }
   .filters { display: flex; gap: 8px; }
@@ -255,7 +276,7 @@
   td { padding: 14px 18px; border-bottom: 1px solid var(--border); vertical-align: middle; }
   tr:last-child td { border-bottom: none; }
   tr.clickable { cursor: pointer; }
-  tr.clickable:hover td { background: #fafafb; }
+  tr.clickable:hover td { background: #f8f9fd; }
   .p-title { font-weight: 500; }
   .p-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
   .unknown { color: var(--muted); font-style: italic; }
@@ -282,7 +303,7 @@
   .chip { display: inline-block; font-size: 12px; padding: 3px 10px; border-radius: 999px; margin: 2px 4px 2px 0; }
   .chip.error { background: var(--danger-soft); color: var(--danger); }
   .chip.warn { background: var(--warn-soft); color: var(--warn); }
-  .chip.neutral { background: #efeff1; color: #44454d; }
+  .chip.neutral { background: #eef1f7; color: #454b60; }
   tr.excluded td { opacity: .5; }
   .review-table td { vertical-align: top; padding: 12px 14px; }
   .review-table select, .review-table input[type=text] { padding: 7px 10px; font-size: 13px; }
@@ -291,7 +312,7 @@
 
   /* ---------- 9. IMPORTAR ---------- */
   .methods { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; max-width: 760px; }
-  .method { display: flex; flex-direction: column; justify-content: flex-start; text-align: left; font: inherit; background: var(--surface); border: 2px solid transparent; border-radius: var(--radius); padding: 18px; cursor: pointer; }
+  .method { display: flex; flex-direction: column; justify-content: flex-start; text-align: left; font: inherit; color: inherit; background: var(--surface); box-shadow: var(--shadow); border: 2px solid transparent; border-radius: var(--radius); padding: 18px; cursor: pointer; }
   .method:hover { border-color: var(--line); }
   .method.active { border-color: var(--primary); }
   .method b { display: block; margin-bottom: 2px; }
@@ -303,7 +324,7 @@
   /* Novo: expander "Ler automaticamente" no Importar → Slack */
   .expander { border: 1px solid var(--line); border-radius: var(--radius-sm); margin-top: 20px; }
   .expander-head { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; background: none; border: 0; font: inherit; color: inherit; text-align: left; padding: 14px 16px; cursor: pointer; border-radius: var(--radius-sm); }
-  .expander-head:hover { background: #f7f7f9; }
+  .expander-head:hover { background: #f5f7fc; }
   .expander-head b { display: block; margin-bottom: 2px; }
   .expander-head .chev { flex: none; transition: transform .2s; color: var(--muted); }
   .expander.open .expander-head .chev { transform: rotate(180deg); }
@@ -316,7 +337,7 @@
   .sched-row { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-top: 1px solid var(--line); }
   .sched-row:first-child { border-top: 0; }
   .sched-row.paused .sched-main { opacity: .6; }
-  .sched-icon { flex: none; width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center; background: #f1f1f4; color: #44454d; }
+  .sched-icon { flex: none; width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center; background: #f1f1f4; color: #454b60; }
   .sched-icon svg { width: 18px; height: 18px; }
   .sched-main { flex: 1; min-width: 0; }
   .sched-main b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -333,17 +354,17 @@
   .back { margin-bottom: 12px; font-size: 13px; }
   .report-item { display: flex; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--border); align-items: flex-start; cursor: pointer; }
   .report-item:last-child { border-bottom: none; }
-  .report-item.selected { background: #f3f1f8; }
+  .report-item.selected { background: var(--primary-soft); }
   .report-item input { margin-top: 3px; accent-color: var(--primary); }
   .meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
   .list-head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line); font-weight: 500; }
   .list-head input, td input[type=checkbox], th input[type=checkbox] { accent-color: var(--primary); }
-  .action-bar { position: sticky; bottom: 16px; margin-top: 16px; background: var(--primary); color: #fff; border-radius: var(--radius); padding: 14px 18px; box-shadow: 0 14px 34px rgba(0,0,0,.18); }
-  .action-bar .btn { background: #3a3a40; color: #fff; border-color: #4a4a52; }
+  .action-bar { position: sticky; bottom: 16px; margin-top: 16px; background: var(--ink); color: #fff; border-radius: var(--radius); padding: 14px 18px; box-shadow: 0 14px 34px rgba(0,0,0,.18); }
+  .action-bar .btn { background: #343b5c; color: #fff; border-color: #444c70; box-shadow: none; }
   .action-bar .btn.active { background: #fff; color: var(--text); }
   .mode-panel { margin-top: 12px; background: #fff; color: var(--text); border-radius: var(--radius-sm); padding: 14px; }
   .result-btn { display: block; width: 100%; text-align: left; font: inherit; background: none; border: none; border-radius: 10px; padding: 9px 10px; cursor: pointer; }
-  .result-btn:hover { background: #f3f3f5; }
+  .result-btn:hover { background: #f3f5fb; }
   .results { max-height: 220px; overflow: auto; margin-top: 8px; }
 
   /* Novo: sugestões da IA no ecrã Agrupar */
@@ -361,7 +382,7 @@
   .ai-suggestion .row { display: flex; gap: 8px; margin-top: 12px; }
 
   /* ---------- 11. JANELA LATERAL DE DETALHE (cinzenta, com cartões brancos, como "My agenda") ---------- */
-  #panel-overlay { position: fixed; inset: 0; background: rgba(20, 20, 24, .2); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; }
+  #panel-overlay { position: fixed; inset: 0; background: rgba(27, 32, 51, .2); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; }
   #panel-overlay.open { opacity: 1; pointer-events: auto; }
   #panel { position: fixed; top: 12px; right: 12px; bottom: 12px; width: min(540px, calc(100% - 24px)); background: var(--panel); z-index: 21; border-radius: var(--radius-xl);
            transform: translateX(110%); transition: transform .25s ease; overflow-y: auto; box-shadow: 0 20px 50px rgba(0,0,0,.12); }
@@ -387,28 +408,32 @@
   .panel-foot { padding-top: 14px; margin-top: 14px; }
   .panel-foot .btn { width: 100%; justify-content: center; background: transparent; border-color: #cfcfd5; }
   .icon-btn { border: none; background: #fff; cursor: pointer; padding: 8px; border-radius: 50%; color: var(--text); }
-  .icon-btn:hover { background: #f6f6f7; }
+  .icon-btn:hover { background: #f3f5fb; }
   .icon-btn svg { width: 16px; height: 16px; display: block; }
 
   /* ---------- 12. JANELA MODAL E MENSAGENS (toast) ---------- */
-  .modal-bg { position: fixed; inset: 0; background: rgba(20, 20, 24, .35); display: grid; place-items: center; z-index: 30; padding: 16px; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(27, 32, 51, .35); display: grid; place-items: center; z-index: 30; padding: 16px; }
   .modal { background: #fff; border-radius: 24px; width: 100%; max-width: 440px; padding: 26px; box-shadow: 0 24px 60px rgba(0,0,0,.18); }
   .attach-list { max-height: 340px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); }
   .modal .foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
   .note { background: #fdf1d0; color: #6b4e08; border-radius: var(--radius-sm); padding: 10px 14px; font-size: 13px; margin-bottom: 12px; }
   #toast-root { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); z-index: 40; display: grid; gap: 8px; }
-  .toast { background: var(--primary); color: #fff; padding: 12px 20px; border-radius: 999px; box-shadow: 0 10px 30px rgba(0,0,0,.2); animation: up .2s ease; }
+  .toast { background: var(--ink); color: #fff; padding: 12px 20px; border-radius: 999px; box-shadow: 0 10px 30px rgba(0,0,0,.2); animation: up .2s ease; }
   @keyframes up { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
 
   /* ---------- 13. ECRÃS PEQUENOS ---------- */
   @media (max-width: 820px) {
-    .shell { flex-direction: column; margin: 0; border-radius: 0; min-height: 100vh; background: var(--bg); }
-    .sidebar { width: 100%; height: auto; position: static; flex-direction: row; align-items: center; gap: 12px; padding: 12px; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--border); }
-    .brand { margin: 0; padding: 0 8px; }
-    .nav { display: flex; padding: 0; }
-    .nav-item { border-radius: 999px; padding: 8px 14px; }
-    .nav-item.active::before { display: none; }
-    .side-foot { margin: 0 0 0 auto; padding: 0; display: flex; gap: 8px; align-items: center; }
+    .shell { flex-direction: column; }
+    .sidebar { width: 100%; height: auto; position: sticky; z-index: 5; flex-direction: row; align-items: center; gap: 10px; padding: 10px 12px; flex-wrap: wrap; border-right: none; border-bottom: 1px solid rgba(255,255,255,.8); }
+    .brand { margin: 0; padding: 0 4px; }
+    .brand > div, .side-foot .avatar { display: none; }
+    .sidebar { flex-wrap: nowrap; gap: 6px; }
+    .nav { gap: 2px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+    .nav-item { gap: 6px; padding: 8px 10px; font-size: 13px; }
+    .nav-item svg { width: 16px; height: 16px; }
+    .nav { display: flex; gap: 4px; }
+    .nav-item { border-radius: 999px; }
+    .side-foot { margin: 0 0 0 auto; padding: 4px; background: none; }
     .side-foot .user { display: none; }
     .main { padding: 20px 16px 80px; }
     .methods, .grid-2 { grid-template-columns: 1fr; }
@@ -464,7 +489,7 @@ function freshUI() {
     auth: { step: 'email', email: '', error: '' },  // login: 'email' ou 'sent'
     setupError: '',
     view: 'dashboard',          // dashboard | problemas | importar | rever | guardado | agrupar
-    period: '30', screenFilter: 'all', statusFilter: 'all', sort: 'volume',
+    period: '30', screenFilter: 'all', statusFilter: 'all', sort: 'volume', search: '',
     importTab: 'texto', importError: '', csvError: false,
     // Novo (12/12): importar do Slack. status: 'idle' | 'loading' (a carregar canais) | 'ready' | 'error'
     slack: { status: 'idle', channels: [], channel: '', days: '30', expanded: false, draft: null, error: '', reading: false },
@@ -529,9 +554,10 @@ function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace
 // por baixo, o rótulo e a linha de detalhe.
 function statCard(icon, num, label, sub) {
   return `<div class="stat">
-    <div class="stat-top"><div class="stat-icon">${icon}</div><div class="stat-num">${num}</div></div>
     <div class="stat-label">${label}</div>
+    <div class="stat-num">${num}</div>
     <div class="stat-sub">${sub}</div>
+    <div class="stat-icon" aria-hidden="true">${icon}</div>
   </div>`;
 }
 
@@ -619,6 +645,11 @@ const ICON = {
   monitor: ic('<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'),
   hash: ic('<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>'),
   sheet: ic('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>'),
+  search: ic('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
+  logout: ic('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/>'),
+  list: ic('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>'),
+  home: ic('<rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/>'),
+  message: ic('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/>'),
   ext: ic('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>')
 };
 // Logótipo com texto escuro (para os ecrãs de entrada, que têm fundo branco)
@@ -695,24 +726,41 @@ function renderSetup() {
 function renderShell(content) {
   const isImport = ['importar', 'rever', 'guardado'].includes(ui.view);
   const navItem = (view, label, icon, active) =>
-    `<button class="nav-item ${active ? 'active' : ''}" data-action="go" data-view="${view}">${icon}<span>${label}</span></button>`;
+    `<button class="nav-item ${active ? 'active' : ''}" data-action="go" data-view="${view}" ${active ? 'aria-current="page"' : ''}>${icon}<span>${label}</span></button>`;
+  const who = userName();
   return `<div class="shell">
     <aside class="sidebar">
-      <div class="brand">${ICON.logo.replace('#fff', '#1d1d20').replace('#fff', '#1d1d20')}<div><div class="brand-name">Radar</div><div class="team">${esc(db.team.name)}</div></div></div>
+      <div class="brand">${ICON.logo.replace('#fff', '#1b2033').replace('#fff', '#1b2033')}<div><div class="brand-name">Radar</div><div class="team">${esc(db.team.name)}</div></div></div>
       <nav class="nav">
-        ${navItem('dashboard', 'Dashboard', ICON.chart, ui.view === 'dashboard')}
-        ${navItem('problemas', 'Problemas', ICON.grid, !isImport && ui.view !== 'dashboard')}
+        ${navItem('dashboard', 'Dashboard', ICON.home, ui.view === 'dashboard')}
+        ${navItem('problemas', 'Problemas', ICON.list, !isImport && ui.view !== 'dashboard')}
         ${navItem('importar', 'Importar', ICON.upload, isImport)}
       </nav>
       ${db.demo ? '<div class="demo-badge hide-sm">A usar dados fictícios</div>' : ''}
       <div class="side-foot">
-        <div class="user">${esc(session.email)}</div>
-        <button class="btn side-btn small" data-action="logout">Sair</button>
+        <span class="avatar sm" aria-hidden="true">${esc(initials())}</span>
+        <div class="user"><b>${esc(who || session.email)}</b><span title="${esc(session.email)}">${esc(session.email)}</span></div>
+        <button class="side-out" data-action="logout" title="Sair" aria-label="Sair">${ICON.logout}</button>
       </div>
     </aside>
-    <main class="main">${content}</main>
+    <main class="main">
+      <div class="topbar">
+        <p class="greet">${greeting()}${who ? `, ${esc(who)}` : ''} 👋</p>
+        <label class="search">${ICON.search}
+          <input type="text" id="top-search" data-input="search" value="${esc(ui.search)}" placeholder="Pesquisar problemas e comentários…" aria-label="Pesquisar problemas e comentários" autocomplete="off">
+          ${ui.search ? '<button class="btn link small" data-action="clear-search">Limpar</button>' : ''}
+        </label>
+      </div>
+      ${content}
+    </main>
   </div>`;
 }
+
+// Nome e iniciais a partir do email (ex.: ana.silva@… → "Ana", "AS"). Não há fotografias: o avatar mostra as iniciais.
+function emailParts() { return String(session.email || '').split('@')[0].split(/[._+\-\d]+/).filter(w => w.length > 1); }
+function userName() { const w = emailParts()[0]; return w ? w[0].toUpperCase() + w.slice(1) : ''; }
+function initials() { const w = emailParts(); return w.length ? (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase() : '?'; }
+function greeting() { const h = new Date().getHours(); return h >= 6 && h < 12 ? 'Bom dia' : h >= 12 && h < 20 ? 'Boa tarde' : 'Boa noite'; }
 
 // Escolhe o conteúdo da área principal
 function renderView() {
@@ -751,7 +799,9 @@ function renderProblems() {
     <button class="btn small primary" data-action="go" data-view="agrupar">Agrupar</button></div>` : '';
 
   // Passo 81: filtros. Primeiro o filtro de ecrã/fluxo…
-  const base = db.problems.filter(p => ui.screenFilter === 'all' || (ui.screenFilter === 'none' ? !p.screenId : p.screenId === ui.screenFilter));
+  const q = norm(ui.search);
+  const base = db.problems.filter(p => ui.screenFilter === 'all' || (ui.screenFilter === 'none' ? !p.screenId : p.screenId === ui.screenFilter))
+    .filter(p => !q || norm(p.title).includes(q) || reportsOf(p.id).some(r => norm(r.text).includes(q)));
   // …depois os separadores de estado, com contagens
   const tabs = [['all', 'Todos', base.length], ...STATUSES.map(s => [s, s, base.filter(p => p.status === s).length])];
   let list = base.filter(p => ui.statusFilter === 'all' || p.status === ui.statusFilter).map(p => ({ p, s: problemStats(p) }));
@@ -784,8 +834,8 @@ function renderProblems() {
 
   // Passo 87: nenhum resultado com os filtros
   if (!list.length) {
-    return head + banner + toolbar + `<div class="card empty"><h2>Nenhum problema com estes filtros</h2>
-      <p>Experimenta outro período, ecrã/fluxo ou estado.</p>
+    return head + banner + toolbar + `<div class="card empty"><h2>${ui.search ? `Nenhum problema com “${esc(ui.search)}”` : 'Nenhum problema com estes filtros'}</h2>
+      <p>${ui.search ? 'Experimenta outras palavras, ou outro ecrã/fluxo ou estado.' : 'Experimenta outro período, ecrã/fluxo ou estado.'}</p>
       <button class="btn" data-action="clear-filters">Limpar filtros</button></div>`;
   }
 
@@ -830,7 +880,7 @@ function emptyStart() {
 
 // Cores dos canais no gráfico. A cor segue o canal (os 4 canais com mais comentários de sempre),
 // por isso não muda quando se troca o período. Os restantes juntam-se em "Outros", a cinzento.
-const SERIES_COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600'];
+const SERIES_COLORS = ['#5b74f2', '#ec6a73', '#1fae76', '#f2a600'];
 const OTHER_COLOR = '#b4b5bc';
 const STATUS_COLOR = { 'Por analisar': 'var(--dot-analisar)', 'Manutenção': 'var(--dot-manut)', 'Roadmap': 'var(--dot-roadmap)', 'Resolvido': 'var(--dot-resolvido)' };
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -966,7 +1016,7 @@ function renderSummaryCard() {
     const watch = cached.watch.map(w => ({ ...w, p: problemById(w.problemId) })).filter(w => w.p);
     body = `<p class="sum-text">${esc(cached.summary)}</p>
       ${watch.length ? `<div class="sum-watch-head">A vigiar</div><div class="hlist">${watch.map((w, i) => `<button class="hrow grow" data-action="open-problem" data-id="${w.p.id}">
-        <span class="grow-num" style="background:var(--pastel-lilac)">${i + 1}</span>
+        <span class="grow-num" style="background:var(--tint-violet);color:var(--tint-violet-ink)">${i + 1}</span>
         <span style="min-width:0;flex:1"><span class="h-title" style="display:block">${esc(w.p.title)}</span>
         <span class="muted small">${esc(w.reason)}</span></span>
         <span class="status ${STATUS_CLASS[w.p.status]}">${w.p.status}</span></button>`).join('')}</div>` : ''}
@@ -1004,13 +1054,14 @@ function renderDashboard() {
   if (N) {
     if (prev) {
       const pct = Math.round((inP - prev) / prev * 100);
-      delta = `<span class="delta">${pct > 0 ? '▲ +' : pct < 0 ? '▼ ' : ''}${pct}%</span> vs. ${N} dias anteriores (${prev})`;
+      // Mais comentários não é bom sinal: a subida aparece a vermelho e a descida a verde
+      delta = `<span class="delta ${pct > 0 ? 'up-bad' : pct < 0 ? 'down-good' : ''}">${pct > 0 ? '+' : ''}${pct}%</span> face aos ${N} dias anteriores (${prev})`;
     } else delta = inP ? `Nenhum nos ${N} dias anteriores` : 'Sem comentários para comparar';
   } else delta = 'Desde o primeiro comentário';
   if (noDate) delta += ` · ${noDate} sem data`;
 
   const kpis = `<div class="stats" style="margin-bottom:14px">
-    ${statCard(ICON.upload, inP, inP === 1 ? 'Comentário recebido' : 'Comentários recebidos', delta)}
+    ${statCard(ICON.message, inP, inP === 1 ? 'Comentário recebido' : 'Comentários recebidos', delta)}
     ${statCard(ICON.alert, toAnalyse, 'Por analisar', `de ${plural(open, 'problema em aberto', 'problemas em aberto')}`)}
     ${statCard(ICON.cal, newWeek, newWeek === 1 ? 'Problema novo esta semana' : 'Problemas novos esta semana', `${newPeriod} ${newPeriod === 1 ? 'criado' : 'criados'} no período`)}
     ${statCard(ICON.check, resolvedP, resolvedP === 1 ? 'Resolvido no período' : 'Resolvidos no período',
@@ -1032,21 +1083,39 @@ function renderDashboard() {
   const usedSeries = new Set(buckets.flatMap(b => Object.keys(b.by).map(seriesName)));
   const legend = order.filter(s => usedSeries.has(s)).map(s => `<span><i style="background:${s === 'Outros' ? OTHER_COLOR : colors[s]}"></i>${esc(s)}</span>`).join('');
   const every = Math.ceil(buckets.length / 12);   // com muitas colunas, só mostra algumas datas
-  const cols = buckets.map((b, i) => {
-    const grouped = {};
-    Object.entries(b.by).forEach(([c, n]) => { const k = seriesName(c); grouped[k] = (grouped[k] || 0) + n; });
-    const segs = order.filter(k => grouped[k]).map(k => `<div style="flex:${grouped[k]} 0 0;background:${k === 'Outros' ? OTHER_COLOR : colorOf(k)}"></div>`).join('');
+  // Gráfico de área suave (SVG), com os canais empilhados. Cada coluna invisível por cima mostra o detalhe ao passar o rato.
+  const series = order.filter(k => usedSeries.has(k));
+  const per = buckets.map(b => { const g = {}; Object.entries(b.by).forEach(([c, n]) => { const k = seriesName(c); g[k] = (g[k] || 0) + n; }); return g; });
+  const nB = buckets.length;
+  const xs = nB === 1 ? [0, 100] : buckets.map((b, i) => (i + .5) / nB * 100);
+  const ys = v => 100 - v / top * 100;
+  const pts = vals => (nB === 1 ? [vals[0], vals[0]] : vals).map((v, i) => [xs[i], ys(v)]);
+  // Curva suave que passa por todos os pontos sem ultrapassar os valores (pontos de controlo a meio, na horizontal)
+  const curve = p => p.map(([x, y], i) => i === 0 ? `${x},${y}` : `C${(p[i - 1][0] + x) / 2},${p[i - 1][1]} ${(p[i - 1][0] + x) / 2},${y} ${x},${y}`).join(' ');
+  let below = buckets.map(() => 0);
+  const areas = series.map(k => {
+    const above = below.map((v, i) => v + (per[i][k] || 0));
+    const topPts = pts(above), lowPts = pts(below).reverse();
+    const color = k === 'Outros' ? OTHER_COLOR : colorOf(k);
+    const path = `<path d="M${curve(topPts)} L${curve(lowPts)} Z" fill="url(#g-${series.indexOf(k)})"/>
+      <path d="M${curve(topPts)}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+    below = above;
+    return { color, path };
+  });
+  const defs = areas.map((a, i) => `<linearGradient id="g-${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a.color}" stop-opacity=".38"/><stop offset="1" stop-color="${a.color}" stop-opacity=".06"/></linearGradient>`).join('');
+  const svg = `<svg class="tarea" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs>${defs}</defs>${areas.map(a => a.path).join('')}</svg>`;
+  const cols = svg + `<div class="tbars">` + buckets.map((b, i) => {
     const tip = `${b.title}: ${plural(b.total, 'comentário', 'comentários')}` + Object.entries(b.by).sort((x, y) => y[1] - x[1]).map(([c, n]) => `\n${c}: ${n}`).join('');
     return `<div class="tcol" data-tip="${esc(tip)}">
-      <div class="tcol-plot"><div class="tbar" style="height:${b.total / top * 100}%">${segs}</div></div>
+      <div class="tcol-plot"></div>
       <span class="tlab">${i % every === 0 ? b.label : ''}</span></div>`;
-  }).join('');
+  }).join('') + `</div>`;
   const grid = [0, top / 2, top].map(v => `<div><span>${Number.isInteger(v) ? v : ''}</span></div>`).join('');
   const timeCard = `<section class="dcard span-8">
     <div class="dcard-head"><div><h3>Comentários ao longo do tempo</h3><span class="muted">${ui.period === '7' ? 'Por dia' : ui.period === 'all' ? 'Por mês' : 'Por semana'}, por canal · ${periodText}</span></div></div>
     ${inP ? `<div class="legend">${legend}</div>
       <div class="tchart" role="img" aria-label="Comentários ${ui.period === '7' ? 'por dia' : ui.period === 'all' ? 'por mês' : 'por semana'}, ${periodText}">
-        <div class="tgrid">${grid}</div><div class="tbars">${cols}</div></div>`
+        <div class="tgrid">${grid}</div>${cols}</div>`
       : `<p class="dempty">Não há comentários com data neste período.</p>`}
   </section>`;
 
@@ -2180,6 +2249,7 @@ const actions = {
   /* --- D. Navegação --- */
   'go'(el) {
     ui.view = el.dataset.view;
+    if (ui.view !== 'problemas') ui.search = '';   // a pesquisa só filtra a lista de Problemas
     ui.openProblemId = null; ui.groupMode = null; ui.importError = ''; ui.csvError = false;
     render();
     window.scrollTo(0, 0);
@@ -2193,7 +2263,8 @@ const actions = {
   'dash-status'(el) { ui.statusFilter = el.dataset.value; ui.screenFilter = 'all'; ui.view = 'problemas'; render(); window.scrollTo(0, 0); },
   'dash-screen'(el) { ui.screenFilter = el.dataset.value; ui.statusFilter = 'all'; ui.view = 'problemas'; render(); window.scrollTo(0, 0); },
   'status-filter'(el) { ui.statusFilter = el.dataset.value; render(); },
-  'clear-filters'() { ui.statusFilter = 'all'; ui.screenFilter = 'all'; ui.period = '30'; render(); },
+  'clear-filters'() { ui.statusFilter = 'all'; ui.screenFilter = 'all'; ui.period = '30'; ui.search = ''; render(); },
+  'clear-search'() { ui.search = ''; render(); },
 
   /* --- E. Importar --- */
   'import-tab'(el) {
@@ -2572,6 +2643,15 @@ const changes = {
 
 // Ações enquanto a pessoa escreve (sem redesenhar tudo, para não perder o cursor)
 const inputs = {
+  // Pesquisa do topo: leva à lista de Problemas e filtra pelo título ou pelo texto dos comentários
+  search(el) {
+    const caret = el.selectionStart;
+    ui.search = el.value;
+    if (ui.view !== 'problemas') { ui.view = 'problemas'; window.scrollTo(0, 0); }
+    render();
+    const box = document.getElementById('top-search');
+    if (box) { box.focus(); box.setSelectionRange(caret, caret); }
+  },
   'group-search'(el) { ui.groupSearch = el.value; document.getElementById('join-results').innerHTML = renderJoinResults(); },
   'assoc-new'(el) { ui.modal.newName = el.value; ui.modal.suggestId = null; const s = document.getElementById('assoc-suggest'); if (s) s.remove(); },
   'assoc-link'(el) {
