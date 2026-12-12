@@ -401,7 +401,7 @@ function freshUI() {
     period: '30', screenFilter: 'all', statusFilter: 'all', sort: 'volume',
     importTab: 'texto', importError: '', csvError: false,
     // Novo (12/12): importar do Slack. status: 'idle' | 'loading' (a carregar canais) | 'ready' | 'error'
-    slack: { status: 'idle', channels: [], channel: '', days: '30', error: '', reading: false },
+    slack: { status: 'idle', channels: [], channel: '', days: '30', frequency: null, error: '', reading: false },
     pasteDraft: { text: '', channel: '', date: '' },
     review: null,               // linhas em revisão antes de guardar
     saveResult: null,
@@ -862,7 +862,20 @@ function renderSlackImport() {
       <button class="btn" data-action="slack-reload">Atualizar</button>
     </div>`;
   }
+  const sch = db.slackSchedule;
+  if (s.frequency === null) s.frequency = sch ? sch.frequency : 'manual';
+  if (sch && !s.channel && s.channels.some(c => c.id === sch.channelId)) s.channel = sch.channelId;
+  const auto = s.frequency !== 'manual';
+  const status = sch ? `<div class="slack-info small" style="background:var(--accent-soft)">
+      <p style="margin:0 0 4px"><b>Leitura automática ativa</b> · #${esc(sch.channelName)} · ${SLACK_FREQ[sch.frequency].label.toLowerCase()}</p>
+      <p class="muted" style="margin:0 0 10px">${sch.lastFetch
+        ? `Última leitura: ${fmtDateTime(sch.lastFetch)}. A próxima acontece quando abrires o Radar a partir de ${fmtDateTime(sch.lastFetch + SLACK_FREQ[sch.frequency].seconds)}.`
+        : 'Ainda não houve nenhuma leitura guardada. A próxima acontece quando abrires o Radar.'}</p>
+      <div class="row"><button class="btn" data-action="slack-run-schedule" ${s.reading ? 'disabled' : ''}>Ler mensagens novas agora</button>
+        <button class="btn link" data-action="slack-stop-schedule">Voltar a manual</button></div>
+    </div>` : '';
   return `<div class="card pad form-card">
+    ${status}
     <div class="slack-info muted small">Cada mensagem do canal passa a ser um comentário com o canal <b>Slack</b>, a data da mensagem e o link para ela. As respostas dentro das conversas (threads) não entram.</div>
     <div class="grid-2">
       <label class="field"><span>Canal do Slack</span>
@@ -876,9 +889,16 @@ function renderSlackImport() {
         </select>
       </label>
     </div>
+    <label class="field"><span>Leitura</span>
+      <select id="slack-frequency" data-change="slack-frequency">
+        <option value="manual" ${!auto ? 'selected' : ''}>Manual (só quando carregas no botão)</option>
+        ${Object.entries(SLACK_FREQ).map(([v, f]) => `<option value="${v}" ${s.frequency === v ? 'selected' : ''}>Automática, ${f.label.toLowerCase()}</option>`).join('')}
+      </select>
+    </label>
+    ${auto ? `<p class="muted small" style="margin:-6px 0 14px">A leitura acontece quando abres o Radar: se já passou ${s.frequency === 'weekly' ? 'uma semana' : 'um dia'} desde a última, o Radar vai buscar só as mensagens novas e mostra-tas para reveres antes de guardar. Com o Radar fechado, nada é lido.</p>` : ''}
     ${ui.importError ? `<p class="err" style="margin:0 0 12px">${esc(ui.importError)}</p>` : ''}
     <div class="row">
-      <button class="btn primary" data-action="slack-read" ${s.reading ? 'disabled' : ''}>${s.reading ? 'A ler mensagens…' : 'Pré-visualizar'}</button>
+      <button class="btn primary" data-action="slack-read" ${s.reading ? 'disabled' : ''}>${s.reading ? 'A ler mensagens…' : auto ? 'Guardar agendamento e ler agora' : 'Pré-visualizar'}</button>
       <button class="btn link" data-action="slack-reload">Atualizar canais</button>
     </div>
   </div>`;
@@ -893,6 +913,53 @@ async function slackFetch(query) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `O servidor respondeu com o erro ${res.status}.`);
   return data;
+}
+
+// Novo (12/12): leitura agendada do Slack.
+// Sem servidor nem base de dados, o "agendamento" guarda a regra e a hora da última leitura (db.slackSchedule).
+// Quando o Radar abre e a leitura está em atraso, vai buscar só as mensagens novas desde a última.
+const SLACK_FREQ = { daily: { label: 'Todos os dias', seconds: 86400 }, weekly: { label: 'Todas as semanas', seconds: 7 * 86400 } };
+function fmtDateTime(sec) {
+  const t = new Date(sec * 1000);
+  return `${isoToDmy(localIso(t))} às ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+}
+function slackRows(msgs) {
+  return msgs.map(m => ({ text: m.text, channel: 'Slack', date: isoToDmy(localIso(new Date(m.ts * 1000))), link: m.link || '' }));
+}
+
+// auto = true quando corre sozinha ao abrir o Radar (só se estiver em atraso e sem mostrar erros grandes)
+async function runSlackSchedule(auto) {
+  const sch = db && db.slackSchedule;
+  if (!sch || ui.slack.reading) return;
+  const now = Date.now() / 1000;
+  if (auto) {
+    if (location.protocol === 'file:' || !db.team || ui.view === 'rever' || ui.modal) return;
+    if (sch.lastFetch && now - sch.lastFetch < SLACK_FREQ[sch.frequency].seconds) return;  // ainda não está na hora
+  }
+  ui.slack.reading = true; ui.importError = '';
+  if (!auto) render();
+  try {
+    const query = sch.lastFetch ? `since=${sch.lastFetch}` : `days=${Math.round(SLACK_FREQ[sch.frequency].seconds / 86400)}`;
+    const data = await slackFetch(`?channel=${encodeURIComponent(sch.channelId)}&${query}`);
+    ui.slack.reading = false;
+    const msgs = data.messages || [];
+    const since = sch.lastFetch ? `desde ${fmtDateTime(sch.lastFetch)}` : (sch.frequency === 'weekly' ? 'na última semana' : 'no último dia');
+    if (!msgs.length) {
+      sch.lastFetch = data.fetchedAt || Math.floor(now); saveDb();
+      toast(`Slack #${sch.channelName}: não há mensagens novas ${since}`);
+      render(); return;
+    }
+    if (data.truncated) toast('Só foram lidas as 1000 mensagens mais recentes.');
+    startReview(slackRows(msgs), {
+      slackMark: { channelId: sch.channelId, fetchedAt: data.fetchedAt || Math.floor(now) },
+      banner: `${auto ? 'Leitura agendada' : 'Leitura'} do Slack #${sch.channelName}: ${plural(msgs.length, 'mensagem nova', 'mensagens novas')} ${since}. Quando guardares, a próxima leitura começa a partir daqui.`
+    });
+  } catch (e) {
+    ui.slack.reading = false;
+    if (auto) toast(`A leitura agendada do Slack falhou: ${e.message}`);
+    else ui.importError = e.message;
+    render();
+  }
 }
 
 async function loadSlackChannels() {
@@ -940,6 +1007,7 @@ function renderReview() {
 
   return `<header class="page-head"><div><h1>Rever antes de guardar</h1>
     <p class="sub">${plural(r.rows.length, 'linha', 'linhas')} · ${sel.length} selecionadas · ${withErrors} com erros. Desmarca o que queres excluir e corrige canal ou data.</p></div></header>
+    ${r.banner ? `<div class="slack-info small" style="background:var(--accent-soft)">${esc(r.banner)}</div>` : ''}
     <div class="card" style="overflow-x:auto"><table class="review-table">
       <thead><tr><th><input type="checkbox" data-change="review-all" ${sel.length === r.rows.length ? 'checked' : ''} aria-label="Selecionar todas"></th>
         <th>Texto</th><th>Canal</th><th>Data</th><th>Link</th><th>Avisos</th></tr></thead>
@@ -1326,8 +1394,8 @@ function validateRows(initial) {
   });
 }
 
-function startReview(rows) {
-  ui.review = { rows: rows.map(r => ({ id: uid(), selected: true, ...r })), msg: '' };
+function startReview(rows, extra) {
+  ui.review = { rows: rows.map(r => ({ id: uid(), selected: true, ...r })), msg: '', ...extra };
   validateRows(true);
   ui.view = 'rever';
   ui.importError = ''; ui.csvError = false;
@@ -1359,6 +1427,7 @@ const actions = {
     saveSession();
     ui.view = 'problemas';
     render();
+    runSlackSchedule(true);   // leitura agendada do Slack, se estiver em atraso
   },
   'logout'() {
     session.email = null; db = null; ui = freshUI(); saveSession(); render();
@@ -1394,11 +1463,23 @@ const actions = {
     if (ui.importTab === 'slack' && ui.slack.status === 'idle') loadSlackChannels(); else render();
   },
   'slack-reload'() { ui.importError = ''; loadSlackChannels(); },
+  'slack-run-schedule'() { runSlackSchedule(false); },
+  'slack-stop-schedule'() { db.slackSchedule = null; ui.slack.frequency = 'manual'; saveDb(); toast('A leitura do Slack voltou a ser manual'); render(); },
   async 'slack-read'() {
     const s = ui.slack;
     s.channel = document.getElementById('slack-channel').value;
     s.days = document.getElementById('slack-days').value;
+    s.frequency = document.getElementById('slack-frequency').value;
     if (!s.channel) { ui.importError = 'Escolhe o canal'; render(); return; }
+    if (s.frequency !== 'manual') {
+      // Guarda (ou muda) o agendamento. Se for o mesmo canal, mantém a hora da última leitura.
+      const old = db.slackSchedule;
+      const ch = s.channels.find(c => c.id === s.channel);
+      db.slackSchedule = { channelId: s.channel, channelName: ch ? ch.name : s.channel, frequency: s.frequency,
+                           lastFetch: old && old.channelId === s.channel ? old.lastFetch : null };
+      saveDb();
+      toast(`Leitura automática guardada: ${SLACK_FREQ[s.frequency].label.toLowerCase()}`);
+    }
     ui.importError = ''; s.reading = true; render();
     try {
       const data = await slackFetch(`?channel=${encodeURIComponent(s.channel)}&days=${encodeURIComponent(s.days)}`);
@@ -1406,7 +1487,7 @@ const actions = {
       const msgs = data.messages || [];
       if (!msgs.length) { ui.importError = 'Não há mensagens neste canal no período escolhido'; render(); return; }
       if (data.truncated) toast('Só foram lidas as primeiras 1000 mensagens. Escolhe um período mais curto para ver as restantes.');
-      startReview(msgs.map(m => ({ text: m.text, channel: 'Slack', date: isoToDmy(localIso(new Date(m.ts * 1000))), link: m.link || '' })));
+      startReview(slackRows(msgs), { slackMark: { channelId: s.channel, fetchedAt: data.fetchedAt || Math.floor(Date.now() / 1000) } });
     } catch (e) {
       s.reading = false; ui.importError = e.message; render();
     }
@@ -1442,9 +1523,11 @@ const actions = {
     const fresh = sel.map(x => ({ id: uid(), text: x.text.trim(), channel: x.channel, date: x.date ? dmyToIso(x.date) : null,
                                   link: x.link || '', problemId: null, importedAt: now }));   // passo 51: sem problema
     const before = db.reports;
+    const sch = db.slackSchedule, prevFetch = sch && sch.lastFetch;
+    if (r.slackMark && sch && sch.channelId === r.slackMark.channelId) sch.lastFetch = Math.max(sch.lastFetch || 0, r.slackMark.fetchedAt);
     db.reports = db.reports.concat(fresh);
     if (!saveDb()) {  // passo 50: erro ao guardar → mantém o ecrã e os dados
-      db.reports = before;
+      db.reports = before; if (sch) sch.lastFetch = prevFetch;
       r.msg = 'Não foi possível guardar. Os teus dados não se perderam, tenta de novo.';
       render(); return;
     }
@@ -1581,6 +1664,13 @@ const actions = {
 
 // Ações ligadas a mudanças em campos (menus, caixas de seleção, ficheiros)
 const changes = {
+  'slack-frequency'(el) {
+    const s = ui.slack;
+    s.frequency = el.value;
+    s.channel = document.getElementById('slack-channel').value;
+    s.days = document.getElementById('slack-days').value;
+    render();
+  },
   'period'(el) { ui.period = el.value; render(); },
   'screen-filter'(el) { ui.screenFilter = el.value; render(); },
   'sort'(el) { ui.sort = el.value; render(); },
@@ -1724,6 +1814,7 @@ function loadDemo() {
     db = loadAccount(saved) || { team: null, reports: [], problems: [], screens: [], demo: false };
   }
   render();
+  if (session.email) runSlackSchedule(true);   // leitura agendada do Slack, se estiver em atraso
 })();
 </script>
 </body>

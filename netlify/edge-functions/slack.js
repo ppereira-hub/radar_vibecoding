@@ -6,6 +6,7 @@
   - O browser pede:
       GET /api/slack                          → lista os canais onde o bot foi adicionado
       GET /api/slack?channel=C123&days=30     → mensagens desse canal nos últimos N dias
+      GET /api/slack?channel=C123&since=1765550000 → só as mensagens depois dessa data (leitura agendada)
   - Só lê. Não escreve nada no Slack.
 
   Permissões que a app do Slack precisa (Bot Token Scopes):
@@ -99,7 +100,10 @@ export default async (request) => {
     // 2. Com canal: lê as mensagens do período pedido
     if (!/^[A-Z0-9]+$/.test(channel)) return reply(400, { error: 'Canal inválido.' });
     const days = Math.min(365, Math.max(1, parseInt(q.get('days'), 10) || 30));
-    const oldest = String(Math.floor(Date.now() / 1000) - days * 86400);
+    const nowSec = Math.floor(Date.now() / 1000);
+    const since = parseFloat(q.get('since'));
+    // "since" (segundos desde 1970) é usado pela leitura agendada; no máximo 1 ano para trás
+    const oldest = String(Number.isFinite(since) && since > 0 ? Math.max(since, nowSec - 365 * 86400) : nowSec - days * 86400);
 
     // O endereço do workspace serve para criar o link de cada mensagem
     const auth = await slack(token, 'auth.test');
@@ -120,7 +124,8 @@ export default async (request) => {
       if (!cursor) break;
     }
     messages.sort((a, b) => a.ts - b.ts);  // mais antigas primeiro
-    return reply(200, { messages, truncated: more });
+    // fetchedAt = hora do servidor desta leitura; o Radar guarda-a para a próxima leitura agendada começar aqui
+    return reply(200, { messages, truncated: more, fetchedAt: nowSec });
   } catch (e) {
     return reply(502, { error: explain(e) });
   }

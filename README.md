@@ -27,6 +27,7 @@ No ecrã **Importar**, a opção **Slack** lê as mensagens de um canal (último
 
 - O pedido passa pela Netlify Edge Function `netlify/edge-functions/slack.js` (endereço `/api/slack`). O token do bot nunca está no código: a função lê-o da variável `SLACK_BOT_TOKEN` no Netlify.
 - A app do Slack precisa das permissões `channels:read` e `channels:history` e tem de ser adicionada ao canal (`/invite @nome-da-app`). Só aparecem canais públicos onde o bot está.
+- **Leitura automática** (opcional, por defeito é manual): no campo **Leitura** escolhes "todos os dias" ou "todas as semanas". Como o Radar não tem servidor nem base de dados, a regra e a hora da última leitura ficam guardadas no browser. Quando abres o Radar e a leitura está em atraso, ele vai buscar só as mensagens novas desde a última (`/api/slack?channel=…&since=…`) e mostra-as no ecrã de revisão. A hora da última leitura só avança quando guardas. Com o Radar fechado, nada é lido.
 - Atenção: quem souber o endereço do site consegue ler, através de `/api/slack`, os canais onde o bot está. Adiciona o bot só a canais com feedback.
 
 ## Limitações
