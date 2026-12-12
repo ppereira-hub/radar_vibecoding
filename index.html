@@ -323,6 +323,10 @@
   /* Resumo do período com IA */
   .ai-btn svg { width: 18px; height: 18px; }
   .sum-watch { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; color: inherit; border: 0; cursor: pointer; }
+  .sum-mail { margin-bottom: 16px; }
+  .sum-sent { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--ok-soft); color: var(--ok); font-size: 13px; font-weight: 500; }
+  .sum-sent svg { width: 16px; height: 16px; flex: none; }
+  .btn.active-soft { background: var(--accent-soft); color: var(--accent-ink); border-color: transparent; }
   .sum-watch:hover { box-shadow: 0 0 0 2px var(--accent-soft); }
   .ai-tag svg { width: 11px; height: 11px; vertical-align: -1px; margin-right: 3px; }
   .ai-tag { display: inline-block; vertical-align: middle; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); margin-left: 6px; }
@@ -1144,12 +1148,33 @@ function renderSummaryPanel() {
       <p class="sub" style="margin:0 0 18px">Últimos 7 dias, de ${isoToDmy(daysAgoIso(7))} a ${isoToDmy(daysAgoIso(0))}</p>
       <div class="row" style="margin-bottom:18px">
         <button class="btn small" data-action="summary-copy" ${ready ? '' : 'disabled'}>${ICON.copy} Copiar</button>
-        <button class="btn small" data-action="summary-email" ${ready ? '' : 'disabled'}>${ICON.mail} Enviar por email</button>
+        <button class="btn small ${ui.sumMail && ui.sumMail.open ? 'active-soft' : ''}" data-action="summary-email" ${ready ? '' : 'disabled'} aria-expanded="${!!(ui.sumMail && ui.sumMail.open)}">${ICON.mail} Enviar por email</button>
         <span class="spacer"></span>
         <button class="btn small link" data-action="ai-summary-regen" ${loading ? 'disabled' : ''}>${cached ? 'Gerar de novo' : 'Gerar'}</button>
       </div>
+      ${ready ? renderSummaryMail() : ''}
       ${body}
     </div>`;
+}
+
+// Enviar por email: SIMULAÇÃO. Não há servidor de email; o botão Enviar só valida os endereços,
+// mostra "A enviar…" e confirma. Para enviar a sério seria preciso um serviço de email (ex.: uma Netlify Function).
+function renderSummaryMail() {
+  const m = ui.sumMail || {};
+  const sent = m.sentTo ? `<p class="sum-sent">${ICON.check}Resumo enviado para ${esc(m.sentTo.join(', '))} às ${m.sentAt}.</p>` : '';
+  if (!m.open) return sent;
+  return `<form class="evidence sum-mail" data-submit="summary-send" novalidate>
+      <label class="field" style="margin:0"><span>Enviar para</span>
+        <input type="text" id="sum-mail" inputmode="email" autocomplete="email" data-input="sum-mail" value="${esc(m.value || '')}"
+          placeholder="nome@empresa.pt, outra@empresa.pt" ${m.sending ? 'disabled' : ''} aria-describedby="sum-mail-help">
+      </label>
+      ${m.error ? `<p class="err" role="alert">${esc(m.error)}</p>` : `<p class="hint" id="sum-mail-help" style="margin-top:6px">Podes pôr vários emails, separados por vírgula.</p>`}
+      <div class="row" style="margin-top:12px">
+        <button class="btn small primary" type="submit" ${m.sending ? 'disabled' : ''}>${m.sending ? '<span class="spinner" style="border-top-color:#fff"></span>A enviar…' : 'Enviar'}</button>
+        <button class="btn small ghost" type="button" data-action="summary-email" ${m.sending ? 'disabled' : ''}>Cancelar</button>
+      </div>
+      <p class="sim-note" style="margin:12px 0 0"><b>Simulação:</b> este protótipo não envia emails.</p>
+    </form>${sent}`;
 }
 
 function summaryWatch(cached) { return (cached.watch || []).map(w => ({ ...w, p: problemById(w.problemId) })).filter(w => w.p); }
@@ -2669,7 +2694,7 @@ const actions = {
 
   /* --- I/J. Abrir e fechar o detalhe --- */
   'open-problem'(el) { ui.summaryOpen = false; ui.openProblemId = el.dataset.id; ui.detailChannel = 'all'; ui.moveFor = null; renderPanel(); },
-  'close-panel'() { ui.openProblemId = null; ui.summaryOpen = false; ui.moveFor = null; renderPanel(); },
+  'close-panel'() { if (ui.sumMail && !ui.sumMail.sending) ui.sumMail = null; ui.openProblemId = null; ui.summaryOpen = false; ui.moveFor = null; renderPanel(); },
   // Resumo semanal: abre o flyout; se ainda não houver resumo desta semana, gera-o logo
   'ai-summary'() {
     ui.summaryOpen = true; ui.openProblemId = null;
@@ -2686,9 +2711,27 @@ const actions = {
       const ok = document.execCommand('copy'); ta.remove(); toast(ok ? 'Resumo copiado' : 'Não foi possível copiar');
     }
   },
+  // Mostra ou esconde o campo de email (o envio é simulado, ver renderSummaryMail)
   'summary-email'() {
-    const subject = `Resumo semanal do Radar (${isoToDmy(daysAgoIso(7))} a ${isoToDmy(daysAgoIso(0))})`;
-    window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(summaryPlainText())}`;
+    const m = ui.sumMail || {};
+    ui.sumMail = { ...m, open: !m.open, error: '', sentTo: m.open ? m.sentTo : null };
+    renderPanel();
+    if (ui.sumMail.open) document.getElementById('sum-mail')?.focus();
+  },
+  'summary-send'() {
+    const m = ui.sumMail;
+    const list = (m.value || '').split(/[,;\s]+/).map(x => x.trim()).filter(Boolean);
+    const bad = list.filter(x => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x));
+    if (!list.length) m.error = 'Escreve pelo menos um email.';
+    else if (bad.length) m.error = `${bad.length === 1 ? 'Este email não parece válido' : 'Estes emails não parecem válidos'}: ${bad.join(', ')}`;
+    else m.error = '';
+    if (m.error) { renderPanel(); document.getElementById('sum-mail')?.focus(); return; }
+    m.sending = true; renderPanel();
+    setTimeout(() => {   // simulação: espera um pouco e confirma, sem enviar nada
+      const t = new Date();
+      ui.sumMail = { open: false, value: '', sending: false, error: '', sentTo: list, sentAt: `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}` };
+      if (ui.summaryOpen) renderPanel();
+    }, 1200);
   },
 
   /* --- K. Corrigir associações --- */
@@ -2809,6 +2852,7 @@ const changes = {
 
 // Ações enquanto a pessoa escreve (sem redesenhar tudo, para não perder o cursor)
 const inputs = {
+  'sum-mail'(el) { ui.sumMail.value = el.value; },
   // Pesquisa do topo: leva à lista de Problemas e filtra pelo título ou pelo texto dos comentários
   search(el) {
     const caret = el.selectionStart;
