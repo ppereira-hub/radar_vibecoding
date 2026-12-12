@@ -219,7 +219,7 @@
   .nav-item.active svg { color: #fff; }
   .demo-badge { margin: 18px 4px 0; font-size: 12px; background: var(--warn-bg); color: var(--warn-ink); padding: 7px 12px; border-radius: 999px; text-align: center; }
   /* Rodapé do menu: avatar, email e Sair (como o médico no fundo da imagem) */
-  .side-foot { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 12px 10px; border-radius: 16px; background: var(--glass); }
+  .side-foot { margin-top: 0; display: flex; align-items: center; gap: 10px; padding: 12px 10px; border-radius: 16px; background: var(--glass); }
   .side-foot .user { min-width: 0; flex: 1; }
   .side-foot .user b { display: block; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .side-foot .user span { display: block; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -227,30 +227,23 @@
   .side-out:hover { background: var(--surface); color: var(--text); }
   .side-out svg { width: 18px; height: 18px; }
   /* Topo numa só linha: saudação | pesquisa | botões. Em ecrãs estreitos a pesquisa desce para uma 2.ª linha. */
-  .topbar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "greet search actions"; align-items: center; gap: 12px 24px; }
-  .topbar .greet { grid-area: greet; margin: 0; white-space: nowrap; }
-  .topbar .search { grid-area: search; }
-  .topbar-actions { grid-area: actions; display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
-  @media (max-width: 1000px) {
-    .topbar { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "greet actions" "search search"; }
-    .topbar .greet { white-space: normal; }
-  }
-  /* Botão do modo escuro: redondo, em vidro, no canto superior direito */
-  .theme-btn { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
-               background: var(--glass); border: 1px solid var(--glass-strong); color: var(--text-2); box-shadow: var(--shadow); }
-  .theme-btn:hover { background: var(--surface); color: var(--text); }
-  .theme-btn svg { width: 19px; height: 19px; }
+  /* Topo numa só linha: saudação à esquerda; período, Resumo semanal e Importar feedback à direita */
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; }
+  .topbar { margin-bottom: 26px; }
+  .greet { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
+  .topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+  .ai-btn svg { color: var(--accent); }
+  /* Interruptor do modo escuro (barra lateral, acima do utilizador) */
+  .theme-switch { display: flex; align-items: center; gap: 12px; width: 100%; margin: auto 0 8px; padding: 10px 14px; border: 0; border-radius: 14px; background: none;
+                  font: inherit; font-weight: 500; color: var(--text-2); cursor: pointer; text-align: left; }
+  .theme-switch:hover { background: var(--glass); }
+  .theme-switch > svg { width: 20px; height: 20px; color: var(--muted); flex: none; }
+  .switch-track { margin-left: auto; width: 36px; height: 20px; border-radius: 999px; background: var(--line); position: relative; flex: none; transition: background .2s; }
+  .switch-thumb { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+  .theme-switch[aria-checked="true"] .switch-track { background: var(--primary); }
+  .theme-switch[aria-checked="true"] .switch-thumb { transform: translateX(16px); }
   .main { flex: 1; padding: 30px 36px 80px; min-width: 0; max-width: 1360px; }
 
-  /* Topo: saudação + pesquisa (como "Good Morning" e a caixa de pesquisa) */
-  .topbar { margin-bottom: 26px; }
-  .topbar .search input { padding: 11px 0 !important; }
-  .greet { font-size: 20px; font-weight: 600; margin: 0 0 14px; letter-spacing: -.01em; }
-  .search { display: flex; align-items: center; gap: 10px; background: var(--glass); border: 1px solid var(--glass-strong); border-radius: 999px;
-            padding: 0 18px; box-shadow: var(--shadow); }
-  .search svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
-  .search input { border: none !important; background: transparent !important; outline: none !important; padding: 13px 0 !important; }
-  .search .btn.link { color: var(--muted); }
 
   /* Cabeçalho de cada página (como "Welcome back, Emily!") */
   .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 26px; flex-wrap: wrap; }
@@ -527,7 +520,10 @@
     .nav-item svg { width: 16px; height: 16px; }
     .nav { display: flex; gap: 4px; }
     .nav-item { border-radius: 999px; }
-    .side-foot { margin: 0 0 0 auto; padding: 4px; background: none; }
+    .side-foot { margin: 0; padding: 4px; background: none; }
+    .theme-switch { width: auto; margin: 0 0 0 auto; padding: 6px; gap: 6px; }
+    .topbar-actions { width: 100%; justify-content: flex-start; }
+    .theme-switch > svg { width: 16px; height: 16px; }
     .side-foot .user { display: none; }
     .main { padding: 20px 16px 80px; }
     .methods, .grid-2 { grid-template-columns: 1fr; }
@@ -583,7 +579,7 @@ function freshUI() {
     auth: { step: 'email', email: '', error: '' },  // login: 'email' ou 'sent'
     setupError: '',
     view: 'dashboard',          // dashboard | problemas | importar | rever | guardado | agrupar
-    period: '30', screenFilter: 'all', statusFilter: 'all', sort: 'volume', search: '',
+    period: '30', screenFilter: 'all', statusFilter: 'all', sort: 'volume',
     importTab: 'texto', importError: '', csvError: false,
     // Novo (12/12): importar do Slack. status: 'idle' | 'loading' (a carregar canais) | 'ready' | 'error'
     slack: { status: 'idle', channels: [], channel: '', days: '30', expanded: false, draft: null, error: '', reading: false },
@@ -836,6 +832,7 @@ function renderShell(content) {
         ${navItem('importar', 'Importar', ICON.upload, isImport)}
       </nav>
       ${db.demo ? '<div class="demo-badge hide-sm">A usar dados fictícios</div>' : ''}
+      ${themeButton()}
       <div class="side-foot">
         <span class="avatar sm" aria-hidden="true">${esc(initials())}</span>
         <div class="user"><b>${esc(who || session.email)}</b><span title="${esc(session.email)}">${esc(session.email)}</span></div>
@@ -845,22 +842,28 @@ function renderShell(content) {
     <main class="main">
       <div class="topbar">
         <p class="greet">${greeting()}${who ? `, ${esc(who)}` : ''} 👋</p>
-        <div class="topbar-actions">${summaryButton()}${themeButton()}</div>
-        <label class="search">${ICON.search}
-          <input type="text" id="top-search" data-input="search" value="${esc(ui.search)}" placeholder="Pesquisar problemas e comentários…" aria-label="Pesquisar problemas e comentários" autocomplete="off">
-          ${ui.search ? '<button class="btn link small" data-action="clear-search">Limpar</button>' : ''}
-        </label>
+        <div class="topbar-actions">${topActions()}</div>
       </div>
       ${content}
     </main>
   </div>`;
 }
 
-// Botão do modo escuro (no canto superior direito, na linha da saudação). Mostra a lua no modo claro e o sol no modo escuro.
+// Modo escuro: interruptor na barra lateral, logo acima do bloco do utilizador
 function themeButton() {
   const dark = currentTheme() === 'dark';
-  const label = dark ? 'Mudar para modo claro' : 'Mudar para modo escuro';
-  return `<button class="theme-btn" data-action="toggle-theme" aria-pressed="${dark}" title="${label}" aria-label="Modo escuro">${dark ? ICON.sun : ICON.moon}</button>`;
+  return `<button class="theme-switch" role="switch" aria-checked="${dark}" data-action="toggle-theme" title="${dark ? 'Mudar para modo claro' : 'Mudar para modo escuro'}">
+    ${ICON.moon}<span class="hide-sm">Modo escuro</span><span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span></button>`;
+}
+
+// Ações do topo (mesma linha da saudação): período e Importar feedback no Dashboard e em Problemas; Resumo semanal só no Dashboard
+function topActions() {
+  if (!['dashboard', 'problemas'].includes(ui.view)) return '';
+  const period = db.reports.length ? `<label class="select-pill">${ICON.cal}
+      <select data-change="period" aria-label="Período">
+        ${PERIODS.map(([v, l]) => `<option value="${v}" ${ui.period === v ? 'selected' : ''}>${l}</option>`).join('')}
+      </select></label>` : '';
+  return `${period}${summaryButton()}<button class="btn primary" data-action="go" data-view="importar">${ICON.upload} Importar feedback</button>`;
 }
 
 // Nome e iniciais a partir do email (ex.: ana.silva@… → "Ana", "AS"). Não há fotografias: o avatar mostra as iniciais.
@@ -886,13 +889,6 @@ function renderProblems() {
   const hasReports = db.reports.length > 0;
   const head = `<header class="page-head">
     <div><h1>Problemas</h1><p class="sub">Feedback organizado por problemas e pelos ecrãs ou fluxos do produto.</p></div>
-    <div class="head-actions">
-      ${hasReports ? `<label class="select-pill">${ICON.cal}
-        <select data-change="period" aria-label="Período">
-          ${PERIODS.map(([v, l]) => `<option value="${v}" ${ui.period === v ? 'selected' : ''}>${l}</option>`).join('')}
-        </select></label>` : ''}
-      <button class="btn primary" data-action="go" data-view="importar">${ICON.upload} Importar feedback</button>
-    </div>
   </header>`;
 
   // Passo 17: estado vazio com 3 passos (substitui o product tour)
@@ -906,9 +902,7 @@ function renderProblems() {
     <button class="btn small primary" data-action="go" data-view="agrupar">Agrupar</button></div>` : '';
 
   // Passo 81: filtros. Primeiro o filtro de ecrã/fluxo…
-  const q = norm(ui.search);
-  const base = db.problems.filter(p => ui.screenFilter === 'all' || (ui.screenFilter === 'none' ? !p.screenId : p.screenId === ui.screenFilter))
-    .filter(p => !q || norm(p.title).includes(q) || reportsOf(p.id).some(r => norm(r.text).includes(q)));
+  const base = db.problems.filter(p => ui.screenFilter === 'all' || (ui.screenFilter === 'none' ? !p.screenId : p.screenId === ui.screenFilter));
   // …depois os separadores de estado, com contagens
   const tabs = [['all', 'Todos', base.length], ...STATUSES.map(s => [s, s, base.filter(p => p.status === s).length])];
   let list = base.filter(p => ui.statusFilter === 'all' || p.status === ui.statusFilter).map(p => ({ p, s: problemStats(p) }));
@@ -941,8 +935,8 @@ function renderProblems() {
 
   // Passo 87: nenhum resultado com os filtros
   if (!list.length) {
-    return head + banner + toolbar + `<div class="card empty"><h2>${ui.search ? `Nenhum problema com “${esc(ui.search)}”` : 'Nenhum problema com estes filtros'}</h2>
-      <p>${ui.search ? 'Experimenta outras palavras, ou outro ecrã/fluxo ou estado.' : 'Experimenta outro período, ecrã/fluxo ou estado.'}</p>
+    return head + banner + toolbar + `<div class="card empty"><h2>Nenhum problema com estes filtros</h2>
+      <p>Experimenta outro período, ecrã/fluxo ou estado.</p>
       <button class="btn" data-action="clear-filters">Limpar filtros</button></div>`;
   }
 
@@ -1118,7 +1112,7 @@ function summaryButton() {
   const cached = db.aiSummaries && db.aiSummaries[SUMMARY_PERIOD];
   const st = ui.summary || { status: 'idle' };
   const loading = st.status === 'loading' && st.period === SUMMARY_PERIOD;
-  return `<button class="btn primary ai-btn" data-action="ai-summary"
+  return `<button class="btn ai-btn" data-action="ai-summary"
     title="${cached ? 'Ver o resumo dos últimos 7 dias, feito com IA' : 'Gerar com IA um resumo dos últimos 7 dias'}">
     ${ICON.spark}${loading ? 'A gerar…' : 'Resumo semanal'}</button>`;
 }
@@ -1198,13 +1192,6 @@ function renderDashboard() {
   const hasReports = db.reports.length > 0;
   const head = `<header class="page-head">
     <div><h1>Dashboard</h1><p class="sub">O que os clientes estão a dizer e onde está o problema no produto.</p></div>
-    <div class="head-actions">
-      ${hasReports ? `<label class="select-pill">${ICON.cal}
-        <select data-change="period" aria-label="Período">
-          ${PERIODS.map(([v, l]) => `<option value="${v}" ${ui.period === v ? 'selected' : ''}>${l}</option>`).join('')}
-        </select></label>` : ''}
-      <button class="btn primary" data-action="go" data-view="importar">${ICON.upload} Importar feedback</button>
-    </div>
   </header>`;
   if (!hasReports) return head + emptyStart();
 
@@ -2420,7 +2407,6 @@ const actions = {
   /* --- D. Navegação --- */
   'go'(el) {
     ui.view = el.dataset.view;
-    if (ui.view !== 'problemas') ui.search = '';   // a pesquisa só filtra a lista de Problemas
     ui.openProblemId = null; ui.summaryOpen = false; ui.groupMode = null; ui.importError = ''; ui.csvError = false;
     render();
     window.scrollTo(0, 0);
@@ -2434,14 +2420,13 @@ const actions = {
   'dash-status'(el) { ui.statusFilter = el.dataset.value; ui.screenFilter = 'all'; ui.view = 'problemas'; render(); window.scrollTo(0, 0); },
   'dash-screen'(el) { ui.screenFilter = el.dataset.value; ui.statusFilter = 'all'; ui.view = 'problemas'; render(); window.scrollTo(0, 0); },
   'status-filter'(el) { ui.statusFilter = el.dataset.value; render(); },
-  'clear-filters'() { ui.statusFilter = 'all'; ui.screenFilter = 'all'; ui.period = '30'; ui.search = ''; render(); },
+  'clear-filters'() { ui.statusFilter = 'all'; ui.screenFilter = 'all'; ui.period = '30'; render(); },
   // Modo escuro: guarda a escolha no browser (vale para todas as contas neste browser)
   'toggle-theme'() {
     const next = currentTheme() === 'dark' ? 'light' : 'dark';
     try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
     applyTheme(next); render();
   },
-  'clear-search'() { ui.search = ''; render(); },
 
   /* --- E. Importar --- */
   'import-tab'(el) {
@@ -2858,15 +2843,6 @@ const changes = {
 // Ações enquanto a pessoa escreve (sem redesenhar tudo, para não perder o cursor)
 const inputs = {
   'sum-mail'(el) { ui.sumMail.value = el.value; },
-  // Pesquisa do topo: leva à lista de Problemas e filtra pelo título ou pelo texto dos comentários
-  search(el) {
-    const caret = el.selectionStart;
-    ui.search = el.value;
-    if (ui.view !== 'problemas') { ui.view = 'problemas'; window.scrollTo(0, 0); }
-    render();
-    const box = document.getElementById('top-search');
-    if (box) { box.focus(); box.setSelectionRange(caret, caret); }
-  },
   'group-search'(el) { ui.groupSearch = el.value; document.getElementById('join-results').innerHTML = renderJoinResults(); },
   'assoc-new'(el) { ui.modal.newName = el.value; ui.modal.suggestId = null; const s = document.getElementById('assoc-suggest'); if (s) s.remove(); },
   'assoc-link'(el) {
