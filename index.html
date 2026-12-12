@@ -30,7 +30,7 @@
 <style>
   /* =====================================================================
      ESTILO v3 (12/12/2026) — inspirado na imagem de referência (dashboard em tablet), com a paleta pêssego, rosa e lilás pedida a 12/12:
-     fundo claro em gradiente, menu lateral com avatar e item ativo em pílula ameixa,
+     fundo claro em gradiente, menu lateral com avatar e item ativo em pílula rosa forte,
      saudação e pesquisa no topo, cartões brancos com cantos grandes e sombras suaves,
      cartões de números com ícone e variação a cor, gráfico de área suave,
      listas com "Ver todos" e barras de progresso.
@@ -47,12 +47,13 @@
     --muted: #6e6170;
     --border: #f4eaee;
     --line: #ecdde5;          /* linhas divisórias e contornos */
-    --primary: #8a3fb8;       /* ameixa/lilás forte: botões principais (contraste AA com texto branco) */
-    --primary-hover: #7a33a6;
-    --primary-soft: #f6e9fb;
+    --primary: #c8457f;       /* rosa forte escolhido pela Patrícia (12/12): botões principais; texto branco 4,55:1 (AA) */
+    --primary-hover: #b33a6f;
+    --primary-soft: #fbe8f0;
     --ink: #33213a;           /* barras escuras (barra de ações, mensagens) */
-    --accent: #8a3fb8;        /* links ("Ver todos") */
-    --accent-soft: #f6e9fb;
+    --accent: #c8457f;        /* links ("Ver todos"): 4,55:1 sobre branco */
+    --accent-ink: #a8336a;    /* variante mais escura para texto sobre fundos rosa claros (AA) */
+    --accent-soft: #fbe8f0;
     --danger: #d64545;
     --danger-soft: #fdeeee;
     --warn: #b8660f;
@@ -94,7 +95,7 @@
   .btn { font: inherit; font-weight: 500; border: 1px solid var(--line); background: var(--surface); color: var(--text);
          padding: 9px 16px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
   .btn:hover { background: #fcf3f5; }
-  .btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: 0 6px 16px rgba(138,63,184,.26); }
+  .btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: 0 6px 16px rgba(200,69,127,.28); }
   .btn.primary:hover { background: var(--primary-hover); }
   .btn.ghost { background: transparent; }
   .btn.link { border: none; background: none; color: var(--accent); padding: 4px 0; border-radius: 0; font-weight: 500; }
@@ -121,7 +122,7 @@
   .auth-card .brand { color: var(--text); margin-bottom: 24px; padding: 0; }
   .auth-card h1 { font-size: 24px; }
   .auth-card form, .auth-card .stack { margin-top: 20px; display: grid; gap: 10px; }
-  .sim-note { background: var(--primary-soft); color: #6a2f8f; border-radius: var(--radius-sm); padding: 10px 14px; font-size: 13px; }
+  .sim-note { background: var(--primary-soft); color: #8a2a58; border-radius: var(--radius-sm); padding: 10px 14px; font-size: 13px; }
 
   /* ---------- 5. ESTRUTURA DA APP (menu lateral à esquerda + área principal) ---------- */
   .shell { display: flex; min-height: 100vh; }
@@ -135,16 +136,16 @@
   .team { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
   /* Avatar com iniciais (sem fotografia) */
   .avatar { width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 600; font-size: 15px; color: #fff;
-            background: linear-gradient(135deg, #f4a77c, #d0609a 55%, #a15ad0); box-shadow: 0 0 0 3px #fff, 0 6px 16px rgba(160,70,150,.28); position: relative; }
+            background: linear-gradient(135deg, #f4a77c, #d0609a 55%, #a15ad0); box-shadow: 0 0 0 3px #fff, 0 6px 16px rgba(200,69,127,.28); position: relative; }
   .avatar.sm { width: 38px; height: 38px; font-size: 13px; box-shadow: 0 0 0 2px #fff; }
   .avatar.sm::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%; background: #2fa866; border: 2px solid #fff; }
   .nav { display: grid; gap: 6px; }
-  /* Item do menu: o ativo é uma pílula ameixa com texto branco (como "Overview" na imagem) */
+  /* Item do menu: o ativo é uma pílula rosa forte com texto branco (como "Overview" na imagem) */
   .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 14px;
               color: #4a3a4f; background: none; border: none; font: inherit; font-weight: 500; cursor: pointer; text-align: left; }
   .nav-item svg { width: 20px; height: 20px; color: #6b7287; }
   .nav-item:hover { background: rgba(255,255,255,.75); }
-  .nav-item.active { background: linear-gradient(135deg, #b8457e, #8a3fb8); color: #fff; font-weight: 600; box-shadow: 0 8px 20px rgba(160,70,150,.3); }
+  .nav-item.active { background: linear-gradient(135deg, #d0558c, #c8457f 45%, #b33a6f); color: #fff; font-weight: 600; box-shadow: 0 8px 20px rgba(200,69,127,.3); }
   .nav-item.active svg { color: #fff; }
   .demo-badge { margin: 18px 4px 0; font-size: 12px; background: #fdf1d0; color: #7a5a0c; padding: 7px 12px; border-radius: 999px; text-align: center; }
   /* Rodapé do menu: avatar, email e Sair (como o médico no fundo da imagem) */
@@ -242,7 +243,7 @@
   .grow { display: flex; align-items: center; gap: 12px; }
   .grow-num { flex: none; min-width: 48px; text-align: center; font-weight: 600; background: var(--ok-soft); color: var(--ok); border-radius: 999px; padding: 3px 10px; }
   /* Resumo do período com IA */
-  .ai-tag { display: inline-block; vertical-align: middle; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); margin-left: 6px; }
+  .ai-tag { display: inline-block; vertical-align: middle; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); margin-left: 6px; }
   .sum-text { margin: 0 0 16px; font-size: 15px; line-height: 1.6; max-width: 900px; }
   .sum-watch-head { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
   .sum-card .ai-loading { margin-top: 0; }
@@ -329,7 +330,7 @@
   .expander-head .chev { flex: none; transition: transform .2s; color: var(--muted); }
   .expander.open .expander-head .chev { transform: rotate(180deg); }
   .expander-body { padding: 16px; border-top: 1px solid var(--line); }
-  .chip.on { background: var(--accent-soft); color: var(--accent); }
+  .chip.on { background: var(--accent-soft); color: var(--accent-ink); }
   /* Leituras programadas (Importar) */
   .sched { max-width: 760px; margin-top: 32px; }
   .sched h2 { margin-bottom: 2px; }
@@ -376,7 +377,7 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   .ai-error { margin-top: 14px; background: var(--danger-soft); color: var(--danger); border-radius: var(--radius-sm); padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
   .ai-suggestion { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 14px; margin-top: 12px; }
-  .ai-suggestion .tag { display: inline-block; font-size: 12px; padding: 2px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); margin-bottom: 6px; }
+  .ai-suggestion .tag { display: inline-block; font-size: 12px; padding: 2px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); margin-bottom: 6px; }
   .ai-suggestion ul { margin: 8px 0 0; padding-left: 18px; }
   .ai-suggestion li { margin-bottom: 4px; }
   .ai-suggestion .row { display: flex; gap: 8px; margin-top: 12px; }
