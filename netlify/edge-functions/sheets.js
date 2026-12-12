@@ -19,6 +19,23 @@ function fail(status, error) {
   });
 }
 
+// Nome do ficheiro, para a lista de leituras programadas. Vem do <title> da página publicada.
+// Se falhar, o Radar mostra um nome genérico.
+async function sheetTitle(u) {
+  try {
+    const m = u.pathname.match(/^\/spreadsheets\/d\/(e\/)?([\w-]+)/);
+    if (!m) return '';
+    const page = m[1] ? `https://docs.google.com/spreadsheets/d/e/${m[2]}/pubhtml` : `https://docs.google.com/spreadsheets/d/${m[2]}/htmlview`;
+    const r = await fetch(page, { redirect: 'follow' });
+    if (!r.ok) return '';
+    const html = (await r.text()).slice(0, 200000);
+    const t = (html.match(/<title>([^<]*)<\/title>/i) || [])[1] || '';
+    const name = t.replace(/&amp;/g, '&').replace(/&#39;|&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+      .replace(/\s+[-–—]\s+(Google (Drive|Sheets|Docs)|Folhas de cálculo do Google|Hojas de cálculo de Google)\s*$/i, '').trim();
+    return /^(Google (Sheets|Drive)|Iniciar sessão|Sign-in|Sign in)/i.test(name) ? '' : name.slice(0, 120);
+  } catch (e) { return ''; }
+}
+
 const NOT_PUBLIC = 'O Google não deixou ler a folha. Confirma que está publicada na Web como CSV (Ficheiro → Partilhar → Publicar na Web → Valores separados por vírgulas).';
 
 export default async (request) => {
@@ -29,6 +46,7 @@ export default async (request) => {
     return fail(400, 'O link tem de ser de uma folha do Google Sheets (começa por https://docs.google.com/spreadsheets/).');
   }
 
+  const titleP = sheetTitle(u);   // em paralelo com o CSV
   let r;
   try {
     r = await fetch(u.toString(), { redirect: 'follow', headers: { Accept: 'text/csv,*/*' } });
@@ -46,9 +64,10 @@ export default async (request) => {
   const text = await r.text();
   if (text.length > MAX_BYTES) return fail(413, 'A folha é demasiado grande (mais de 5 MB). Publica só a folha ou as colunas com os comentários.');
 
+  const title = await titleP;
   return new Response(text, {
     status: 200,
-    headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'no-store' }
+    headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'no-store', 'X-Sheet-Title': encodeURIComponent(title) }
   });
 };
 
