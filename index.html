@@ -251,8 +251,8 @@
   .truncate { display: inline-block; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 
   /* ---------- 9. IMPORTAR ---------- */
-  .methods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; max-width: 760px; }
-  .method { text-align: left; font: inherit; background: var(--surface); border: 2px solid transparent; border-radius: var(--radius); padding: 18px; cursor: pointer; }
+  .methods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; max-width: 760px; }
+  .method { display: flex; flex-direction: column; justify-content: flex-start; text-align: left; font: inherit; background: var(--surface); border: 2px solid transparent; border-radius: var(--radius); padding: 18px; cursor: pointer; }
   .method:hover { border-color: var(--line); }
   .method.active { border-color: var(--primary); }
   .method b { display: block; margin-bottom: 2px; }
@@ -261,6 +261,7 @@
   .dropzone { display: block; border: 1.5px dashed #cfcfd6; border-radius: var(--radius); padding: 32px; text-align: center; cursor: pointer; background: var(--bg); }
   .dropzone:hover { border-color: var(--primary); }
   .dropzone input { display: none; }
+  .slack-info { background: var(--bg); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 16px; }
 
   /* ---------- 10. AGRUPAR ---------- */
   .back { margin-bottom: 12px; font-size: 13px; }
@@ -399,6 +400,8 @@ function freshUI() {
     view: 'problemas',          // problemas | importar | rever | guardado | agrupar
     period: '30', screenFilter: 'all', statusFilter: 'all', sort: 'volume',
     importTab: 'texto', importError: '', csvError: false,
+    // Novo (12/12): importar do Slack. status: 'idle' | 'loading' (a carregar canais) | 'ready' | 'error'
+    slack: { status: 'idle', channels: [], channel: '', days: '30', error: '', reading: false },
     pasteDraft: { text: '', channel: '', date: '' },
     review: null,               // linhas em revisão antes de guardar
     saveResult: null,
@@ -795,6 +798,7 @@ function renderImport() {
   const methods = `<div class="methods">
     <button class="method ${ui.importTab === 'texto' ? 'active' : ''}" data-action="import-tab" data-tab="texto"><b>Colar texto</b><span class="muted small">Um ou vários comentários, separados por uma linha em branco.</span></button>
     <button class="method ${ui.importTab === 'csv' ? 'active' : ''}" data-action="import-tab" data-tab="csv"><b>Carregar CSV</b><span class="muted small">Colunas: texto, canal, data, link.</span></button>
+    <button class="method ${ui.importTab === 'slack' ? 'active' : ''}" data-action="import-tab" data-tab="slack"><b>Slack</b><span class="muted small">Lê as mensagens de um canal do Slack.</span></button>
   </div>`;
 
   let form;
@@ -817,6 +821,8 @@ function renderImport() {
       ${ui.importError ? `<p class="err" style="margin:0 0 12px">${ui.importError}</p>` : ''}
       <button class="btn primary" data-action="preview-text">Pré-visualizar</button>
     </div>`;
+  } else if (ui.importTab === 'slack') {
+    form = renderSlackImport();
   } else {
     // E2. Carregar CSV (passos 32–38)
     form = `<div class="card pad form-card">
@@ -834,7 +840,74 @@ function renderImport() {
   }
 
   return `<header class="page-head"><div><h1>Importar feedback</h1>
-    <p class="sub">Cola comentários ou carrega um CSV. Revês tudo antes de guardar.</p></div></header>` + methods + form;
+    <p class="sub">Cola comentários, carrega um CSV ou lê um canal do Slack. Revês tudo antes de guardar.</p></div></header>` + methods + form;
+}
+
+// E3. Novo (12/12): importar do Slack através da Edge Function /api/slack (o token fica no Netlify)
+function renderSlackImport() {
+  const s = ui.slack;
+  if (s.status === 'idle' || s.status === 'loading') {
+    return `<div class="card pad form-card"><div class="ai-loading" style="margin:0"><span class="spinner"></span>A procurar os canais do Slack…</div></div>`;
+  }
+  if (s.status === 'error') {
+    return `<div class="card pad form-card">
+      <p class="err" style="margin:0 0 12px">${esc(s.error)}</p>
+      <button class="btn" data-action="slack-reload">Tentar outra vez</button>
+    </div>`;
+  }
+  if (!s.channels.length) {
+    return `<div class="card pad form-card">
+      <p style="margin:0 0 6px"><b>O bot ainda não está em nenhum canal</b></p>
+      <p class="muted small" style="margin:0 0 12px">No Slack, abre o canal com o feedback (por exemplo #feedback-clientes) e escreve <b>/invite @nome-da-app</b>. Depois carrega em Atualizar.</p>
+      <button class="btn" data-action="slack-reload">Atualizar</button>
+    </div>`;
+  }
+  return `<div class="card pad form-card">
+    <div class="slack-info muted small">Cada mensagem do canal passa a ser um comentário com o canal <b>Slack</b>, a data da mensagem e o link para ela. As respostas dentro das conversas (threads) não entram.</div>
+    <div class="grid-2">
+      <label class="field"><span>Canal do Slack</span>
+        <select id="slack-channel"><option value="">Escolhe o canal</option>
+          ${s.channels.map(c => `<option value="${esc(c.id)}" ${s.channel === c.id ? 'selected' : ''}>#${esc(c.name)}</option>`).join('')}
+        </select>
+      </label>
+      <label class="field"><span>Mensagens dos</span>
+        <select id="slack-days">
+          ${[['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'], ['90', 'Últimos 90 dias'], ['365', 'Último ano']].map(([v, l]) => `<option value="${v}" ${s.days === v ? 'selected' : ''}>${l}</option>`).join('')}
+        </select>
+      </label>
+    </div>
+    ${ui.importError ? `<p class="err" style="margin:0 0 12px">${esc(ui.importError)}</p>` : ''}
+    <div class="row">
+      <button class="btn primary" data-action="slack-read" ${s.reading ? 'disabled' : ''}>${s.reading ? 'A ler mensagens…' : 'Pré-visualizar'}</button>
+      <button class="btn link" data-action="slack-reload">Atualizar canais</button>
+    </div>
+  </div>`;
+}
+
+// Pede à Edge Function e devolve o JSON, com mensagens de erro em português
+async function slackFetch(query) {
+  if (location.protocol === 'file:') throw new Error('O Slack só funciona com a app publicada no Netlify (ou a correr com "netlify dev"), não com o ficheiro aberto diretamente no browser.');
+  let res;
+  try { res = await fetch('/api/slack' + query); }
+  catch (e) { throw new Error('Sem ligação ao servidor. Verifica a internet e tenta outra vez.'); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `O servidor respondeu com o erro ${res.status}.`);
+  return data;
+}
+
+async function loadSlackChannels() {
+  const s = ui.slack;
+  s.status = 'loading'; s.error = '';
+  render();
+  try {
+    const data = await slackFetch('');
+    s.channels = data.channels || [];
+    if (!s.channels.some(c => c.id === s.channel)) s.channel = s.channels.length === 1 ? s.channels[0].id : '';
+    s.status = 'ready';
+  } catch (e) {
+    s.status = 'error'; s.error = e.message;
+  }
+  if (ui.view === 'importar' && ui.importTab === 'slack') render();
 }
 
 /* ---------- F. REVER ANTES DE GUARDAR (passos 39–52) ---------- */
@@ -1316,7 +1389,28 @@ const actions = {
   'clear-filters'() { ui.statusFilter = 'all'; ui.screenFilter = 'all'; ui.period = '30'; render(); },
 
   /* --- E. Importar --- */
-  'import-tab'(el) { ui.importTab = el.dataset.tab; ui.importError = ''; ui.csvError = false; render(); },
+  'import-tab'(el) {
+    ui.importTab = el.dataset.tab; ui.importError = ''; ui.csvError = false;
+    if (ui.importTab === 'slack' && ui.slack.status === 'idle') loadSlackChannels(); else render();
+  },
+  'slack-reload'() { ui.importError = ''; loadSlackChannels(); },
+  async 'slack-read'() {
+    const s = ui.slack;
+    s.channel = document.getElementById('slack-channel').value;
+    s.days = document.getElementById('slack-days').value;
+    if (!s.channel) { ui.importError = 'Escolhe o canal'; render(); return; }
+    ui.importError = ''; s.reading = true; render();
+    try {
+      const data = await slackFetch(`?channel=${encodeURIComponent(s.channel)}&days=${encodeURIComponent(s.days)}`);
+      s.reading = false;
+      const msgs = data.messages || [];
+      if (!msgs.length) { ui.importError = 'Não há mensagens neste canal no período escolhido'; render(); return; }
+      if (data.truncated) toast('Só foram lidas as primeiras 1000 mensagens. Escolhe um período mais curto para ver as restantes.');
+      startReview(msgs.map(m => ({ text: m.text, channel: 'Slack', date: isoToDmy(localIso(new Date(m.ts * 1000))), link: m.link || '' })));
+    } catch (e) {
+      s.reading = false; ui.importError = e.message; render();
+    }
+  },
   'preview-text'() {
     const text = document.getElementById('paste-text').value;
     const channel = document.getElementById('paste-channel').value;
