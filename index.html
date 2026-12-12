@@ -897,6 +897,7 @@ function renderSchedList() {
       </div>
       ${sch.paused ? '<span class="chip neutral">Em pausa</span>' : ''}
       <div class="sched-actions">
+        <button class="btn link" data-action="auto-run" data-src="${src}" ${A.state().reading ? 'disabled' : ''} title="Vai buscar já o que é novo desde a última leitura. A frequência não muda.">${A.state().reading ? 'A ler…' : 'Ler agora'}</button>
         <button class="btn link" data-action="sched-edit" data-src="${src}">Editar</button>
         <button class="btn link" data-action="sched-pause" data-src="${src}">${sch.paused ? 'Retomar' : 'Pausar'}</button>
         <button class="btn danger-link" data-action="sched-remove" data-src="${src}">Remover</button>
