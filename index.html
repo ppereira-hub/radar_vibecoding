@@ -321,6 +321,8 @@
   .grow { display: flex; align-items: center; gap: 12px; }
   .grow-num { flex: none; min-width: 48px; text-align: center; font-weight: 600; background: var(--ok-soft); color: var(--ok); border-radius: 999px; padding: 3px 10px; }
   /* Resumo do período com IA */
+  .ai-btn svg { width: 18px; height: 18px; }
+  .ai-tag svg { width: 11px; height: 11px; vertical-align: -1px; margin-right: 3px; }
   .ai-tag { display: inline-block; vertical-align: middle; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); margin-left: 6px; }
   .sum-text { margin: 0 0 16px; font-size: 15px; line-height: 1.6; max-width: 900px; }
   .sum-watch-head { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
@@ -1070,16 +1072,20 @@ function summaryPayload() {
   };
 }
 
+// O resumo é sempre semanal (últimos 7 dias), seja qual for o período escolhido no Dashboard (pedido de 12/12).
+const SUMMARY_PERIOD = '7';
+function withSummaryPeriod(fn) { const keep = ui.period; ui.period = SUMMARY_PERIOD; try { return fn(); } finally { ui.period = keep; } }
+
 async function requestSummary() {
   if (location.protocol === 'file:') {
     ui.summary = { status: 'error', error: 'O resumo com IA só funciona com a app publicada no Netlify, não com o ficheiro aberto diretamente no browser.' };
     render(); return;
   }
-  const period = ui.period;
+  const period = SUMMARY_PERIOD;
   const run = { status: 'loading', error: '', period };
   ui.summary = run; render();
   try {
-    const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(summaryPayload()) });
+    const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(withSummaryPeriod(summaryPayload)) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || (res.status === 502 || res.status === 504
       ? 'A IA demorou demasiado a responder. Tenta outra vez daqui a pouco.' : `O servidor respondeu com o erro ${res.status}.`));
@@ -1096,21 +1102,22 @@ async function requestSummary() {
 // Botão do resumo com IA: fica no canto superior direito, à esquerda do modo escuro (só no Dashboard, com comentários)
 function summaryButton() {
   if (ui.view !== 'dashboard' || !db.reports.length) return '';
-  const cached = db.aiSummaries && db.aiSummaries[ui.period];
+  const cached = db.aiSummaries && db.aiSummaries[SUMMARY_PERIOD];
   const st = ui.summary || { status: 'idle' };
-  const loading = st.status === 'loading' && st.period === ui.period;
-  return `<button class="btn ${cached ? '' : 'primary'}" data-action="ai-summary" ${loading ? 'disabled' : ''}>
-    ${ICON.spark}${loading ? 'A gerar…' : cached ? 'Atualizar resumo' : 'Gerar resumo'}</button>`;
+  const loading = st.status === 'loading' && st.period === SUMMARY_PERIOD;
+  return `<button class="btn primary ai-btn" data-action="ai-summary" ${loading ? 'disabled' : ''}
+    title="${cached ? 'Gerar de novo o resumo dos últimos 7 dias, com IA' : 'Gerar com IA um resumo dos últimos 7 dias'}">
+    ${ICON.spark}${loading ? 'A gerar…' : 'Resumo semanal'}</button>`;
 }
 
 function renderSummaryCard() {
-  const cached = db.aiSummaries && db.aiSummaries[ui.period];
+  const cached = db.aiSummaries && db.aiSummaries[SUMMARY_PERIOD];
   const st = ui.summary || { status: 'idle' };
-  const loading = st.status === 'loading' && st.period === ui.period;
-  const error = st.status === 'error' && (!st.period || st.period === ui.period) ? st.error : '';
+  const loading = st.status === 'loading' && st.period === SUMMARY_PERIOD;
+  const error = st.status === 'error' ? st.error : '';
   const stale = cached && cached.signature !== summarySignature();
   let body;
-  if (loading) body = `<div class="ai-loading" role="status"><span class="spinner"></span>A ler os comentários do período…</div>`;
+  if (loading) body = `<div class="ai-loading" role="status"><span class="spinner"></span>A ler os comentários dos últimos 7 dias…</div>`;
   else if (cached) {
     const t = new Date(cached.createdAt);
     const watch = cached.watch.map(w => ({ ...w, p: problemById(w.problemId) })).filter(w => w.p);
@@ -1121,11 +1128,11 @@ function renderSummaryCard() {
         <span class="muted small">${esc(w.reason)}</span></span>
         <span class="status ${STATUS_CLASS[w.p.status]}">${w.p.status}</span></button>`).join('')}</div>` : ''}
       <p class="muted small" style="margin:12px 0 0">Gerado a ${fmtDateTime(t.getTime() / 1000)}.${stale ? ' <b>Há dados novos desde então.</b>' : ''} A IA pode enganar-se: confirma nos comentários.</p>`;
-  } else body = `<p class="muted" style="margin:0">Um parágrafo sobre o que mais se falou neste período e os 3 problemas a vigiar, escrito pela IA a partir dos comentários. Carrega em <b>Gerar resumo</b>, no canto superior direito.</p>`;
+  } else body = `<p class="muted" style="margin:0">Um parágrafo sobre o que mais se falou nos últimos 7 dias e os 3 problemas a vigiar, escrito pela IA a partir dos comentários. Carrega em <b>Resumo semanal</b>, no canto superior direito.</p>`;
   if (error) body += `<div class="ai-error"><span>${esc(error)}</span><button class="btn small" data-action="ai-summary">Tentar outra vez</button></div>`;
   return `<section class="dcard sum-card" style="margin-bottom:14px">
-    <div class="dcard-head"><div><h3>Resumo do período <span class="ai-tag">IA</span></h3>
-      <span class="muted">${PERIODS.find(p => p[0] === ui.period)[1]}</span></div></div>
+    <div class="dcard-head"><div><h3>Resumo semanal <span class="ai-tag">${ICON.spark}IA</span></h3>
+      <span class="muted">Últimos 7 dias${ui.period !== SUMMARY_PERIOD ? ' · não depende do período escolhido acima' : ''}</span></div></div>
     ${body}
   </section>`;
 }
