@@ -226,7 +226,13 @@
   .side-out { border: none; background: none; color: var(--muted); cursor: pointer; padding: 6px; border-radius: 10px; display: grid; place-items: center; }
   .side-out:hover { background: var(--surface); color: var(--text); }
   .side-out svg { width: 18px; height: 18px; }
-  .side-out[aria-pressed="true"] { color: var(--accent); }
+  .topbar-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .topbar-row .greet { margin: 0; }
+  /* Botão do modo escuro: redondo, em vidro, no canto superior direito */
+  .theme-btn { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+               background: var(--glass); border: 1px solid var(--glass-strong); color: var(--text-2); box-shadow: var(--shadow); }
+  .theme-btn:hover { background: var(--surface); color: var(--text); }
+  .theme-btn svg { width: 19px; height: 19px; }
   .main { flex: 1; padding: 30px 36px 80px; min-width: 0; max-width: 1360px; }
 
   /* Topo: saudação + pesquisa (como "Good Morning" e a caixa de pesquisa) */
@@ -814,13 +820,15 @@ function renderShell(content) {
       <div class="side-foot">
         <span class="avatar sm" aria-hidden="true">${esc(initials())}</span>
         <div class="user"><b>${esc(who || session.email)}</b><span title="${esc(session.email)}">${esc(session.email)}</span></div>
-        ${themeButton()}
         <button class="side-out" data-action="logout" title="Sair" aria-label="Sair">${ICON.logout}</button>
       </div>
     </aside>
     <main class="main">
       <div class="topbar">
-        <p class="greet">${greeting()}${who ? `, ${esc(who)}` : ''} 👋</p>
+        <div class="topbar-row">
+          <p class="greet">${greeting()}${who ? `, ${esc(who)}` : ''} 👋</p>
+          ${themeButton()}
+        </div>
         <label class="search">${ICON.search}
           <input type="text" id="top-search" data-input="search" value="${esc(ui.search)}" placeholder="Pesquisar problemas e comentários…" aria-label="Pesquisar problemas e comentários" autocomplete="off">
           ${ui.search ? '<button class="btn link small" data-action="clear-search">Limpar</button>' : ''}
@@ -831,11 +839,11 @@ function renderShell(content) {
   </div>`;
 }
 
-// Botão do modo escuro (no rodapé do menu, ao lado de Sair). Mostra a lua no modo claro e o sol no modo escuro.
+// Botão do modo escuro (no canto superior direito, na linha da saudação). Mostra a lua no modo claro e o sol no modo escuro.
 function themeButton() {
   const dark = currentTheme() === 'dark';
   const label = dark ? 'Mudar para modo claro' : 'Mudar para modo escuro';
-  return `<button class="side-out" data-action="toggle-theme" aria-pressed="${dark}" title="${label}" aria-label="Modo escuro">${dark ? ICON.sun : ICON.moon}</button>`;
+  return `<button class="theme-btn" data-action="toggle-theme" aria-pressed="${dark}" title="${label}" aria-label="Modo escuro">${dark ? ICON.sun : ICON.moon}</button>`;
 }
 
 // Nome e iniciais a partir do email (ex.: ana.silva@… → "Ana", "AS"). Não há fotografias: o avatar mostra as iniciais.
