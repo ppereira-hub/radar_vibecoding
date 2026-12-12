@@ -270,6 +270,19 @@
   .expander.open .expander-head .chev { transform: rotate(180deg); }
   .expander-body { padding: 16px; border-top: 1px solid var(--line); }
   .chip.on { background: var(--accent-soft); color: var(--accent); }
+  /* Leituras programadas (Importar) */
+  .sched { max-width: 760px; margin-top: 32px; }
+  .sched h2 { margin-bottom: 2px; }
+  .sched .sub { margin: 0 0 12px; }
+  .sched-row { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-top: 1px solid var(--line); }
+  .sched-row:first-child { border-top: 0; }
+  .sched-row.paused .sched-main { opacity: .6; }
+  .sched-icon { flex: none; width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center; background: #f1f1f4; color: #44454d; }
+  .sched-icon svg { width: 18px; height: 18px; }
+  .sched-main { flex: 1; min-width: 0; }
+  .sched-main b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sched-actions { display: flex; gap: 14px; flex: none; align-items: center; }
+  @media (max-width: 640px) { .sched-row { flex-wrap: wrap; } .sched-actions { width: 100%; padding-left: 50px; } }
   .times-input { width: 90px !important; }
   .slack-info { background: var(--bg); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 16px; }
   /* Novo: passos para publicar a folha do Google Sheets */
@@ -554,6 +567,8 @@ const ICON = {
   grid: ic('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
   alert: ic('<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>'),
   monitor: ic('<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'),
+  hash: ic('<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>'),
+  sheet: ic('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>'),
   ext: ic('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>')
 };
 // Logótipo com texto escuro (para os ecrãs de entrada, que têm fundo branco)
@@ -574,6 +589,9 @@ function render() {
   else app.innerHTML = renderShell(renderView());            // App com menu (D)
   renderPanel();
   renderModal();
+  // Depois de "Editar" na lista de leituras programadas, leva ao painel "Ler automaticamente" assim que aparecer
+  const target = ui.scrollTo && document.getElementById(ui.scrollTo);
+  if (target) { ui.scrollTo = null; target.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 }
 
 /* ---------- A. ENTRAR (passos 1–10) ---------- */
@@ -859,8 +877,39 @@ function renderImport() {
   }
 
   return `<header class="page-head"><div><h1>Importar feedback</h1>
-    <p class="sub">Cola comentários, carrega um CSV, lê um canal do Slack ou uma folha do Google Sheets. Revês tudo antes de guardar.</p></div></header>` + methods + form;
+    <p class="sub">Cola comentários, carrega um CSV, lê um canal do Slack ou uma folha do Google Sheets. Revês tudo antes de guardar.</p></div></header>` + methods + form + renderSchedList();
 }
+
+// Novo (12/12): lista das leituras programadas, por baixo das opções de importação.
+// Mostra todas as fontes com "Ler automaticamente" ligado, para não ser preciso abrir cada uma. Sem agendamentos, não aparece.
+function renderSchedList() {
+  const items = Object.entries(AUTO_SRC).map(([src, A]) => ({ src, A, sch: schedNorm(db[A.dbKey]) })).filter(x => x.sch);
+  if (!items.length) return '';
+  const rows = items.map(({ src, A, sch }) => {
+    const next = sch.paused ? 'Sem leituras até retomares'
+      : !sch.lastFetch || sch.lastFetch + schedSeconds(sch) <= Date.now() / 1000 ? 'Próxima leitura: na próxima vez que abrires o Radar'
+      : `Próxima leitura: ${fmtDateTime(sch.lastFetch + schedSeconds(sch))}`;
+    return `<div class="sched-row ${sch.paused ? 'paused' : ''}">
+      <span class="sched-icon" title="${A.name}">${A.icon}</span>
+      <div class="sched-main">
+        <b title="${esc(A.listLabel(sch))}">${esc(A.listLabel(sch))}</b>
+        <span class="muted small">${A.name} · ${cap(timesLabel(sch))} · ${next}</span>
+      </div>
+      ${sch.paused ? '<span class="chip neutral">Em pausa</span>' : ''}
+      <div class="sched-actions">
+        <button class="btn link" data-action="sched-edit" data-src="${src}">Editar</button>
+        <button class="btn link" data-action="sched-pause" data-src="${src}">${sch.paused ? 'Retomar' : 'Pausar'}</button>
+        <button class="btn danger-link" data-action="sched-remove" data-src="${src}">Remover</button>
+      </div>
+    </div>`;
+  }).join('');
+  return `<section class="sched">
+    <h2>Leituras programadas</h2>
+    <p class="sub muted small">O Radar lê estas fontes sozinho quando o abres. Revês sempre os comentários antes de guardar.</p>
+    <div class="card">${rows}</div>
+  </section>`;
+}
+const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 
 // E3. Novo (12/12): importar do Slack através da Edge Function /api/slack (o token fica no Netlify)
 function renderSlackImport() {
@@ -913,19 +962,21 @@ function renderAutoPanel(src, sch, targetChanged) {
   const head = `<button class="expander-head" data-action="auto-toggle" data-src="${src}" aria-expanded="${s.expanded}">
       <span><b>Ler automaticamente</b>
         <span class="muted small">${sch ? `${esc(A.targetLabel(sch))} · ${timesLabel(sch)}` : 'Desligado. Para já, só lês quando carregas em Pré-visualizar.'}</span></span>
-      <span class="row" style="gap:10px">${sch ? '<span class="chip on">Ligado</span>' : ''}
+      <span class="row" style="gap:10px">${sch ? (sch.paused ? '<span class="chip neutral">Em pausa</span>' : '<span class="chip on">Ligado</span>') : ''}
         <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
     </button>`;
-  if (!s.expanded) return `<div class="expander">${head}</div>`;
+  if (!s.expanded) return `<div class="expander" id="auto-${src}">${head}</div>`;
 
   const d = s.draft;
   const P = AUTO_PERIODS[d.period];
   const changed = !sch || sch.period !== d.period || sch.times !== d.times || targetChanged;
-  const status = sch ? `<p class="muted small" style="margin:0 0 14px">${sch.lastFetch
+  const status = sch ? `<p class="muted small" style="margin:0 0 14px">${sch.paused
+      ? 'Em pausa: o Radar não lê sozinho até retomares a leitura na lista Leituras programadas, mais abaixo.'
+      : sch.lastFetch
       ? `Última leitura: ${fmtDateTime(sch.lastFetch)}. A próxima acontece quando abrires o Radar a partir de ${fmtDateTime(sch.lastFetch + schedSeconds(sch))}.`
       : 'Ainda não houve nenhuma leitura guardada. A próxima acontece quando abrires o Radar.'}
       <button class="btn link" style="padding:0 4px" data-action="auto-run" data-src="${src}" ${s.reading ? 'disabled' : ''}>${A.runLabel}</button></p>` : '';
-  return `<div class="expander open">${head}
+  return `<div class="expander open" id="auto-${src}">${head}
     <div class="expander-body">
       <p class="muted small" style="margin:0 0 14px">${A.intro}</p>
       ${status}
@@ -994,7 +1045,7 @@ async function runSlackSchedule(auto) {
   if (!sch || ui.slack.reading) return;
   const now = Date.now() / 1000;
   if (auto) {
-    if (location.protocol === 'file:' || !db.team || ui.view === 'rever' || ui.modal) return;
+    if (sch.paused || location.protocol === 'file:' || !db.team || ui.view === 'rever' || ui.modal) return;
     if (sch.lastFetch && now - sch.lastFetch < schedSeconds(sch)) return;  // ainda não está na hora
   }
   ui.slack.reading = true; ui.importError = '';
@@ -1043,6 +1094,7 @@ async function loadSlackChannels() {
 const AUTO_SRC = {
   slack: {
     state: () => ui.slack, dbKey: 'slackSchedule', of: 'do Slack', run: runSlackSchedule,
+    name: 'Slack', icon: ICON.hash, listLabel: sch => '#' + sch.channelName,
     runLabel: 'Ler mensagens novas agora',
     intro: 'O Radar vai buscar sozinho as mensagens novas do canal escolhido acima, quando o abres, e mostra-tas para reveres antes de guardar. Com o Radar fechado, nada é lido.',
     targetLabel: sch => '#' + sch.channelName,
@@ -1057,9 +1109,10 @@ const AUTO_SRC = {
   },
   sheets: {
     state: () => ui.sheets, dbKey: 'sheetsSchedule', of: 'do Google Sheets', run: runSheetsSchedule,
+    name: 'Google Sheets', icon: ICON.sheet, listLabel: sch => sch.title || `Folha do Google Sheets (coluna «${sch.textCol}»)`,
     runLabel: 'Ler respostas novas agora',
     intro: 'O Radar vai buscar sozinho as linhas novas da folha, quando o abres, e mostra-tas para reveres antes de guardar. Só entram as linhas acrescentadas depois da última leitura guardada. Com o Radar fechado, nada é lido.',
-    targetLabel: sch => `Coluna «${sch.textCol}»`,
+    targetLabel: sch => sch.title ? `${sch.title} · coluna «${sch.textCol}»` : `Coluna «${sch.textCol}»`,
     target(old) {
       const g = ui.sheets;
       if (g.status !== 'ready') return 'Carrega primeiro em Ler folha';
@@ -1067,7 +1120,7 @@ const AUTO_SRC = {
       // Mesma folha: continua a partir da última linha lida (na regra anterior ou na última importação manual)
       const prev = old && old.url === g.loadedUrl ? old : db.sheetsSeen && db.sheetsSeen.url === g.loadedUrl
         ? { lastFetch: db.sheetsSeen.fetchedAt, rowsDone: db.sheetsSeen.total } : null;
-      return { url: g.loadedUrl, textCol: g.textCol, dateCol: g.dateCol, channel: g.channel,
+      return { url: g.loadedUrl, title: g.title || (old && old.url === g.loadedUrl ? old.title : '') || '', textCol: g.textCol, dateCol: g.dateCol, channel: g.channel,
                lastFetch: prev ? prev.lastFetch : null, rowsDone: prev ? prev.rowsDone || 0 : 0 };
     }
   }
@@ -1156,7 +1209,7 @@ function sheetsCsvUrl(link) {
 // Lê a folha e devolve { headers, rows }. Cabeçalhos vazios ou repetidos ganham um nome próprio.
 async function sheetsFetch(link) {
   const url = sheetsCsvUrl(link);
-  let text;
+  let text, title = '';
   if (location.protocol === 'file:') {
     try { const r = await fetch(url); if (!r.ok) throw new Error(); text = await r.text(); }
     catch (e) { throw new Error('Com o ficheiro aberto diretamente no browser, o Google não deixa ler a folha. Usa a app publicada no Netlify (ou a correr com "netlify dev").'); }
@@ -1166,6 +1219,7 @@ async function sheetsFetch(link) {
     catch (e) { throw new Error('Sem ligação ao servidor. Verifica a internet e tenta outra vez.'); }
     if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || `O servidor respondeu com o erro ${res.status}.`); }
     text = await res.text();
+    try { title = decodeURIComponent(res.headers.get('X-Sheet-Title') || ''); } catch (e) {}
   }
   const rows = parseCSV(text, ',');
   if (!rows.length) throw new Error('A folha está vazia.');
@@ -1175,7 +1229,7 @@ async function sheetsFetch(link) {
     if (seen[n]) n += ` (${++seen[n]})`; else seen[n] = 1;
     return n;
   });
-  return { headers, rows: rows.slice(1) };
+  return { headers, rows: rows.slice(1), title };
 }
 
 // Escolhe as colunas mais prováveis: a data (ex.: "Carimbo de data/hora" do Google Forms) e o comentário
@@ -1235,11 +1289,12 @@ async function loadSheet() {
   render();
   try {
     const t = await sheetsFetch(g.url);
-    g.headers = t.headers; g.rows = t.rows; g.loadedUrl = g.url; g.status = 'ready';
+    g.headers = t.headers; g.rows = t.rows; g.loadedUrl = g.url; g.title = t.title; g.status = 'ready';
     const sch = db.sheetsSchedule;
     if (sch && sch.url === g.url && t.headers.includes(sch.textCol)) {
       // Folha com leitura automática: repõe as colunas e o canal guardados
       g.textCol = sch.textCol; g.dateCol = t.headers.includes(sch.dateCol) ? sch.dateCol : ''; g.channel = sch.channel;
+      if (t.title && t.title !== sch.title) { sch.title = t.title; saveDb(); }
     } else if (!t.headers.includes(g.textCol)) {
       const guess = guessSheetColumns(t.headers, t.rows);
       g.textCol = guess.text; g.dateCol = guess.date;
@@ -1257,7 +1312,7 @@ async function runSheetsSchedule(auto) {
   if (!sch || ui.sheets.reading) return;
   const now = Date.now() / 1000;
   if (auto) {
-    if (location.protocol === 'file:' || !db.team || ui.view === 'rever' || ui.modal) return;
+    if (sch.paused || location.protocol === 'file:' || !db.team || ui.view === 'rever' || ui.modal) return;
     if (sch.lastFetch && now - sch.lastFetch < schedSeconds(sch)) return;  // ainda não está na hora
   }
   ui.sheets.reading = true; ui.importError = '';
@@ -1266,6 +1321,7 @@ async function runSheetsSchedule(auto) {
     const t = await sheetsFetch(sch.url);
     ui.sheets.reading = false;
     if (!t.headers.includes(sch.textCol)) throw new Error(`a coluna «${sch.textCol}» já não existe na folha. Em Importar → Google Sheets, lê a folha e escolhe a coluna outra vez.`);
+    if (t.title && t.title !== sch.title) { sch.title = t.title; saveDb(); }   // nome do ficheiro, para a lista de leituras programadas
     const done = sch.rowsDone || 0;
     const from = done <= t.rows.length ? done : 0;   // se apagaram linhas na folha, lê tudo (os duplicados ficam desmarcados)
     const rows = sheetRows(t.headers, t.rows, sch, from);
@@ -1634,6 +1690,18 @@ function renderModal() {
       </div></div></div>`;
   }
 
+  if (m.type === 'sched-remove') {
+    const A = AUTO_SRC[m.src], sch = db[A.dbKey];
+    root.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true">
+      <h2>Remover leitura programada?</h2>
+      <p class="sub" style="margin-bottom:16px">O Radar deixa de ler ${esc(sch ? A.listLabel(sch) : A.name)} sozinho. Os comentários que já importaste ficam. Podes voltar a ligar a leitura em Importar → ${A.name}.</p>
+      <div class="foot">
+        <button class="btn" data-action="close-modal">Cancelar</button>
+        <button class="btn primary" data-action="sched-remove-confirm">Remover</button>
+      </div></div></div>`;
+    return;
+  }
+
   if (m.type === 'merge') {
     // Passos 98–102
     const others = db.problems.filter(x => x.id !== p.id);
@@ -1793,6 +1861,35 @@ const actions = {
   'slack-reload'() { ui.importError = ''; loadSlackChannels(); },
   // Painel "Ler automaticamente" (Slack e Google Sheets). data-src diz de que fonte é.
   'auto-run'(el) { AUTO_SRC[el.dataset.src].run(false); },
+  // Lista "Leituras programadas"
+  'sched-edit'(el) {
+    const src = el.dataset.src, A = AUTO_SRC[src], s = A.state(), sch = schedNorm(db[A.dbKey]);
+    ui.importTab = src; ui.importError = ''; ui.csvError = false;
+    s.expanded = true; s.draft = { period: sch.period, times: sch.times };
+    ui.scrollTo = 'auto-' + src;
+    if (src === 'slack') {
+      s.channel = sch.channelId;
+      if (s.status === 'idle') loadSlackChannels(); else render();
+    } else {
+      s.url = sch.url;
+      render();
+      if (s.loadedUrl !== sch.url || s.status !== 'ready') loadSheet();
+    }
+  },
+  'sched-pause'(el) {
+    const A = AUTO_SRC[el.dataset.src], sch = db[A.dbKey];
+    sch.paused = !sch.paused; saveDb();
+    toast(sch.paused ? `Leitura ${A.of} em pausa. Retomas quando quiseres.` : `Leitura ${A.of} retomada.`);
+    render();
+    if (!sch.paused) A.run(true);   // se estiver em atraso, lê já
+  },
+  'sched-remove'(el) { ui.modal = { type: 'sched-remove', src: el.dataset.src }; renderModal(); },
+  'sched-remove-confirm'() {
+    const A = AUTO_SRC[ui.modal.src];
+    db[A.dbKey] = null; A.state().draft = { period: 'day', times: 1 }; A.state().expanded = false; saveDb();
+    ui.modal = null;
+    toast(`Leitura programada removida. A leitura ${A.of} voltou a ser manual.`); render();
+  },
   'auto-stop'(el) {
     const A = AUTO_SRC[el.dataset.src];
     db[A.dbKey] = null; A.state().draft = { period: 'day', times: 1 }; saveDb();
@@ -1815,7 +1912,7 @@ const actions = {
     const old = schedNorm(db[A.dbKey]);
     const target = A.target(old);                 // canal ou folha escolhidos acima (ou o erro a mostrar)
     if (typeof target === 'string') { ui.importError = target; render(); return; }
-    db[A.dbKey] = { ...target, period: d.period, times: d.times };
+    db[A.dbKey] = { ...target, period: d.period, times: d.times, paused: !!(old && old.paused) };
     saveDb(); ui.importError = '';
     toast(`Leitura automática ${old ? 'atualizada' : 'ligada'}: ${timesLabel(db[A.dbKey])}`);
     if (old) render(); else A.run(false);   // ao ligar, faz já a primeira leitura
