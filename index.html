@@ -220,6 +220,11 @@
   /* Problemas em crescimento */
   .grow { display: flex; align-items: center; gap: 12px; }
   .grow-num { flex: none; min-width: 48px; text-align: center; font-weight: 600; background: var(--pastel-yellow); border-radius: 999px; padding: 3px 10px; }
+  /* Resumo do período com IA */
+  .ai-tag { display: inline-block; vertical-align: middle; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); margin-left: 6px; }
+  .sum-text { margin: 0 0 16px; font-size: 15px; line-height: 1.6; max-width: 900px; }
+  .sum-watch-head { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+  .sum-card .ai-loading { margin-top: 0; }
   /* Tooltip dos gráficos */
   #tip { position: fixed; z-index: 50; pointer-events: none; background: var(--primary); color: #fff; font-size: 12px; line-height: 1.5; padding: 8px 12px; border-radius: 10px; white-space: pre-line; max-width: 260px; box-shadow: 0 8px 24px rgba(0,0,0,.18); display: none; }
 
@@ -476,7 +481,8 @@ function freshUI() {
     modal: null,                // janela modal aberta (associar ou juntar)
     // Novo: sugestões da IA no ecrã Agrupar
     // status: 'idle' (nada pedido) | 'loading' (à espera) | 'error' (falhou) | 'done' (com sugestões)
-    ai: { status: 'idle', error: '', groups: [] }
+    ai: { status: 'idle', error: '', groups: [] },
+    summary: { status: 'idle', error: '' }   // resumo do período no Dashboard (o texto fica em db.aiSummaries)
   };
 }
 
@@ -873,6 +879,107 @@ function niceMax(n) {
   return [1, 2, 2.5, 5, 10].map(m => m * p).find(v => v >= n);
 }
 
+// Números do topo do Dashboard (também enviados à IA para o resumo do período)
+function dashKpis() {
+  const N = ui.period === 'all' ? null : Number(ui.period);
+  const isoOf = ts => ts ? localIso(new Date(ts)) : null;
+  const inP = db.reports.filter(r => inPeriod(r.date)).length;
+  const noDate = db.reports.filter(r => !r.date).length;
+  const prev = N ? db.reports.filter(r => r.date && r.date >= daysAgoIso(2 * N) && r.date < daysAgoIso(N)).length : null;
+  const toAnalyse = db.problems.filter(p => p.status === 'Por analisar').length;
+  const open = db.problems.filter(p => p.status !== 'Resolvido').length;
+  const newWeek = db.problems.filter(p => (isoOf(p.createdAt) || '') >= daysAgoIso(7)).length;
+  const newPeriod = db.problems.filter(p => inPeriod(isoOf(p.createdAt))).length;
+  const resolvedAll = db.problems.filter(p => p.status === 'Resolvido');
+  const resolvedP = resolvedAll.filter(p => inPeriod(isoOf(p.resolvedAt))).length;
+  const resolvedNoDate = resolvedAll.filter(p => !p.resolvedAt).length;
+  return { inP, noDate, prev, toAnalyse, open, newWeek, newPeriod, resolvedAll, resolvedP, resolvedNoDate };
+}
+
+/* ---------- Resumo do período com IA (12/12) ----------
+   Gerado só quando se carrega no botão (a IA não é chamada ao abrir o Dashboard).
+   Fica guardado em db.aiSummaries[período], com uma "assinatura" dos dados:
+   se entretanto entrarem comentários ou mudarem problemas, o cartão avisa que há dados novos. */
+function summarySignature() {
+  const lastImport = db.reports.reduce((m, r) => r.importedAt > m ? r.importedAt : m, '');
+  const probs = db.problems.map(p => `${p.id}:${p.status}:${p.statusAt || ''}`).join('|');
+  return `${db.reports.length}/${db.reports.filter(r => r.problemId).length}/${lastImport}/${daysAgoIso(0)}/${probs.length}:${probs.slice(-200)}`;
+}
+
+function summaryPayload() {
+  const d7 = daysAgoIso(7), d14 = daysAgoIso(14);
+  const problems = db.problems.map(p => {
+    const rs = reportsOf(p.id), s = problemStats(p);
+    const dated = rs.filter(r => r.date);
+    return { id: p.id, title: p.title, status: p.status, screen: screenName(p.screenId) || '',
+      inPeriod: s.inPeriod, total: s.total,
+      last7: dated.filter(r => r.date >= d7).length, prev7: dated.filter(r => r.date >= d14 && r.date < d7).length,
+      comments: rs.filter(r => inPeriod(r.date)).sort(byDateDesc).slice(0, 6).map(r => r.text) };
+  }).filter(p => p.inPeriod > 0 || p.last7 > 0)
+    .sort((a, b) => b.inPeriod - a.inPeriod).slice(0, 40);
+  const k = dashKpis();
+  return {
+    task: 'summary',
+    period: PERIODS.find(p => p[0] === ui.period)[1],
+    kpis: { comentariosNoPeriodo: k.inP, comentariosPeriodoAnterior: k.prev ?? 'sem comparação', comentariosSemData: k.noDate,
+      problemasPorAnalisar: k.toAnalyse, problemasEmAberto: k.open, problemasNovosEstaSemana: k.newWeek, resolvidosNoPeriodo: k.resolvedP },
+    problems,
+    unassigned: unassigned().filter(r => inPeriod(r.date)).sort(byDateDesc).slice(0, 25).map(r => r.text)
+  };
+}
+
+async function requestSummary() {
+  if (location.protocol === 'file:') {
+    ui.summary = { status: 'error', error: 'O resumo com IA só funciona com a app publicada no Netlify, não com o ficheiro aberto diretamente no browser.' };
+    render(); return;
+  }
+  const period = ui.period;
+  const run = { status: 'loading', error: '', period };
+  ui.summary = run; render();
+  try {
+    const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(summaryPayload()) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || (res.status === 502 || res.status === 504
+      ? 'A IA demorou demasiado a responder. Tenta outra vez daqui a pouco.' : `O servidor respondeu com o erro ${res.status}.`));
+    if (!db.aiSummaries) db.aiSummaries = {};
+    db.aiSummaries[period] = { summary: data.summary, watch: data.watch || [], createdAt: new Date().toISOString(), signature: summarySignature() };
+    saveDb();
+    if (ui.summary === run) ui.summary = { status: 'idle', error: '' };
+  } catch (e) {
+    if (ui.summary === run) ui.summary = { status: 'error', period, error: e instanceof TypeError ? 'Sem ligação ao servidor. Verifica a internet e tenta outra vez.' : e.message };
+  }
+  if (ui.view === 'dashboard') render();
+}
+
+function renderSummaryCard() {
+  const cached = db.aiSummaries && db.aiSummaries[ui.period];
+  const st = ui.summary || { status: 'idle' };
+  const loading = st.status === 'loading' && st.period === ui.period;
+  const error = st.status === 'error' && (!st.period || st.period === ui.period) ? st.error : '';
+  const stale = cached && cached.signature !== summarySignature();
+  const btn = `<button class="btn small ${cached ? '' : 'primary'}" data-action="ai-summary" ${loading ? 'disabled' : ''}>
+    ${loading ? 'A gerar…' : cached ? 'Atualizar resumo' : 'Gerar resumo'}</button>`;
+  let body;
+  if (loading) body = `<div class="ai-loading" role="status"><span class="spinner"></span>A ler os comentários do período…</div>`;
+  else if (cached) {
+    const t = new Date(cached.createdAt);
+    const watch = cached.watch.map(w => ({ ...w, p: problemById(w.problemId) })).filter(w => w.p);
+    body = `<p class="sum-text">${esc(cached.summary)}</p>
+      ${watch.length ? `<div class="sum-watch-head">A vigiar</div><div class="hlist">${watch.map((w, i) => `<button class="hrow grow" data-action="open-problem" data-id="${w.p.id}">
+        <span class="grow-num" style="background:var(--pastel-lilac)">${i + 1}</span>
+        <span style="min-width:0;flex:1"><span class="h-title" style="display:block">${esc(w.p.title)}</span>
+        <span class="muted small">${esc(w.reason)}</span></span>
+        <span class="status ${STATUS_CLASS[w.p.status]}">${w.p.status}</span></button>`).join('')}</div>` : ''}
+      <p class="muted small" style="margin:12px 0 0">Gerado a ${fmtDateTime(t.getTime() / 1000)}.${stale ? ' <b>Há dados novos desde então.</b>' : ''} A IA pode enganar-se: confirma nos comentários.</p>`;
+  } else body = `<p class="muted" style="margin:0">Um parágrafo sobre o que mais se falou neste período e os 3 problemas a vigiar, escrito pela IA a partir dos comentários.</p>`;
+  if (error) body += `<div class="ai-error"><span>${esc(error)}</span><button class="btn small" data-action="ai-summary">Tentar outra vez</button></div>`;
+  return `<section class="dcard sum-card" style="margin-bottom:14px">
+    <div class="dcard-head"><div><h3>Resumo do período <span class="ai-tag">IA</span></h3>
+      <span class="muted">${PERIODS.find(p => p[0] === ui.period)[1]}</span></div>${btn}</div>
+    ${body}
+  </section>`;
+}
+
 function renderDashboard() {
   const hasReports = db.reports.length > 0;
   const head = `<header class="page-head">
@@ -892,27 +999,15 @@ function renderDashboard() {
   const isoOf = ts => ts ? localIso(new Date(ts)) : null;
 
   // --- 1. Os 4 números ---
-  const inP = db.reports.filter(r => inPeriod(r.date)).length;
-  const noDate = db.reports.filter(r => !r.date).length;
+  const { inP, noDate, prev, toAnalyse, open, newWeek, newPeriod, resolvedAll, resolvedP, resolvedNoDate } = dashKpis();
   let delta = '';
   if (N) {
-    const from = daysAgoIso(2 * N), to = daysAgoIso(N);
-    const prev = db.reports.filter(r => r.date && r.date >= from && r.date < to).length;
     if (prev) {
       const pct = Math.round((inP - prev) / prev * 100);
       delta = `<span class="delta">${pct > 0 ? '▲ +' : pct < 0 ? '▼ ' : ''}${pct}%</span> vs. ${N} dias anteriores (${prev})`;
     } else delta = inP ? `Nenhum nos ${N} dias anteriores` : 'Sem comentários para comparar';
   } else delta = 'Desde o primeiro comentário';
   if (noDate) delta += ` · ${noDate} sem data`;
-
-  const toAnalyse = db.problems.filter(p => p.status === 'Por analisar').length;
-  const open = db.problems.filter(p => p.status !== 'Resolvido').length;
-  const week = daysAgoIso(7);
-  const newWeek = db.problems.filter(p => (isoOf(p.createdAt) || '') >= week).length;
-  const newPeriod = db.problems.filter(p => inPeriod(isoOf(p.createdAt))).length;
-  const resolvedAll = db.problems.filter(p => p.status === 'Resolvido');
-  const resolvedP = resolvedAll.filter(p => inPeriod(isoOf(p.resolvedAt))).length;
-  const resolvedNoDate = resolvedAll.filter(p => !p.resolvedAt).length;
 
   const kpis = `<div class="stats" style="margin-bottom:14px">
     ${statCard(ICON.upload, inP, inP === 1 ? 'Comentário recebido' : 'Comentários recebidos', delta)}
@@ -1038,7 +1133,7 @@ function renderDashboard() {
   const banner = n ? `<div class="banner"><span><b>${plural(n, 'comentário', 'comentários')} por agrupar.</b> Junta-os a problemas para entrarem nos gráficos de problemas.</span>
     <button class="btn small primary" data-action="go" data-view="agrupar">Agrupar</button></div>` : '';
 
-  return head + banner + kpis + `<div class="dash-grid">${timeCard}${statusCard}${topCard}${screenCard}${growCard}${schedCard}</div>`;
+  return head + banner + kpis + renderSummaryCard() + `<div class="dash-grid">${timeCard}${statusCard}${topCard}${screenCard}${growCard}${schedCard}</div>`;
 }
 
 // Tooltip dos gráficos: mostra o texto de data-tip junto ao rato
@@ -2288,6 +2383,7 @@ const actions = {
   },
   // Novo: sugestões da IA
   'ai-suggest'() { requestAiSuggestions(); },
+  'ai-summary'() { requestSummary(); },
   'ai-dismiss'(el) { ui.ai.groups[+el.dataset.i].commentIds = []; render(); },
   'ai-accept'(el) {
     const g = ui.ai.groups[+el.dataset.i];

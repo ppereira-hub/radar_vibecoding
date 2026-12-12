@@ -105,6 +105,31 @@ const SCHEMA = {
   }
 };
 
+// Novo (12/12): resumo do período para o Dashboard (pedido com "task": "summary")
+const SUMMARY_INSTRUCTIONS = `És um assistente de Product Design de um software de faturação português.
+Recebes os números do período escolhido no Radar, os problemas (com comentários de clientes) e comentários ainda por agrupar.
+Escreve em português de Portugal, num tom direto e simples, para a equipa de produto.
+- "summary": um parágrafo de 2 a 4 frases (máximo 90 palavras) sobre o que mais se falou no período,
+  o que mudou face ao período anterior e o que merece atenção. Usa números quando ajudarem. Não inventes dados.
+- "watch": até 3 problemas a vigiar, por ordem de importância. Usa só ids de problemas que recebeste.
+  Dá prioridade a problemas em crescimento, com muitos comentários, ainda por analisar ou com sinais de impacto
+  (por exemplo, clientes que erram, repetem ações ou contactam o suporte). Ignora problemas resolvidos,
+  a não ser que voltem a ter comentários. Em "reason", no máximo 20 palavras a dizer porquê.
+- Se houver poucos dados, di-lo no resumo e devolve menos problemas.`;
+const SUMMARY_HINT = `
+Responde só com JSON neste formato:
+{"summary":"","watch":[{"problemId":"p1","reason":""}]}`;
+const SUMMARY_SCHEMA = {
+  type: 'OBJECT',
+  required: ['summary', 'watch'],
+  properties: {
+    summary: { type: 'STRING' },
+    watch: { type: 'ARRAY', items: { type: 'OBJECT', required: ['problemId', 'reason'],
+      properties: { problemId: { type: 'STRING' }, reason: { type: 'STRING' } } } }
+  }
+};
+const cut = (v, n) => String(v ?? '').slice(0, n);
+
 // Resposta JSON com uma mensagem de erro em português que o Radar mostra tal como está
 function reply(status, body) {
   return new Response(JSON.stringify(body), {
@@ -130,6 +155,7 @@ export default async (request) => {
   } catch (e) {
     return reply(400, { error: 'Pedido inválido.' });
   }
+  const isSummary = input.task === 'summary';
   const comments = (Array.isArray(input.comments) ? input.comments : [])
     .slice(0, MAX_COMMENTS)
     .map(c => ({ id: String(c.id || ''), text: String(c.text || '').slice(0, MAX_TEXT), channel: String(c.channel || '') }))
@@ -139,7 +165,18 @@ export default async (request) => {
     .map(p => ({ id: String(p.id || ''), title: String(p.title || '').slice(0, 200) }))
     .filter(p => p.id && p.title);
 
-  if (!comments.length) {
+  // Resumo do período: só os campos esperados, com limites de tamanho
+  const sProblems = isSummary ? (Array.isArray(input.problems) ? input.problems : []).slice(0, 40).map(p => ({
+    id: cut(p.id, 60), title: cut(p.title, 200), status: cut(p.status, 30), screen: cut(p.screen, 100),
+    inPeriod: Number(p.inPeriod) || 0, total: Number(p.total) || 0, last7: Number(p.last7) || 0, prev7: Number(p.prev7) || 0,
+    comments: (Array.isArray(p.comments) ? p.comments : []).slice(0, 6).map(t => cut(t, 300))
+  })).filter(p => p.id && p.title) : [];
+  const sUnassigned = isSummary ? (Array.isArray(input.unassigned) ? input.unassigned : []).slice(0, 25).map(t => cut(t, 300)) : [];
+
+  if (isSummary && !sProblems.length && !sUnassigned.length) {
+    return reply(400, { error: 'Não há comentários neste período para resumir.' });
+  }
+  if (!isSummary && !comments.length) {
     return reply(400, { error: 'Não há comentários por agrupar.' });
   }
 
@@ -150,16 +187,24 @@ export default async (request) => {
   // Ids curtos (c1, c2… e p1, p2…) em vez dos ids longos do Radar: menos texto para o modelo ler e escrever
   const cId = new Map(comments.map((c, i) => ['c' + (i + 1), c.id]));
   const pId = new Map(problems.map((p, i) => ['p' + (i + 1), p.id]));
-  const prompt = JSON.stringify({
+  const sId = new Map(sProblems.map((p, i) => ['p' + (i + 1), p.id]));
+  const prompt = isSummary ? JSON.stringify({
+    periodo: cut(input.period, 60),
+    numeros: Object.fromEntries(Object.entries(input.kpis || {}).slice(0, 12).map(([k, v]) => [cut(k, 40), typeof v === 'number' ? v : cut(v, 80)])),
+    problemas: sProblems.map((p, i) => ({ id: 'p' + (i + 1), titulo: p.title, estado: p.status, ecra: p.screen || 'Por identificar',
+      comentariosNoPeriodo: p.inPeriod, comentariosTotal: p.total, ultimos7dias: p.last7, sete7diasAnteriores: p.prev7, exemplos: p.comments })),
+    comentariosPorAgrupar: sUnassigned
+  }) : JSON.stringify({
     comentarios: comments.map((c, i) => ({ id: 'c' + (i + 1), texto: c.text })),
     problemasExistentes: problems.map((p, i) => ({ id: 'p' + (i + 1), titulo: p.title }))
   });
+  const [inst, hint, schema] = isSummary ? [SUMMARY_INSTRUCTIONS, SUMMARY_HINT, SUMMARY_SCHEMA] : [INSTRUCTIONS, FORMAT_HINT, SCHEMA];
   const body = v => JSON.stringify({
-    systemInstruction: { parts: [{ text: v.schema ? INSTRUCTIONS : INSTRUCTIONS + FORMAT_HINT }] },
+    systemInstruction: { parts: [{ text: v.schema ? inst : inst + hint }] },
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
     generationConfig: {
       responseMimeType: 'application/json',
-      ...(v.schema ? { responseSchema: SCHEMA } : {}),
+      ...(v.schema ? { responseSchema: schema } : {}),
       ...(v.thinking ? { thinkingConfig: { thinkingBudget: 0 } } : {})
     }
   });
@@ -202,7 +247,7 @@ export default async (request) => {
     }
     return reply(502, { error: 'Não foi possível contactar o Gemini. Tenta outra vez daqui a pouco.' });
   }
-  console.log('Gemini: modelo usado', model, res.status, `${comments.length} comentários`, `${Date.now() - started} ms`);
+  console.log('Gemini: modelo usado', model, res.status, isSummary ? 'resumo' : `${comments.length} comentários`, `${Date.now() - started} ms`);
   if (res.ok) knownModel = model;
 
   if (!res.ok) {
@@ -226,6 +271,15 @@ export default async (request) => {
       .map(part => part.text || '')
       .join('');
     const parsed = JSON.parse(text);
+
+    if (isSummary) {
+      const seen = new Set();
+      const watch = (parsed.watch || []).map(w => ({ problemId: sId.get(w.problemId) || '', reason: String(w.reason || '').trim() }))
+        .filter(w => w.problemId && !seen.has(w.problemId) && seen.add(w.problemId)).slice(0, 3);
+      const summary = String(parsed.summary || '').trim();
+      if (!summary) throw new Error('resumo vazio');
+      return reply(200, { summary, watch });
+    }
 
     // Converte os ids curtos de volta para os ids do Radar
     const used = new Set();
