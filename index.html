@@ -226,9 +226,15 @@
   .side-out { border: none; background: none; color: var(--muted); cursor: pointer; padding: 6px; border-radius: 10px; display: grid; place-items: center; }
   .side-out:hover { background: var(--surface); color: var(--text); }
   .side-out svg { width: 18px; height: 18px; }
-  .topbar-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
-  .topbar-row .greet { margin: 0; }
-  .topbar-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+  /* Topo numa só linha: saudação | pesquisa | botões. Em ecrãs estreitos a pesquisa desce para uma 2.ª linha. */
+  .topbar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "greet search actions"; align-items: center; gap: 12px 24px; }
+  .topbar .greet { grid-area: greet; margin: 0; white-space: nowrap; }
+  .topbar .search { grid-area: search; }
+  .topbar-actions { grid-area: actions; display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
+  @media (max-width: 1000px) {
+    .topbar { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "greet actions" "search search"; }
+    .topbar .greet { white-space: normal; }
+  }
   /* Botão do modo escuro: redondo, em vidro, no canto superior direito */
   .theme-btn { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
                background: var(--glass); border: 1px solid var(--glass-strong); color: var(--text-2); box-shadow: var(--shadow); }
@@ -238,6 +244,7 @@
 
   /* Topo: saudação + pesquisa (como "Good Morning" e a caixa de pesquisa) */
   .topbar { margin-bottom: 26px; }
+  .topbar .search input { padding: 11px 0 !important; }
   .greet { font-size: 20px; font-weight: 600; margin: 0 0 14px; letter-spacing: -.01em; }
   .search { display: flex; align-items: center; gap: 10px; background: var(--glass); border: 1px solid var(--glass-strong); border-radius: 999px;
             padding: 0 18px; box-shadow: var(--shadow); }
@@ -837,10 +844,8 @@ function renderShell(content) {
     </aside>
     <main class="main">
       <div class="topbar">
-        <div class="topbar-row">
-          <p class="greet">${greeting()}${who ? `, ${esc(who)}` : ''} 👋</p>
-          <div class="topbar-actions">${summaryButton()}${themeButton()}</div>
-        </div>
+        <p class="greet">${greeting()}${who ? `, ${esc(who)}` : ''} 👋</p>
+        <div class="topbar-actions">${summaryButton()}${themeButton()}</div>
         <label class="search">${ICON.search}
           <input type="text" id="top-search" data-input="search" value="${esc(ui.search)}" placeholder="Pesquisar problemas e comentários…" aria-label="Pesquisar problemas e comentários" autocomplete="off">
           ${ui.search ? '<button class="btn link small" data-action="clear-search">Limpar</button>' : ''}
