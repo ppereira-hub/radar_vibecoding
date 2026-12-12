@@ -322,6 +322,8 @@
   .grow-num { flex: none; min-width: 48px; text-align: center; font-weight: 600; background: var(--ok-soft); color: var(--ok); border-radius: 999px; padding: 3px 10px; }
   /* Resumo do período com IA */
   .ai-btn svg { width: 18px; height: 18px; }
+  .sum-watch { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; color: inherit; border: 0; cursor: pointer; }
+  .sum-watch:hover { box-shadow: 0 0 0 2px var(--accent-soft); }
   .ai-tag svg { width: 11px; height: 11px; vertical-align: -1px; margin-right: 3px; }
   .ai-tag { display: inline-block; vertical-align: middle; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); margin-left: 6px; }
   .sum-text { margin: 0 0 16px; font-size: 15px; line-height: 1.6; max-width: 900px; }
@@ -734,6 +736,8 @@ const ICON = {
   moon: ic('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
   sun: ic('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
   spark: ic('<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'),
+  copy: ic('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>'),
+  mail: ic('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>'),
   ext: ic('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>')
 };
 // Logótipo com texto escuro (para os ecrãs de entrada, que têm fundo branco)
@@ -1096,7 +1100,7 @@ async function requestSummary() {
   } catch (e) {
     if (ui.summary === run) ui.summary = { status: 'error', period, error: e instanceof TypeError ? 'Sem ligação ao servidor. Verifica a internet e tenta outra vez.' : e.message };
   }
-  if (ui.view === 'dashboard') render();
+  if (ui.view === 'dashboard' || ui.summaryOpen) render();
 }
 
 // Botão do resumo com IA: fica no canto superior direito, à esquerda do modo escuro (só no Dashboard, com comentários)
@@ -1105,36 +1109,59 @@ function summaryButton() {
   const cached = db.aiSummaries && db.aiSummaries[SUMMARY_PERIOD];
   const st = ui.summary || { status: 'idle' };
   const loading = st.status === 'loading' && st.period === SUMMARY_PERIOD;
-  return `<button class="btn primary ai-btn" data-action="ai-summary" ${loading ? 'disabled' : ''}
-    title="${cached ? 'Gerar de novo o resumo dos últimos 7 dias, com IA' : 'Gerar com IA um resumo dos últimos 7 dias'}">
+  return `<button class="btn primary ai-btn" data-action="ai-summary"
+    title="${cached ? 'Ver o resumo dos últimos 7 dias, feito com IA' : 'Gerar com IA um resumo dos últimos 7 dias'}">
     ${ICON.spark}${loading ? 'A gerar…' : 'Resumo semanal'}</button>`;
 }
 
-function renderSummaryCard() {
+// Resumo semanal: abre na janela lateral (flyout) à direita, com Copiar e Enviar por email
+function renderSummaryPanel() {
   const cached = db.aiSummaries && db.aiSummaries[SUMMARY_PERIOD];
   const st = ui.summary || { status: 'idle' };
-  const loading = st.status === 'loading' && st.period === SUMMARY_PERIOD;
+  const loading = st.status === 'loading';
   const error = st.status === 'error' ? st.error : '';
   const stale = cached && cached.signature !== summarySignature();
   let body;
-  if (loading) body = `<div class="ai-loading" role="status"><span class="spinner"></span>A ler os comentários dos últimos 7 dias…</div>`;
+  if (loading) body = `<div class="evidence"><div class="ai-loading" role="status" style="margin:0"><span class="spinner"></span>A ler os comentários dos últimos 7 dias…</div></div>`;
   else if (cached) {
     const t = new Date(cached.createdAt);
-    const watch = cached.watch.map(w => ({ ...w, p: problemById(w.problemId) })).filter(w => w.p);
-    body = `<p class="sum-text">${esc(cached.summary)}</p>
-      ${watch.length ? `<div class="sum-watch-head">A vigiar</div><div class="hlist">${watch.map((w, i) => `<button class="hrow grow" data-action="open-problem" data-id="${w.p.id}">
+    const watch = summaryWatch(cached);
+    body = `<div class="evidence"><p class="sum-text" style="margin:0">${esc(cached.summary)}</p></div>
+      ${watch.length ? `<h3 style="margin:22px 0 10px">A vigiar</h3>${watch.map((w, i) => `<button class="evidence sum-watch" data-action="open-problem" data-id="${w.p.id}">
         <span class="grow-num" style="background:var(--tint-violet);color:var(--tint-violet-ink)">${i + 1}</span>
-        <span style="min-width:0;flex:1"><span class="h-title" style="display:block">${esc(w.p.title)}</span>
+        <span style="min-width:0;flex:1"><b style="display:block">${esc(w.p.title)}</b>
         <span class="muted small">${esc(w.reason)}</span></span>
-        <span class="status ${STATUS_CLASS[w.p.status]}">${w.p.status}</span></button>`).join('')}</div>` : ''}
-      <p class="muted small" style="margin:12px 0 0">Gerado a ${fmtDateTime(t.getTime() / 1000)}.${stale ? ' <b>Há dados novos desde então.</b>' : ''} A IA pode enganar-se: confirma nos comentários.</p>`;
-  } else body = `<p class="muted" style="margin:0">Um parágrafo sobre o que mais se falou nos últimos 7 dias e os 3 problemas a vigiar, escrito pela IA a partir dos comentários. Carrega em <b>Resumo semanal</b>, no canto superior direito.</p>`;
-  if (error) body += `<div class="ai-error"><span>${esc(error)}</span><button class="btn small" data-action="ai-summary">Tentar outra vez</button></div>`;
-  return `<section class="dcard sum-card" style="margin-bottom:14px">
-    <div class="dcard-head"><div><h3>Resumo semanal <span class="ai-tag">${ICON.spark}IA</span></h3>
-      <span class="muted">Últimos 7 dias${ui.period !== SUMMARY_PERIOD ? ' · não depende do período escolhido acima' : ''}</span></div></div>
-    ${body}
-  </section>`;
+        <span class="status ${STATUS_CLASS[w.p.status]}">${w.p.status}</span></button>`).join('')}` : ''}
+      <p class="muted small" style="margin:14px 0 0">Gerado a ${fmtDateTime(t.getTime() / 1000)}.${stale ? ' <b>Há dados novos desde então.</b>' : ''} A IA pode enganar-se: confirma nos comentários.</p>`;
+  } else body = `<div class="evidence"><p class="muted" style="margin:0">Ainda não há resumo desta semana.</p></div>`;
+  if (error) body += `<div class="ai-error"><span>${esc(error)}</span><button class="btn small" data-action="ai-summary-regen">Tentar outra vez</button></div>`;
+  const ready = cached && !loading;
+  return `
+    <div class="panel-head"><span class="muted small">${ICON.spark.replace('<svg', '<svg style="width:14px;height:14px;vertical-align:-2px;margin-right:4px"')}Feito com IA</span>
+      <button class="icon-btn" data-action="close-panel" aria-label="Fechar">${ICON.close}</button></div>
+    <div class="panel-body">
+      <h2 style="margin:0 0 2px">Resumo semanal</h2>
+      <p class="sub" style="margin:0 0 18px">Últimos 7 dias, de ${isoToDmy(daysAgoIso(7))} a ${isoToDmy(daysAgoIso(0))}</p>
+      <div class="row" style="margin-bottom:18px">
+        <button class="btn small" data-action="summary-copy" ${ready ? '' : 'disabled'}>${ICON.copy} Copiar</button>
+        <button class="btn small" data-action="summary-email" ${ready ? '' : 'disabled'}>${ICON.mail} Enviar por email</button>
+        <span class="spacer"></span>
+        <button class="btn small link" data-action="ai-summary-regen" ${loading ? 'disabled' : ''}>${cached ? 'Gerar de novo' : 'Gerar'}</button>
+      </div>
+      ${body}
+    </div>`;
+}
+
+function summaryWatch(cached) { return (cached.watch || []).map(w => ({ ...w, p: problemById(w.problemId) })).filter(w => w.p); }
+
+// Texto simples do resumo, para copiar ou enviar por email
+function summaryPlainText() {
+  const cached = db.aiSummaries && db.aiSummaries[SUMMARY_PERIOD];
+  if (!cached) return '';
+  const watch = summaryWatch(cached);
+  return `Resumo semanal do Radar (${isoToDmy(daysAgoIso(7))} a ${isoToDmy(daysAgoIso(0))})\n\n${cached.summary}` +
+    (watch.length ? `\n\nA vigiar:\n` + watch.map((w, i) => `${i + 1}. ${w.p.title} (${w.p.status}): ${w.reason}`).join('\n') : '') +
+    `\n\nGerado com IA. Confirma nos comentários originais.`;
 }
 
 function renderDashboard() {
@@ -1309,7 +1336,7 @@ function renderDashboard() {
   const banner = n ? `<div class="banner"><span><b>${plural(n, 'comentário', 'comentários')} por agrupar.</b> Junta-os a problemas para entrarem nos gráficos de problemas.</span>
     <button class="btn small primary" data-action="go" data-view="agrupar">Agrupar</button></div>` : '';
 
-  return head + banner + kpis + renderSummaryCard() + `<div class="dash-grid">${timeCard}${statusCard}${topCard}${screenCard}${growCard}${schedCard}</div>`;
+  return head + banner + kpis + `<div class="dash-grid">${timeCard}${statusCard}${topCard}${screenCard}${growCard}${schedCard}</div>`;
 }
 
 // Tooltip dos gráficos: mostra o texto de data-tip junto ao rato
@@ -2083,6 +2110,13 @@ function renderJoinResults() {
 function renderPanel() {
   const panel = document.getElementById('panel');
   const overlay = document.getElementById('panel-overlay');
+  if (db && ui.summaryOpen && !ui.openProblemId) {
+    panel.innerHTML = renderSummaryPanel();
+    panel.setAttribute('aria-label', 'Resumo semanal');
+    panel.classList.add('open'); overlay.classList.add('open');
+    return;
+  }
+  panel.setAttribute('aria-label', 'Detalhe do problema');
   const p = db && ui.openProblemId ? problemById(ui.openProblemId) : null;
   if (!p) { panel.classList.remove('open'); overlay.classList.remove('open'); panel.innerHTML = ''; return; }
 
@@ -2357,7 +2391,7 @@ const actions = {
   'go'(el) {
     ui.view = el.dataset.view;
     if (ui.view !== 'problemas') ui.search = '';   // a pesquisa só filtra a lista de Problemas
-    ui.openProblemId = null; ui.groupMode = null; ui.importError = ''; ui.csvError = false;
+    ui.openProblemId = null; ui.summaryOpen = false; ui.groupMode = null; ui.importError = ''; ui.csvError = false;
     render();
     window.scrollTo(0, 0);
   },
@@ -2567,7 +2601,6 @@ const actions = {
   },
   // Novo: sugestões da IA
   'ai-suggest'() { requestAiSuggestions(); },
-  'ai-summary'() { requestSummary(); },
   'ai-dismiss'(el) { ui.ai.groups[+el.dataset.i].commentIds = []; render(); },
   'ai-accept'(el) {
     const g = ui.ai.groups[+el.dataset.i];
@@ -2635,8 +2668,28 @@ const actions = {
   'close-modal'() { ui.modal = null; renderModal(); },
 
   /* --- I/J. Abrir e fechar o detalhe --- */
-  'open-problem'(el) { ui.openProblemId = el.dataset.id; ui.detailChannel = 'all'; ui.moveFor = null; renderPanel(); },
-  'close-panel'() { ui.openProblemId = null; ui.moveFor = null; renderPanel(); },
+  'open-problem'(el) { ui.summaryOpen = false; ui.openProblemId = el.dataset.id; ui.detailChannel = 'all'; ui.moveFor = null; renderPanel(); },
+  'close-panel'() { ui.openProblemId = null; ui.summaryOpen = false; ui.moveFor = null; renderPanel(); },
+  // Resumo semanal: abre o flyout; se ainda não houver resumo desta semana, gera-o logo
+  'ai-summary'() {
+    ui.summaryOpen = true; ui.openProblemId = null;
+    const cached = db.aiSummaries && db.aiSummaries[SUMMARY_PERIOD];
+    if (!cached && !(ui.summary && ui.summary.status === 'loading')) requestSummary(); else renderPanel();
+  },
+  'ai-summary-regen'() { requestSummary(); },
+  async 'summary-copy'() {
+    const text = summaryPlainText();
+    try { await navigator.clipboard.writeText(text); toast('Resumo copiado'); }
+    catch (e) {
+      // Recurso para browsers sem acesso à área de transferência
+      const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy'); ta.remove(); toast(ok ? 'Resumo copiado' : 'Não foi possível copiar');
+    }
+  },
+  'summary-email'() {
+    const subject = `Resumo semanal do Radar (${isoToDmy(daysAgoIso(7))} a ${isoToDmy(daysAgoIso(0))})`;
+    window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(summaryPlainText())}`;
+  },
 
   /* --- K. Corrigir associações --- */
   'move-start'(el) { ui.moveFor = el.dataset.id; renderPanel(); },
@@ -2796,7 +2849,7 @@ document.addEventListener('submit', e => {
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (ui.modal) actions['close-modal']();
-  else if (ui.openProblemId) actions['close-panel']();
+  else if (ui.openProblemId || ui.summaryOpen) actions['close-panel']();
 });
 
 
