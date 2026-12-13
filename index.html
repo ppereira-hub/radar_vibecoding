@@ -883,7 +883,7 @@
    PARTE 1 — LISTAS FIXAS (decisões de 27/11/2026)
    ===================================================================== */
 
-// Canais permitidos. No CSV a coluna "canal" tem de usar exatamente estes nomes.
+// Canais de base. 13/12: a importação também aceita canais novos (ver resolveChannel).
 const CHANNELS = ['Email', 'Slack', 'Zendesk', 'Google My Business', 'Facebook', 'Trustpilot',
                   'Portal da Queixa', 'Opiniões Verificadas', 'Inquérito', 'Reunião', 'Outro'];
 
@@ -1856,7 +1856,7 @@ function renderImport() {
       <div class="grid-2">
         <label class="field"><span>Canal (para todos os comentários colados)</span>
           <select id="paste-channel"><option value="">Escolhe o canal</option>
-            ${CHANNELS.map(c => `<option ${d.channel === c ? 'selected' : ''}>${c}</option>`).join('')}
+            ${allChannels().map(c => `<option value="${esc(c)}" ${d.channel === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
           </select>
         </label>
         <label class="field"><span>Data <span class="muted">(opcional)</span></span>
@@ -2261,7 +2261,7 @@ function renderSheetsImport() {
     </div>
     <div class="grid-2">
       <label class="field"><span>Canal (para todos os comentários da folha)</span>
-        <select data-change="sheets-channel">${CHANNELS.map(c => opt(c, g.channel)).join('')}</select>
+        <select data-change="sheets-channel">${allChannels().map(c => opt(c, g.channel)).join('')}</select>
       </label>
     </div>
     ${example ? `<p class="muted small" style="margin:-4px 0 16px">Exemplo da primeira resposta: «${esc(example.length > 160 ? example.slice(0, 160) + '…' : example)}»</p>` : ''}
@@ -2437,20 +2437,21 @@ function renderReview() {
   const sel = r.rows.filter(x => x.selected);
   const withErrors = r.rows.filter(x => x.errors.length).length;
 
+  const lotNew = [...new Set(r.rows.map(x => x.channel).filter(Boolean))];
   const rows = r.rows.map(row => {
-    // Se o canal não está na lista, mostramos o valor original para a pessoa perceber o que veio no ficheiro
-    const unknown = row.channel && !CHANNELS.includes(row.channel);
+    // Canais novos deste lote (ainda não existem) aparecem na lista marcados como "novo"
+    const known = allChannels();
+    const opts = known.concat(lotNew.filter(c => !known.includes(c)));
     return `<tr id="rv-${row.id}" class="${row.selected ? '' : 'excluded'} ${row.errors.length ? 'has-error' : ''}">
       <td><input type="checkbox" data-change="review-check" data-id="${row.id}" ${row.selected ? 'checked' : ''} aria-label="Incluir comentário"></td>
       <td class="cell-text">${row.text ? esc(row.text) : '<span class="unknown">(vazio)</span>'}</td>
       <td class="cell-channel" style="min-width:150px"><select data-change="review-channel" data-id="${row.id}" aria-label="Canal">
         <option value="">Escolhe</option>
-        ${unknown ? `<option selected value="${esc(row.channel)}">${esc(row.channel)} (?)</option>` : ''}
-        ${CHANNELS.map(c => `<option ${row.channel === c ? 'selected' : ''}>${c}</option>`).join('')}
+        ${opts.map(c => `<option value="${esc(c)}" ${row.channel === c ? 'selected' : ''}>${esc(c)}${known.includes(c) ? '' : ' (novo)'}</option>`).join('')}
       </select></td>
       <td class="cell-date" style="min-width:120px"><input type="text" data-change="review-date" data-id="${row.id}" value="${esc(row.date)}" placeholder="DD/MM/AAAA" aria-label="Data"></td>
       <td class="cell-link ${row.link ? '' : 'empty'}">${row.link ? `<a class="truncate" href="${esc(row.link)}" target="_blank" rel="noopener">${esc(row.link)}</a>` : '<span class="muted">—</span>'}</td>
-      <td class="cell-warn ${row.errors.length || row.warnings.length ? '' : 'empty'}">${row.errors.map(e => `<span class="chip error">${e}</span>`).join('')}${row.warnings.map(w => `<span class="chip warn">${w}</span>`).join('')}</td>
+      <td class="cell-warn ${row.errors.length || row.warnings.length || row.infos.length ? '' : 'empty'}">${row.errors.map(e => `<span class="chip error">${e}</span>`).join('')}${row.warnings.map(w => `<span class="chip warn">${w}</span>`).join('')}${row.infos.map(w => `<span class="chip neutral">${esc(w)}</span>`).join('')}</td>
     </tr>`;
   }).join('');
 
@@ -2896,10 +2897,11 @@ function parseCSV(text, forceSep) {
 function validateRows(initial) {
   const seen = new Set(db.reports.map(r => norm(r.text) + '|' + r.channel));  // comentários já guardados
   ui.review.rows.forEach(row => {
-    row.errors = []; row.warnings = [];
+    row.errors = []; row.warnings = []; row.infos = [];
     if (!row.text.trim()) row.errors.push('Falta o texto');                                  // passo 39
     if (!row.channel) row.errors.push('Falta o canal');                                      // passo 40
-    else if (!CHANNELS.includes(row.channel)) row.errors.push('Canal desconhecido');
+    else if (!allChannels().includes(row.channel)) row.infos.push('Canal novo: é criado ao guardar');
+    else if (row.channelFrom) row.infos.push(`No ficheiro: ${row.channelFrom}`);
     if (row.date && !dmyToIso(row.date)) row.errors.push('Data não reconhecida');            // passo 41
     if (!row.date) row.warnings.push('Sem data: não entra nas contagens por período');       // passo 42
     else if (dmyToIso(row.date) && dmyToIso(row.date) > localIso(new Date())) row.warnings.push('Data no futuro');
@@ -2914,14 +2916,59 @@ function validateRows(initial) {
 const MAX_IMPORT_ROWS = 5000;
 // Só aceitamos links http(s): um "javascript:" num CSV ou numa mensagem não pode virar link
 function safeLink(u) { u = String(u || '').trim(); return /^https?:\/\//i.test(u) ? u : ''; }
-// Canal escrito de outra forma ("email", "INQUERITO") → o nome da lista
-function matchChannel(c) { const n = norm(c); return CHANNELS.find(x => norm(x) === n) || c; }
+
+/* 13/12: canais desconhecidos na importação são aceites.
+   Canais existentes = lista de base + canais que já aparecem em comentários guardados.
+   Regra de semelhança (por esta ordem), sem maiúsculas, acentos nem pontuação:
+   1. nome igual ("e-mail" = "Email");
+   2. sinónimo conhecido ("Google Reviews" = "Google My Business");
+   3. um nome contém o outro como palavras inteiras ("Instagram" = "Instagram Meta").
+   Sem semelhante → canal novo, criado ao guardar. */
+function allChannels() {
+  const out = [...CHANNELS];
+  ((db && db.reports) || []).forEach(r => { if (r.channel && !out.includes(r.channel)) out.push(r.channel); });
+  return out;
+}
+const CHANNEL_ALIASES = {
+  'Google My Business': ['google', 'google reviews', 'google review', 'google maps', 'google business', 'google business profile', 'gmb', 'avaliacoes google'],
+  'Email': ['mail', 'correio eletronico', 'e mail'],
+  'Inquérito': ['inquerito', 'questionario', 'survey', 'formulario', 'google forms', 'nps'],
+  'Reunião': ['reuniao', 'chamada', 'call'],
+};
+const CH_STOP = new Set(['da', 'de', 'do', 'das', 'dos', 'e', 'the', 'of']);
+function chTokens(s) { return norm(s).replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(w => w && !CH_STOP.has(w)); }
+function resolveChannel(raw, known) {
+  const name = String(raw || '').trim().replace(/\s+/g, ' ');
+  if (!name) return { channel: '' };
+  const t = chTokens(name), key = t.join('');
+  if (!key) return { channel: name, isNew: true };
+  const same = known.find(k => chTokens(k).join('') === key);
+  if (same) return { channel: same };
+  const flat = t.join(' ');
+  const alias = Object.keys(CHANNEL_ALIASES).find(k => known.includes(k) && CHANNEL_ALIASES[k].includes(flat));
+  if (alias) return { channel: alias, from: name };
+  // Contém / está contido, em palavras inteiras; ganha o que partilha mais palavras e, depois, o mais curto
+  let best = null, bestScore = 0;
+  known.forEach(k => {
+    const kt = chTokens(k); if (!kt.length) return;
+    const [a, b] = t.length <= kt.length ? [t, kt] : [kt, t];
+    if (!a.some(w => w.length >= 3) || !a.every(w => b.includes(w))) return;
+    const score = a.length * 100 - kt.length;
+    if (score > bestScore) { best = k; bestScore = score; }
+  });
+  if (best) return { channel: best, from: name };
+  return { channel: name, isNew: true };
+}
 // Datas AAAA-MM-DD (Google Sheets, sistemas) → DD/MM/AAAA
 function toDmy(d) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || '').trim()); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(d || '').trim(); }
 function startReview(rows, extra) {
+  const known = allChannels();  // cresce com os canais novos deste lote, para "Sephora" e "sephora" ficarem juntos
   ui.review = { rows: rows.map(r => {
     const link = safeLink(r.link);
-    return { id: uid(), selected: true, ...r, channel: matchChannel(r.channel), date: toDmy(r.date), link, badLink: !!(r.link && !link) };
+    const ch = resolveChannel(r.channel, known);
+    if (ch.isNew) known.push(ch.channel);
+    return { id: uid(), selected: true, ...r, channel: ch.channel, channelFrom: ch.from && ch.from !== ch.channel ? ch.from : '',
+             date: toDmy(r.date), link, badLink: !!(r.link && !link) };
   }), msg: '', ...extra };
   validateRows(true);
   ui.view = 'rever';
@@ -3503,7 +3550,7 @@ const changes = {
   // Revisão (passos 45–46): depois de cada correção, validamos de novo
   'review-check'(el) { ui.review.rows.find(r => r.id === el.dataset.id).selected = el.checked; ui.review.msg = ''; validateRows(false); render(); },
   'review-all'(el) { ui.review.rows.forEach(r => r.selected = el.checked); ui.review.msg = ''; render(); },
-  'review-channel'(el) { ui.review.rows.find(r => r.id === el.dataset.id).channel = el.value; ui.review.msg = ''; validateRows(false); render(); },
+  'review-channel'(el) { const rw = ui.review.rows.find(r => r.id === el.dataset.id); rw.channel = el.value; rw.channelFrom = ''; ui.review.msg = ''; validateRows(false); render(); },
   'review-date'(el) { ui.review.rows.find(r => r.id === el.dataset.id).date = el.value.trim(); ui.review.msg = ''; validateRows(false); render(); },
   // Agrupar
   'group-check'(el) { el.checked ? ui.selected.add(el.dataset.id) : ui.selected.delete(el.dataset.id); render(); },
