@@ -236,6 +236,8 @@
   .nav-item:hover { background: var(--glass); }
   .nav-item.active { background: linear-gradient(135deg, #4f68e8, #4560d8); color: #fff; font-weight: 600; box-shadow: 0 8px 20px rgba(79,104,232,.32); }
   .nav-item.active svg { color: #fff; }
+  /* Contador do item "Por agrupar" (13/12) */
+  .nav-count { margin-left: auto; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
   .demo-badge { margin: 18px 4px 0; font-size: 12px; background: var(--warn-bg); color: var(--warn-ink); padding: 7px 12px; border-radius: 999px; text-align: center; }
   /* Rodapé do menu: avatar, email e Sair (como o médico no fundo da imagem) */
   .side-foot { margin-top: 0; display: flex; align-items: center; gap: 10px; padding: 12px 10px; border-radius: 16px; background: var(--glass); }
@@ -419,6 +421,13 @@
   td { padding: 14px 18px; border-bottom: 1px solid var(--border); vertical-align: middle; }
   tr:last-child td { border-bottom: none; }
   tr.clickable { cursor: pointer; }
+  tr.clickable:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  tr.clickable:focus-visible td { background: var(--hover); }
+  /* Pesquisa da lista de problemas (13/12) */
+  .search-pill { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 0 12px; box-shadow: var(--shadow); }
+  .search-pill svg { width: 16px; height: 16px; color: var(--muted); flex: none; }
+  .search-pill input { border: none; background: transparent; padding: 7px 0; min-width: 200px; box-shadow: none; outline: none; }
+  .search-pill:focus-within { border-color: var(--accent); }
   tr.clickable:hover td { background: var(--hover); }
   .p-title { font-weight: 500; }
   .p-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
@@ -559,8 +568,12 @@
   .attach-list { max-height: 340px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); }
   .modal .foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
   .note { background: var(--warn-bg); color: var(--warn-ink); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 13px; margin-bottom: 12px; }
-  #toast-root { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); z-index: 40; display: grid; gap: 8px; }
+  #toast-root { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); z-index: 40; display: grid; gap: 8px; justify-items: center; }
   .toast { background: var(--ink); color: #fff; padding: 12px 20px; border-radius: 999px; box-shadow: 0 10px 30px rgba(0,0,0,.2); animation: up .2s ease; }
+  /* Toast com "Desfazer" (13/12): a ação fica 8 s reversível */
+  .toast.has-undo { display: flex; align-items: center; gap: 16px; padding: 8px 8px 8px 20px; }
+  .toast-undo { font: inherit; font-weight: 600; color: #b9c2ff; background: rgba(255,255,255,.08); border: none; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  .toast-undo:hover, .toast-undo:focus-visible { background: rgba(255,255,255,.18); outline: none; }
   @keyframes up { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
 
   /* ---------- 13. ECRÃS PEQUENOS ---------- */
@@ -641,7 +654,7 @@ function freshUI() {
     auth: { step: 'email', email: '', error: '' },  // login: 'email' ou 'sent'
     setupError: '',
     view: 'dashboard',          // dashboard | problemas | importar | rever | guardado | agrupar
-    period: '30', screenFilter: 'all', statusFilter: 'all', sort: 'volume',
+    period: '30', screenFilter: 'all', statusFilter: 'all', sort: 'volume', problemSearch: '',
     importTab: 'texto', importError: '', csvError: false,
     // Novo (12/12): importar do Slack. status: 'idle' | 'loading' (a carregar canais) | 'ready' | 'error'
     slack: { status: 'idle', channels: [], channel: '', days: '30', expanded: false, draft: null, error: '', reading: false },
@@ -743,12 +756,29 @@ function problemStats(p) {
 }
 
 // Mensagem curta no fundo do ecrã que desaparece sozinha.
-function toast(msg) {
+// Com undo (13/12): mostra "Desfazer" durante 8 s. Só fica um "Desfazer" de cada vez (o mais recente).
+function toast(msg, undo) {
+  const root = document.getElementById('toast-root');
   const el = document.createElement('div');
   el.className = 'toast';
-  el.textContent = msg;
-  document.getElementById('toast-root').appendChild(el);
-  setTimeout(() => el.remove(), 3200);
+  const text = document.createElement('span');
+  text.textContent = msg;
+  el.appendChild(text);
+  if (undo) {
+    root.querySelectorAll('.toast.has-undo').forEach(t => t.remove());
+    el.classList.add('has-undo');
+    const btn = document.createElement('button');
+    btn.className = 'toast-undo'; btn.type = 'button'; btn.textContent = 'Desfazer';
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      el.remove();
+      undo(); saveDb(); render();
+      toast('Ação desfeita');
+    });
+    el.appendChild(btn);
+  }
+  root.appendChild(el);
+  setTimeout(() => el.remove(), undo ? 8000 : 3200);
 }
 
 
@@ -807,6 +837,7 @@ const ICON = {
   spark: ic('<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'),
   copy: ic('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>'),
   mail: ic('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>'),
+  inbox: ic('<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"/>'),
   bell: ic('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>'),
   ext: ic('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>')
 };
@@ -883,8 +914,9 @@ function renderSetup() {
 /* ---------- D. ESTRUTURA COM MENU LATERAL (passos 19–20) ---------- */
 function renderShell(content) {
   const isImport = ['importar', 'rever', 'guardado'].includes(ui.view);
-  const navItem = (view, label, icon, active) =>
-    `<button class="nav-item ${active ? 'active' : ''}" data-action="go" data-view="${view}" ${active ? 'aria-current="page"' : ''}>${icon}<span>${label}</span></button>`;
+  const toGroup = unassigned().length;
+  const navItem = (view, label, icon, active, extra = '') =>
+    `<button class="nav-item ${active ? 'active' : ''}" data-action="go" data-view="${view}" ${active ? 'aria-current="page"' : ''}>${icon}<span>${label}</span>${extra}</button>`;
   const who = userName();
   return `<div class="shell">
     <aside class="sidebar">
@@ -894,7 +926,8 @@ function renderShell(content) {
       </div>
       <nav class="nav">
         ${navItem('dashboard', 'Dashboard', ICON.home, ui.view === 'dashboard')}
-        ${navItem('problemas', 'Problemas', ICON.list, !isImport && ui.view !== 'dashboard')}
+        ${navItem('problemas', 'Problemas', ICON.list, ui.view === 'problemas')}
+        ${navItem('agrupar', 'Por agrupar', ICON.inbox, ui.view === 'agrupar', toGroup ? `<span class="nav-count" aria-label="${plural(toGroup, 'comentário', 'comentários')} por agrupar">${toGroup > 99 ? '99+' : toGroup}</span>` : '')}
         ${navItem('importar', 'Importar', ICON.upload, isImport)}
       </nav>
       ${db.demo ? '<div class="demo-badge hide-sm">A usar dados fictícios</div>' : ''}
@@ -991,7 +1024,10 @@ function renderProblems() {
     <button class="btn small primary" data-action="go" data-view="agrupar">Agrupar</button></div>` : '';
 
   // Passo 81: filtros. Primeiro o filtro de ecrã/fluxo…
-  const base = db.problems.filter(p => ui.screenFilter === 'all' || (ui.screenFilter === 'none' ? !p.screenId : p.screenId === ui.screenFilter));
+  // Novo (13/12): pesquisa por título (todas as palavras escritas, sem acentos nem maiúsculas)
+  const words = norm(ui.problemSearch || '').split(' ').filter(Boolean);
+  const base = db.problems.filter(p => ui.screenFilter === 'all' || (ui.screenFilter === 'none' ? !p.screenId : p.screenId === ui.screenFilter))
+    .filter(p => words.every(w => norm(p.title).includes(w)));
   // …depois os separadores de estado, com contagens
   const tabs = [['all', 'Todos', base.length], ...STATUSES.map(s => [s, s, base.filter(p => p.status === s).length])];
   let list = base.filter(p => ui.statusFilter === 'all' || p.status === ui.statusFilter).map(p => ({ p, s: problemStats(p) }));
@@ -1003,6 +1039,7 @@ function renderProblems() {
   const toolbar = `<div class="toolbar">
     <div class="tabs">${tabs.map(([v, l, c]) => `<button class="tab ${ui.statusFilter === v ? 'active' : ''}" data-action="status-filter" data-value="${esc(v)}">${l} <span class="count">${c}</span></button>`).join('')}</div>
     <div class="filters">
+      <label class="search-pill">${ICON.search}<input type="search" id="problem-search" data-input="problem-search" placeholder="Pesquisar problemas" aria-label="Pesquisar problemas pelo título" value="${esc(ui.problemSearch || '')}"></label>
       <select data-change="screen-filter" aria-label="Ecrã ou fluxo">
         <option value="all">Todos os ecrãs/fluxos</option>
         <option value="none" ${ui.screenFilter === 'none' ? 'selected' : ''}>Por identificar</option>
@@ -1025,7 +1062,7 @@ function renderProblems() {
   // Passo 87: nenhum resultado com os filtros
   if (!list.length) {
     return head + banner + toolbar + `<div class="card empty"><h2>Nenhum problema com estes filtros</h2>
-      <p>Experimenta outro período, ecrã/fluxo ou estado.</p>
+      <p>${words.length ? `Nenhum título tem «${esc(ui.problemSearch.trim())}». Experimenta outras palavras, ecrã/fluxo ou estado.` : 'Experimenta outro ecrã/fluxo ou estado.'}</p>
       <button class="btn" data-action="clear-filters">Limpar filtros</button></div>`;
   }
 
@@ -1036,7 +1073,7 @@ function renderProblems() {
     let count;
     if (s.onlyUndated) count = `<span class="muted">Sem data</span>`;                // passo 85
     else count = `<b>${s.inPeriod}</b>${s.undated ? ` <span class="muted small">+${s.undated} sem data</span>` : ''}`; // passo 84
-    return `<tr class="clickable" data-action="open-problem" data-id="${p.id}">
+    return `<tr class="clickable" data-action="open-problem" data-id="${p.id}" tabindex="0" aria-label="Abrir ${esc(p.title)}">
       <td><div class="p-title">${esc(p.title)}</div><div class="p-sub">${plural(s.total, 'comentário', 'comentários')} no total</div></td>
       <td>${screen ? esc(screen) : '<span class="unknown">Por identificar</span>'}</td>
       <td>${count}</td>
@@ -2514,7 +2551,8 @@ const actions = {
   'dash-status'(el) { ui.statusFilter = el.dataset.value; ui.screenFilter = 'all'; ui.view = 'problemas'; render(); window.scrollTo(0, 0); },
   'dash-screen'(el) { ui.screenFilter = el.dataset.value; ui.statusFilter = 'all'; ui.view = 'problemas'; render(); window.scrollTo(0, 0); },
   'status-filter'(el) { ui.statusFilter = el.dataset.value; render(); },
-  'clear-filters'() { ui.statusFilter = 'all'; ui.screenFilter = 'all'; ui.period = '30'; render(); },
+  // Limpar filtros não mexe no período (é partilhado com o Dashboard)
+  'clear-filters'() { ui.statusFilter = 'all'; ui.screenFilter = 'all'; ui.problemSearch = ''; render(); },
   // Modo escuro: guarda a escolha no browser (vale para todas as contas neste browser)
   'notif-toggle'() { ui.notifOpen = !ui.notifOpen; render(); },
   'notif-go'() { ui.notifOpen = false; actions.go({ dataset: { view: 'agrupar' } }); },
@@ -2826,13 +2864,17 @@ const actions = {
   'move-confirm'(el) {
     const r = db.reports.find(x => x.id === el.dataset.id);
     const target = problemById(document.getElementById('move-target').value);
+    const before = r.problemId;
     r.problemId = target.id; saveDb();
-    ui.moveFor = null; toast(`Comentário movido para «${target.title}»`); render();
+    ui.moveFor = null; render();
+    toast(`Comentário movido para «${target.title}»`, () => { const x = db.reports.find(y => y.id === r.id); if (x) x.problemId = before; });
   },
   'remove-report'(el) {
     const r = db.reports.find(x => x.id === el.dataset.id);
+    const before = r.problemId;
     r.problemId = null; saveDb();                                  // passo 97
-    toast('Comentário devolvido a "Comentários por agrupar"'); render();
+    render();
+    toast('Comentário devolvido a "Por agrupar"', () => { const x = db.reports.find(y => y.id === r.id); if (x) x.problemId = before; });
   },
   // Novo: associar comentários por agrupar ao problema aberto no detalhe
   'open-attach'() { ui.modal = { type: 'attach', problemId: ui.openProblemId, picked: new Set() }; renderModal(); },
@@ -2849,11 +2891,20 @@ const actions = {
   'open-merge'() { ui.modal = { type: 'merge', problemId: ui.openProblemId, target: '' }; renderModal(); },
   'merge-confirm'() {
     const m = ui.modal, target = problemById(m.target);
+    // Guarda o necessário para o "Desfazer": o problema de origem, a posição e os comentários que mudaram
+    const index = db.problems.findIndex(p => p.id === m.problemId);
+    const removed = db.problems[index];
+    const moved = db.reports.filter(r => r.problemId === m.problemId).map(r => r.id);
     db.reports.forEach(r => { if (r.problemId === m.problemId) r.problemId = target.id; });  // passo 102
     db.problems = db.problems.filter(p => p.id !== m.problemId);
     saveDb();
     ui.modal = null; ui.openProblemId = target.id;               // abre o problema de destino
-    toast(`Problemas juntos em «${target.title}»`); render();
+    render();
+    toast(`Problemas juntos em «${target.title}»`, () => {
+      if (!problemById(removed.id)) db.problems.splice(Math.min(index, db.problems.length), 0, removed);
+      db.reports.forEach(r => { if (moved.includes(r.id)) r.problemId = removed.id; });
+      ui.openProblemId = removed.id;                             // volta a mostrar o problema original
+    });
   }
 };
 
@@ -2927,17 +2978,24 @@ const changes = {
   },
   'edit-status'(el) {  // passo 94
     const p = problemById(ui.openProblemId);
+    const before = { status: p.status, statusAt: p.statusAt, resolvedAt: p.resolvedAt };
     p.status = el.value;
     // Novo (12/12): guarda quando mudou de estado e quando foi resolvido, para o dashboard contar os resolvidos no período
     p.statusAt = new Date().toISOString();
     p.resolvedAt = el.value === 'Resolvido' ? p.statusAt : null;
-    saveDb(); toast('Estado guardado'); render();
+    saveDb(); render();
+    toast(`Estado alterado para «${p.status}»`, () => { const x = problemById(p.id); if (x) Object.assign(x, before); });
   },
   'detail-channel'(el) { ui.detailChannel = el.value; renderPanel(); }
 };
 
 // Ações enquanto a pessoa escreve (sem redesenhar tudo, para não perder o cursor)
 const inputs = {
+  // Redesenha a lista e devolve o cursor ao campo de pesquisa
+  'problem-search'(el) {
+    ui.problemSearch = el.value; const pos = el.selectionStart; render();
+    const f = document.getElementById('problem-search'); if (f) { f.focus(); f.setSelectionRange(pos, pos); }
+  },
   'sum-mail'(el) { ui.sumMail.value = el.value; },
   'group-search'(el) { ui.groupSearch = el.value; document.getElementById('join-results').innerHTML = renderJoinResults(); },
   'assoc-new'(el) { ui.modal.newName = el.value; ui.modal.suggestId = null; const s = document.getElementById('assoc-suggest'); if (s) s.remove(); },
@@ -2967,6 +3025,12 @@ document.addEventListener('submit', e => {
   if (!form) return;
   e.preventDefault();  // impede o browser de recarregar a página
   actions[form.dataset.submit](form, e);
+});
+// Novo (13/12): Enter ou Espaço abre uma linha da tabela focada pelo teclado
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('tr[data-action]')) {
+    e.preventDefault(); actions[e.target.dataset.action](e.target, e);
+  }
 });
 // Tecla Esc fecha primeiro a modal e depois a janela lateral
 document.addEventListener('keydown', e => {
