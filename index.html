@@ -861,7 +861,7 @@ function renderShell(content) {
     <main class="main">
       <div class="topbar">
         <p class="greet">${greeting()}${who ? `, ${esc(who)}` : ''} 👋</p>
-        <div class="topbar-actions">${topActions()}${notifBell()}</div>
+        <div class="topbar-actions">${notifBell()}${topActions()}</div>
       </div>
       ${content}
     </main>
