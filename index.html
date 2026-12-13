@@ -68,6 +68,9 @@
     --glass-strong: rgba(255,255,255,.9);
     --sidebar-bg: linear-gradient(180deg, rgba(255,255,255,.7) 0%, rgba(255,255,255,.35) 100%);
     --page-bg: linear-gradient(160deg, #e3eafb 0%, #eef2fa 38%, #f6f7fb 100%);
+    --hero-bg: linear-gradient(120deg, #dfe6ff 0%, #eaeefe 45%, #f6f3ff 100%);
+    --hero-line: rgba(79,104,232,.14);
+    --hero-orb: radial-gradient(circle, rgba(79,104,232,.16), rgba(79,104,232,0) 70%);
     --warn-bg: #fff6df;  --warn-ink: #6b4e08;
     --border: #edf0f6;
     --line: #e1e6f0;          /* linhas divisórias e contornos */
@@ -112,6 +115,9 @@
     color-scheme: dark;
     --page: #0f1220;
     --page-bg: linear-gradient(160deg, #161b33 0%, #10142a 40%, #0d1020 100%);
+    --hero-bg: linear-gradient(120deg, #26305e 0%, #1e2547 50%, #1a1f33 100%);
+    --hero-line: rgba(154,171,255,.16);
+    --hero-orb: radial-gradient(circle, rgba(154,171,255,.18), rgba(154,171,255,0) 70%);
     --bg: #161a2b;
     --surface: #1a1f33;
     --panel: #141829;
@@ -226,11 +232,20 @@
   .side-out { border: none; background: none; color: var(--muted); cursor: pointer; padding: 6px; border-radius: 10px; display: grid; place-items: center; }
   .side-out:hover { background: var(--surface); color: var(--text); }
   .side-out svg { width: 18px; height: 18px; }
-  /* Topo numa só linha: saudação | pesquisa | botões. Em ecrãs estreitos a pesquisa desce para uma 2.ª linha. */
-  /* Topo numa só linha: saudação à esquerda; período, Resumo semanal e Importar feedback à direita */
-  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; }
-  .topbar { margin-bottom: 26px; }
-  .greet { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
+  /* Mini hero no topo: saudação grande + linha de contexto à esquerda; sino, Resumo semanal e Importar feedback à direita */
+  .topbar { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap;
+            margin-bottom: 26px; padding: 24px 28px; border-radius: var(--radius); background: var(--hero-bg); border: 1px solid var(--hero-line);
+            box-shadow: var(--shadow); }
+  .hero-orbs { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; z-index: 0; }
+  .hero-orbs::before, .hero-orbs::after { content: ""; position: absolute; border-radius: 50%; background: var(--hero-orb); }
+  .hero-orbs::before { width: 240px; height: 240px; right: 22%; top: -150px; }
+  .hero-orbs::after { width: 160px; height: 160px; right: -50px; bottom: -90px; }
+  .topbar > :not(.hero-orbs) { position: relative; z-index: 1; }
+  .topbar-actions { z-index: 5 !important; }
+  .hero-text { min-width: 0; }
+  .greet { font-size: 26px; font-weight: 700; margin: 0; letter-spacing: -.02em; line-height: 1.2; }
+  .hero-sub { margin: 6px 0 0; color: var(--text-2); font-size: 14px; }
+  .hero-sub b { color: var(--text); font-weight: 600; }
   .topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
   .ai-btn svg { color: var(--accent); }
   /* Sino de notificações e painel */
@@ -538,7 +553,8 @@
     .side-foot { margin: 0; padding: 4px; background: none; }
     .theme-switch { width: auto; margin: 0 0 0 auto; padding: 6px; gap: 6px; }
     .topbar-actions { width: 100%; justify-content: flex-start; }
-    .topbar { position: relative; }
+    .topbar { padding: 18px; }
+    .greet { font-size: 21px; }
     .notif { position: static; }
     .notif-pop { left: 0; right: 0; width: auto; max-width: none; }
     .theme-switch > svg { width: 16px; height: 16px; }
@@ -860,7 +876,11 @@ function renderShell(content) {
     </aside>
     <main class="main">
       <div class="topbar">
-        <p class="greet">${greeting()}${who ? `, ${esc(who)}` : ''} 👋</p>
+        <div class="hero-orbs" aria-hidden="true"></div>
+        <div class="hero-text">
+          <p class="greet">${greeting()}${who ? `, ${esc(who)}` : ''} 👋</p>
+          <p class="hero-sub">${heroContext()}</p>
+        </div>
         <div class="topbar-actions">${notifBell()}${topActions()}</div>
       </div>
       ${content}
@@ -911,6 +931,17 @@ function topActions() {
 function emailParts() { return String(session.email || '').split('@')[0].split(/[._+\-\d]+/).filter(w => w.length > 1); }
 function userName() { const w = emailParts()[0]; return w ? w[0].toUpperCase() + w.slice(1) : ''; }
 function initials() { const w = emailParts(); return w.length ? (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase() : '?'; }
+function heroContext() {
+  const open = unassigned().length;
+  const week = db.reports.filter(r => r.date && r.date >= daysAgoIso(6)).length;
+  const n = (v, one, many) => `<b>${v} ${v === 1 ? one : many}</b>`;
+  if (!db.reports.length) return 'Ainda não há feedback. Começa por importar comentários dos teus clientes.';
+  const parts = [];
+  if (open) parts.push(`${n(open, 'comentário', 'comentários')} por agrupar`);
+  if (week) parts.push(`${n(week, 'comentário novo', 'comentários novos')} nos últimos 7 dias`);
+  if (!parts.length) return 'Está tudo agrupado e não há comentários novos nos últimos 7 dias.';
+  return 'Tens ' + parts.join(' e ') + '.';
+}
 function greeting() { const h = new Date().getHours(); return h >= 6 && h < 12 ? 'Bom dia' : h >= 12 && h < 20 ? 'Boa tarde' : 'Boa noite'; }
 
 // Escolhe o conteúdo da área principal
