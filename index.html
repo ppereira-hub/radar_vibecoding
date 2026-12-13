@@ -236,6 +236,8 @@
   .nav-item:hover { background: var(--glass); }
   .nav-item.active { background: linear-gradient(135deg, #4f68e8, #4560d8); color: #fff; font-weight: 600; box-shadow: 0 8px 20px rgba(79,104,232,.32); }
   .nav-item.active svg { color: #fff; }
+  /* Contador do item "Por agrupar" (13/12) */
+  .nav-count { margin-left: auto; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
   .demo-badge { margin: 18px 4px 0; font-size: 12px; background: var(--warn-bg); color: var(--warn-ink); padding: 7px 12px; border-radius: 999px; text-align: center; }
   /* Rodapé do menu: avatar, email e Sair (como o médico no fundo da imagem) */
   .side-foot { margin-top: 0; display: flex; align-items: center; gap: 10px; padding: 12px 10px; border-radius: 16px; background: var(--glass); }
@@ -277,9 +279,21 @@
   .topbar-actions > .btn.primary:hover { background: #eef1ff; }
   .notif-pop { position: absolute; right: 0; top: calc(100% + 10px); z-index: 15; width: 330px; max-width: calc(100vw - 32px); background: var(--surface);
                border-radius: var(--radius); box-shadow: var(--shadow-lg); border: 1px solid var(--border); overflow: hidden; }
-  .notif-head { padding: 14px 16px 10px; font-weight: 600; }
-  .notif-item { display: flex; gap: 12px; padding: 12px 16px 16px; border-top: 1px solid var(--border); }
+  .notif-head { padding: 14px 16px 10px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .notif-list { max-height: 380px; overflow-y: auto; }
+  .notif-item { display: flex; gap: 12px; padding: 12px 16px; border: 0; border-top: 1px solid var(--border); width: 100%; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; align-items: flex-start; }
+  .notif-item:hover, .notif-item:focus-visible { background: var(--hover); outline: none; }
+  .notif-item.unread { background: var(--accent-soft); }
+  .notif-item.unread:hover { background: var(--hover); }
+  .notif-body { min-width: 0; flex: 1; display: grid; gap: 2px; }
+  .notif-body b { font-weight: 600; }
+  .notif-item:not(.unread) .notif-body b { font-weight: 500; }
+  .notif-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .notif-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-top: 6px; }
   .notif-icon { flex: none; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: var(--warn-bg); color: var(--warn-ink); }
+  .notif-icon.t-blue { background: var(--tint-blue); color: var(--tint-blue-ink); }
+  .notif-icon.t-coral { background: var(--tint-coral); color: var(--tint-coral-ink); }
+  .notif-item.unread .notif-icon { background: var(--surface); }
   .notif-icon svg { width: 18px; height: 18px; }
   /* Interruptor do modo escuro (barra lateral, acima do utilizador) */
   .theme-switch { display: flex; align-items: center; gap: 12px; width: 100%; margin: auto 0 8px; padding: 10px 14px; border: 0; border-radius: 14px; background: none;
@@ -419,6 +433,13 @@
   td { padding: 14px 18px; border-bottom: 1px solid var(--border); vertical-align: middle; }
   tr:last-child td { border-bottom: none; }
   tr.clickable { cursor: pointer; }
+  tr.clickable:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  tr.clickable:focus-visible td { background: var(--hover); }
+  /* Pesquisa da lista de problemas (13/12) */
+  .search-pill { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 0 12px; box-shadow: var(--shadow); }
+  .search-pill svg { width: 16px; height: 16px; color: var(--muted); flex: none; }
+  .search-pill input { border: none; background: transparent; padding: 7px 0; min-width: 200px; box-shadow: none; outline: none; }
+  .search-pill:focus-within { border-color: var(--accent); }
   tr.clickable:hover td { background: var(--hover); }
   .p-title { font-weight: 500; }
   .p-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
@@ -471,6 +492,13 @@
   .expander-head b { display: block; margin-bottom: 2px; }
   .expander-head .chev { flex: none; transition: transform .2s; color: var(--muted); }
   .expander.open .expander-head .chev { transform: rotate(180deg); }
+  .auto-warn { display: flex; align-items: center; gap: 14px; margin-top: 20px; padding: 14px 16px; border-radius: var(--radius-sm);
+               background: var(--warn-bg); color: var(--warn-ink); border: 1px solid color-mix(in srgb, var(--warn-ink) 35%, transparent); }
+  .auto-warn-icon { flex: none; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--warn-ink) 15%, transparent); }
+  .auto-warn-icon svg { width: 20px; height: 20px; }
+  .auto-warn-text { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: 13px; }
+  .auto-warn-text b { font-size: 14px; }
+  .auto-warn .btn { flex: none; }
   .expander-body { padding: 16px; border-top: 1px solid var(--line); }
   .chip.on { background: var(--accent-soft); color: var(--accent-ink); }
   /* Leituras programadas (Importar) */
@@ -559,8 +587,12 @@
   .attach-list { max-height: 340px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); }
   .modal .foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
   .note { background: var(--warn-bg); color: var(--warn-ink); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 13px; margin-bottom: 12px; }
-  #toast-root { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); z-index: 40; display: grid; gap: 8px; }
+  #toast-root { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); z-index: 40; display: grid; gap: 8px; justify-items: center; }
   .toast { background: var(--ink); color: #fff; padding: 12px 20px; border-radius: 999px; box-shadow: 0 10px 30px rgba(0,0,0,.2); animation: up .2s ease; }
+  /* Toast com "Desfazer" (13/12): a ação fica 8 s reversível */
+  .toast.has-undo { display: flex; align-items: center; gap: 16px; padding: 8px 8px 8px 20px; }
+  .toast-undo { font: inherit; font-weight: 600; color: #b9c2ff; background: rgba(255,255,255,.08); border: none; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  .toast-undo:hover, .toast-undo:focus-visible { background: rgba(255,255,255,.18); outline: none; }
   @keyframes up { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
 
   /* ---------- 13. ECRÃS PEQUENOS ---------- */
@@ -591,6 +623,16 @@
     .methods, .grid-2 { grid-template-columns: 1fr; }
     .hide-sm { display: none; }
   }
+  /* Selects (13/12): seta própria com espaço à direita, para o texto e a seta não ficarem cortados em nenhum select.
+     Fica no fim para ganhar às regras de padding e background de cada componente. */
+  select:not([multiple]) {
+    -webkit-appearance: none; appearance: none;
+    background-image: var(--chevron); background-repeat: no-repeat; background-position: right 12px center; background-size: 14px 14px;
+    padding-right: 36px !important; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; max-width: 100%;
+  }
+  :root { --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23636a7f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+  [data-theme="dark"] { --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9b1cc' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+  select option { color: var(--text); background: var(--surface); }
 </style>
 </head>
 
@@ -641,7 +683,7 @@ function freshUI() {
     auth: { step: 'email', email: '', error: '' },  // login: 'email' ou 'sent'
     setupError: '',
     view: 'dashboard',          // dashboard | problemas | importar | rever | guardado | agrupar
-    period: '30', screenFilter: 'all', statusFilter: 'all', sort: 'volume',
+    period: '30', screenFilter: 'all', statusFilter: 'all', sort: 'volume', problemSearch: '',
     importTab: 'texto', importError: '', csvError: false,
     // Novo (12/12): importar do Slack. status: 'idle' | 'loading' (a carregar canais) | 'ready' | 'error'
     slack: { status: 'idle', channels: [], channel: '', days: '30', expanded: false, draft: null, error: '', reading: false },
@@ -743,12 +785,29 @@ function problemStats(p) {
 }
 
 // Mensagem curta no fundo do ecrã que desaparece sozinha.
-function toast(msg) {
+// Com undo (13/12): mostra "Desfazer" durante 8 s. Só fica um "Desfazer" de cada vez (o mais recente).
+function toast(msg, undo) {
+  const root = document.getElementById('toast-root');
   const el = document.createElement('div');
   el.className = 'toast';
-  el.textContent = msg;
-  document.getElementById('toast-root').appendChild(el);
-  setTimeout(() => el.remove(), 3200);
+  const text = document.createElement('span');
+  text.textContent = msg;
+  el.appendChild(text);
+  if (undo) {
+    root.querySelectorAll('.toast.has-undo').forEach(t => t.remove());
+    el.classList.add('has-undo');
+    const btn = document.createElement('button');
+    btn.className = 'toast-undo'; btn.type = 'button'; btn.textContent = 'Desfazer';
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      el.remove();
+      undo(); saveDb(); render();
+      toast('Ação desfeita');
+    });
+    el.appendChild(btn);
+  }
+  root.appendChild(el);
+  setTimeout(() => el.remove(), undo ? 8000 : 3200);
 }
 
 
@@ -807,6 +866,7 @@ const ICON = {
   spark: ic('<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'),
   copy: ic('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>'),
   mail: ic('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>'),
+  inbox: ic('<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"/>'),
   bell: ic('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>'),
   ext: ic('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>')
 };
@@ -857,7 +917,7 @@ function renderAuth() {
     <p class="sub">Enviámos um link para <b>${esc(a.email)}</b>.</p>
     <div class="stack">
       <div class="sim-note"><b>Simulação:</b> este protótipo não envia emails. Carrega em "Abrir link" para fazer de conta que abriste o email.</div>
-      <button class="btn primary full" data-action="open-link">Abrir link (simulação)</button>
+      <button class="btn primary full" data-action="open-link">Abrir link</button>
       <button class="btn full" data-action="resend">Reenviar</button>
       <button class="btn link" data-action="change-email">Usar outro email</button>
     </div>
@@ -883,8 +943,9 @@ function renderSetup() {
 /* ---------- D. ESTRUTURA COM MENU LATERAL (passos 19–20) ---------- */
 function renderShell(content) {
   const isImport = ['importar', 'rever', 'guardado'].includes(ui.view);
-  const navItem = (view, label, icon, active) =>
-    `<button class="nav-item ${active ? 'active' : ''}" data-action="go" data-view="${view}" ${active ? 'aria-current="page"' : ''}>${icon}<span>${label}</span></button>`;
+  const toGroup = unassigned().length;
+  const navItem = (view, label, icon, active, extra = '') =>
+    `<button class="nav-item ${active ? 'active' : ''}" data-action="go" data-view="${view}" ${active ? 'aria-current="page"' : ''}>${icon}<span>${label}</span>${extra}</button>`;
   const who = userName();
   return `<div class="shell">
     <aside class="sidebar">
@@ -894,7 +955,8 @@ function renderShell(content) {
       </div>
       <nav class="nav">
         ${navItem('dashboard', 'Dashboard', ICON.home, ui.view === 'dashboard')}
-        ${navItem('problemas', 'Problemas', ICON.list, !isImport && ui.view !== 'dashboard')}
+        ${navItem('problemas', 'Problemas', ICON.list, ui.view === 'problemas')}
+        ${navItem('agrupar', 'Comentários', ICON.message, ui.view === 'agrupar', toGroup ? `<span class="nav-count" aria-label="${plural(toGroup, 'comentário', 'comentários')} por agrupar">${toGroup > 99 ? '99+' : toGroup}</span>` : '')}
         ${navItem('importar', 'Importar', ICON.upload, isImport)}
       </nav>
       ${db.demo ? '<div class="demo-badge hide-sm">A usar dados fictícios</div>' : ''}
@@ -925,20 +987,47 @@ function themeButton() {
 
 // Ações do mini hero (só no Dashboard): Resumo semanal e Importar feedback. Em Problemas, o Importar feedback fica ao lado do período.
 
-// Notificações (sino na barra lateral, na linha do logo): por agora só o aviso de comentários por agrupar
+// Notificações (13/12): o sino mostra EVENTOS (importação concluída, leitura programada que falhou, resumo semanal pronto),
+// com lido/não lido. O número de comentários por agrupar ficou só no item "Comentários" do menu.
+// Guardadas em db.notifications (as 30 mais recentes): { id, type: 'import'|'fail'|'summary', title, text, at, read }
+const NOTIF_TYPES = {
+  import:  { icon: () => ICON.upload, tint: 'blue',  go: 'agrupar',  cta: 'Agrupar' },
+  fail:    { icon: () => ICON.alert,  tint: 'coral', go: 'importar', cta: 'Ver leituras' },
+  summary: { icon: () => ICON.spark,  tint: 'blue',  go: 'summary',  cta: 'Ver resumo' }
+};
+function notify(type, title, text) {
+  if (!db) return;
+  if (!Array.isArray(db.notifications)) db.notifications = [];
+  db.notifications.unshift({ id: uid(), type, title, text: text || '', at: new Date().toISOString(), read: false });
+  db.notifications = db.notifications.slice(0, 30);
+  saveDb();
+}
+function fmtAgo(iso) {
+  const min = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (min < 1) return 'agora mesmo';
+  if (min < 60) return `há ${min} min`;
+  if (min < 60 * 24) return `há ${Math.round(min / 60)} h`;
+  return fmtDateTime(new Date(iso).getTime() / 1000);
+}
 function notifBell() {
-  const n = unassigned().length;
+  const list = db.notifications || [];
+  const n = list.filter(x => !x.read).length;
+  const items = list.map(x => {
+    const T = NOTIF_TYPES[x.type] || NOTIF_TYPES.import;
+    return `<button class="notif-item ${x.read ? '' : 'unread'}" data-action="notif-open" data-id="${x.id}">
+        <span class="notif-icon t-${T.tint}">${T.icon()}</span>
+        <span class="notif-body"><b>${esc(x.title)}</b>${x.text ? `<span class="muted small">${esc(x.text)}</span>` : ''}
+          <span class="notif-meta">${fmtAgo(x.at)} · ${T.cta}</span></span>
+        ${x.read ? '' : '<span class="notif-dot" aria-label="Não lida"></span>'}
+      </button>`;
+  }).join('');
   const pop = ui.notifOpen ? `<div class="notif-pop" role="dialog" aria-label="Notificações">
-      <div class="notif-head">Notificações</div>
-      ${n ? `<div class="notif-item">
-          <span class="notif-icon">${ICON.alert}</span>
-          <div style="min-width:0;flex:1"><b>${plural(n, 'comentário', 'comentários')} por agrupar</b>
-            <p class="muted small" style="margin:2px 0 10px">Junta-os a problemas para entrarem na lista e nos gráficos.</p>
-            <button class="btn small primary" data-action="notif-go">Agrupar</button></div>
-        </div>` : `<p class="muted" style="margin:6px 16px 16px">Não há notificações. Está tudo agrupado.</p>`}
+      <div class="notif-head">Notificações${n ? `<button class="btn link small" data-action="notif-read-all">Marcar todas como lidas</button>` : ''}</div>
+      ${list.length ? `<div class="notif-list">${items}</div>`
+        : `<p class="muted small" style="margin:4px 16px 16px">Ainda não há notificações. Aparecem aqui as importações concluídas, as leituras programadas que falharem e o resumo semanal.</p>`}
     </div>` : '';
   return `<div class="notif">
-    <button class="notif-btn" data-action="notif-toggle" aria-expanded="${!!ui.notifOpen}" aria-label="Notificações${n ? ` (${n} por agrupar)` : ''}" title="Notificações">
+    <button class="notif-btn" data-action="notif-toggle" aria-expanded="${!!ui.notifOpen}" aria-label="Notificações${n ? ` (${n} por ler)` : ''}" title="Notificações">
       ${ICON.bell}${n ? `<span class="notif-badge">${n > 99 ? '99+' : n}</span>` : ''}</button>${pop}</div>`;
 }
 
@@ -991,7 +1080,10 @@ function renderProblems() {
     <button class="btn small primary" data-action="go" data-view="agrupar">Agrupar</button></div>` : '';
 
   // Passo 81: filtros. Primeiro o filtro de ecrã/fluxo…
-  const base = db.problems.filter(p => ui.screenFilter === 'all' || (ui.screenFilter === 'none' ? !p.screenId : p.screenId === ui.screenFilter));
+  // Novo (13/12): pesquisa por título (todas as palavras escritas, sem acentos nem maiúsculas)
+  const words = norm(ui.problemSearch || '').split(' ').filter(Boolean);
+  const base = db.problems.filter(p => ui.screenFilter === 'all' || (ui.screenFilter === 'none' ? !p.screenId : p.screenId === ui.screenFilter))
+    .filter(p => words.every(w => norm(p.title).includes(w)));
   // …depois os separadores de estado, com contagens
   const tabs = [['all', 'Todos', base.length], ...STATUSES.map(s => [s, s, base.filter(p => p.status === s).length])];
   let list = base.filter(p => ui.statusFilter === 'all' || p.status === ui.statusFilter).map(p => ({ p, s: problemStats(p) }));
@@ -1003,6 +1095,7 @@ function renderProblems() {
   const toolbar = `<div class="toolbar">
     <div class="tabs">${tabs.map(([v, l, c]) => `<button class="tab ${ui.statusFilter === v ? 'active' : ''}" data-action="status-filter" data-value="${esc(v)}">${l} <span class="count">${c}</span></button>`).join('')}</div>
     <div class="filters">
+      <label class="search-pill">${ICON.search}<input type="search" id="problem-search" data-input="problem-search" placeholder="Pesquisar problemas" aria-label="Pesquisar problemas pelo título" value="${esc(ui.problemSearch || '')}"></label>
       <select data-change="screen-filter" aria-label="Ecrã ou fluxo">
         <option value="all">Todos os ecrãs/fluxos</option>
         <option value="none" ${ui.screenFilter === 'none' ? 'selected' : ''}>Por identificar</option>
@@ -1025,7 +1118,7 @@ function renderProblems() {
   // Passo 87: nenhum resultado com os filtros
   if (!list.length) {
     return head + banner + toolbar + `<div class="card empty"><h2>Nenhum problema com estes filtros</h2>
-      <p>Experimenta outro período, ecrã/fluxo ou estado.</p>
+      <p>${words.length ? `Nenhum título tem «${esc(ui.problemSearch.trim())}». Experimenta outras palavras, ecrã/fluxo ou estado.` : 'Experimenta outro ecrã/fluxo ou estado.'}</p>
       <button class="btn" data-action="clear-filters">Limpar filtros</button></div>`;
   }
 
@@ -1036,7 +1129,7 @@ function renderProblems() {
     let count;
     if (s.onlyUndated) count = `<span class="muted">Sem data</span>`;                // passo 85
     else count = `<b>${s.inPeriod}</b>${s.undated ? ` <span class="muted small">+${s.undated} sem data</span>` : ''}`; // passo 84
-    return `<tr class="clickable" data-action="open-problem" data-id="${p.id}">
+    return `<tr class="clickable" data-action="open-problem" data-id="${p.id}" tabindex="0" aria-label="Abrir ${esc(p.title)}">
       <td><div class="p-title">${esc(p.title)}</div><div class="p-sub">${plural(s.total, 'comentário', 'comentários')} no total</div></td>
       <td>${screen ? esc(screen) : '<span class="unknown">Por identificar</span>'}</td>
       <td>${count}</td>
@@ -1188,6 +1281,8 @@ async function requestSummary() {
     if (!db.aiSummaries) db.aiSummaries = {};
     db.aiSummaries[period] = { summary: data.summary, watch: data.watch || [], createdAt: new Date().toISOString(), signature: summarySignature() };
     saveDb();
+    notify('summary', 'O resumo semanal está pronto', 'Últimos 7 dias, gerado com IA.');
+    if (ui.summaryOpen) db.notifications[0].read = true;   // já o está a ver: não fica por ler
     if (ui.summary === run) ui.summary = { status: 'idle', error: '' };
   } catch (e) {
     if (ui.summary === run) ui.summary = { status: 'error', period, error: e instanceof TypeError ? 'Sem ligação ao servidor. Verifica a internet e tenta outra vez.' : e.message };
@@ -1601,9 +1696,21 @@ function renderSlackImport() {
 // targetChanged = o canal/folha escolhido acima é diferente do que está guardado na regra.
 function renderAutoPanel(src, sch, targetChanged) {
   const A = AUTO_SRC[src], s = A.state();
+  // Novo (13/12): o painel só aparece depois de escolher o canal (ou de ler a folha).
+  // Sem edição em curso, serve para criar uma leitura NOVA. Se o canal/folha já tiver leitura, avisa e oferece "Editar".
+  if (!sch) {
+    if (!A.chosen()) return '';
+    const ex = A.existing();
+    // Alerta visível (13/12): evita criar uma segunda leitura para o mesmo canal ou folha
+    if (ex) return `<div class="auto-warn" id="auto-${src}" role="alert">
+        <span class="auto-warn-icon">${ICON.alert}</span>
+        <span class="auto-warn-text"><b>${src === 'slack' ? 'Este canal' : 'Esta folha'} já tem uma leitura programada</b>
+          <span>${esc(A.listLabel(ex))} já é lido automaticamente (${timesLabel(ex)}). Para mudar a frequência, edita a leitura que já existe.</span></span>
+        <button class="btn small" data-action="sched-edit" data-src="${src}" data-id="${ex.id}">Editar</button></div>`;
+  }
   const head = `<button class="expander-head" data-action="auto-toggle" data-src="${src}" aria-expanded="${s.expanded}">
       <span><b>Ler automaticamente</b>
-        <span class="muted small">${sch ? `${esc(A.targetLabel(sch))} · ${timesLabel(sch)}` : 'Desligado. Para já, só lês quando carregas em Pré-visualizar.'}</span></span>
+        <span class="muted small">${sch ? `A editar: ${esc(A.targetLabel(sch))} · ${timesLabel(sch)}` : 'Configura uma nova leitura programada. Sem isto, só lês quando carregas em Pré-visualizar.'}</span></span>
       <span class="row" style="gap:10px">${sch ? (sch.paused ? '<span class="chip neutral">Em pausa</span>' : '<span class="chip on">Ligado</span>') : ''}
         <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
     </button>`;
@@ -1633,7 +1740,8 @@ function renderAutoPanel(src, sch, targetChanged) {
       <div class="row">
         ${sch
           ? `<button class="btn primary" data-action="auto-save" data-src="${src}" ${changed ? '' : 'disabled'}>Guardar alterações</button>
-             <button class="btn link" data-action="auto-stop" data-src="${src}" data-id="${sch.id}">Desligar</button>`
+             <button class="btn link" data-action="auto-stop" data-src="${src}" data-id="${sch.id}">Desligar</button>
+             <button class="btn link" data-action="auto-cancel-edit" data-src="${src}">Cancelar</button>`
           : `<button class="btn primary" data-action="auto-save" data-src="${src}" ${s.reading ? 'disabled' : ''}>Ligar e ler agora</button>`}
       </div>
     </div>
@@ -1720,7 +1828,8 @@ async function runSlackSchedule(sch, auto) {
     });
   } catch (e) {
     readingIds.delete(sch.id);
-    if (auto) toast(`A leitura agendada do Slack #${sch.channelName} falhou: ${e.message}`);
+    if (auto) { toast(`A leitura agendada do Slack #${sch.channelName} falhou: ${e.message}`);
+      notify('fail', `A leitura do Slack #${sch.channelName} falhou`, e.message); }
     else ui.importError = e.message;
     render();
   }
@@ -1741,7 +1850,8 @@ async function loadSlackChannels() {
     const data = await slackFetch('');
     s.channels = data.channels || [];
     const first = schedList('slack').find(x => s.channels.some(c => c.id === x.channelId));
-    if (!s.channels.some(c => c.id === s.channel)) s.channel = s.adding ? freeChannel() : s.channels.length === 1 ? s.channels[0].id : first ? first.channelId : '';
+    // Por defeito: "Escolhe o canal" (só vem preenchido quando se está a editar uma leitura)
+    if (!s.channels.some(c => c.id === s.channel)) s.channel = s.editId ? (schedById('slack', s.editId) || {}).channelId || '' : '';
     s.status = 'ready';
   } catch (e) {
     s.status = 'error'; s.error = e.message;
@@ -1754,7 +1864,11 @@ const AUTO_SRC = {
   slack: {
     state: () => ui.slack, dbKey: 'slackSchedules', of: 'do Slack', run: runSlackSchedule,
     // Agendamento do canal escolhido no formulário (ou null)
-    current: () => schedList('slack').find(x => x.channelId === ui.slack.channel) || null,
+    // Leitura em edição (só quando se carregou em "Editar" na lista). No formulário normal o painel serve para criar uma nova.
+    current: () => ui.slack.editId ? schedById('slack', ui.slack.editId) : null,
+    // Leitura que já existe para o canal escolhido (para avisar em vez de criar outra)
+    existing: () => schedList('slack').find(x => x.channelId === ui.slack.channel) || null,
+    chosen: () => !!ui.slack.channel,
     name: 'Slack', icon: ICON.hash, listLabel: sch => '#' + sch.channelName,
     runLabel: 'Ler mensagens novas agora',
     intro: 'O Radar vai buscar sozinho as mensagens novas do canal escolhido acima, quando o abres, e mostra-tas para reveres antes de guardar. Com o Radar fechado, nada é lido.',
@@ -1770,7 +1884,9 @@ const AUTO_SRC = {
   },
   sheets: {
     state: () => ui.sheets, dbKey: 'sheetsSchedules', of: 'do Google Sheets', run: runSheetsSchedule,
-    current: () => ui.sheets.status === 'ready' ? schedList('sheets').find(x => x.url === ui.sheets.loadedUrl) || null : null,
+    current: () => ui.sheets.editId ? schedById('sheets', ui.sheets.editId) : null,
+    existing: () => ui.sheets.status === 'ready' ? schedList('sheets').find(x => x.url === ui.sheets.loadedUrl) || null : null,
+    chosen: () => ui.sheets.status === 'ready',
     name: 'Google Sheets', icon: ICON.sheet, listLabel: sch => sch.title || `Folha do Google Sheets (coluna «${sch.textCol}»)`,
     runLabel: 'Ler respostas novas agora',
     intro: 'O Radar vai buscar sozinho as linhas novas da folha, quando o abres, e mostra-tas para reveres antes de guardar. Só entram as linhas acrescentadas depois da última leitura guardada. Com o Radar fechado, nada é lido.',
@@ -1788,11 +1904,21 @@ const AUTO_SRC = {
   }
 };
 
+// Depois de guardar ou cancelar uma leitura programada, o formulário volta ao início (13/12)
+function resetAutoForm(src) {
+  const st = AUTO_SRC[src].state();
+  st.editId = null; st.expanded = false; st.draft = { period: 'day', times: 1 };
+  if (src === 'slack') st.channel = '';
+  else Object.assign(st, { url: '', loadedUrl: '', status: 'idle', headers: [], rows: [], textCol: '', dateCol: '', title: '' });
+}
+
 // Corre as leituras agendadas em atraso, uma de cada vez (só uma pode abrir o ecrã de revisão)
 function removeSchedule(src, id) {
   const A = AUTO_SRC[src];
   schedList(src); db[A.dbKey] = db[A.dbKey].filter(x => x.id !== id);
-  A.state().draft = { period: 'day', times: 1 }; saveDb();
+  const s = A.state(); s.draft = { period: 'day', times: 1 };
+  if (s.editId === id) { s.editId = null; s.expanded = false; if (src === 'slack') s.channel = ''; }
+  saveDb();
 }
 
 // Corre as que estão em atraso, uma de cada vez. Quando uma abre a revisão, as outras esperam até guardares.
@@ -1961,6 +2087,8 @@ async function loadSheet() {
   try {
     const t = await sheetsFetch(g.url);
     g.headers = t.headers; g.rows = t.rows; g.loadedUrl = g.url; g.title = t.title; g.status = 'ready';
+    const ed = g.editId && schedById('sheets', g.editId);
+    if (ed && ed.url !== g.url) { g.editId = null; g.expanded = false; }
     const sch = schedList('sheets').find(x => x.url === g.url);
     if (sch && t.headers.includes(sch.textCol)) {
       // Folha com leitura automática: repõe as colunas e o canal guardados
@@ -2008,7 +2136,8 @@ async function runSheetsSchedule(sch, auto) {
     });
   } catch (e) {
     readingIds.delete(sch.id);
-    if (auto) toast(`A leitura agendada de ${AUTO_SRC.sheets.listLabel(sch)} falhou: ${e.message}`);
+    if (auto) { toast(`A leitura agendada de ${AUTO_SRC.sheets.listLabel(sch)} falhou: ${e.message}`);
+      notify('fail', `A leitura de ${AUTO_SRC.sheets.listLabel(sch)} falhou`, e.message); }
     else ui.importError = e.message.charAt(0).toUpperCase() + e.message.slice(1);
     render();
   }
@@ -2078,7 +2207,7 @@ function renderGroup() {
 
   // Cabeçalho com "Voltar" (regressa à lista de Problemas) e "Criar problema" (sempre visível)
   const head = `<button class="btn link back" data-action="go" data-view="problemas">← Voltar a Problemas</button>
-    <header class="page-head"><div><h1>Agrupar em problemas</h1>
+    <header class="page-head"><div><h1>Comentários por agrupar</h1>
     <p class="sub">Seleciona comentários sobre o mesmo problema e junta-os a um problema existente ou cria um novo.</p></div>
     <div class="head-actions"><button class="btn primary" data-action="open-create">+ Criar problema</button></div></header>`;
 
@@ -2113,7 +2242,7 @@ function renderGroup() {
   }
 
   return head + renderAiSuggestions(list) + `<div class="card">
-    <label class="list-head"><input type="checkbox" data-change="group-all" ${allSel ? 'checked' : ''}> Comentários por agrupar (${list.length})</label>
+    <label class="list-head"><input type="checkbox" data-change="group-all" ${allSel ? 'checked' : ''}> Selecionar todos (${list.length})</label>
     ${items}</div>` + bar;
 }
 
@@ -2500,8 +2629,11 @@ const actions = {
 
   /* --- D. Navegação --- */
   'go'(el) {
+    const prevView = ui.view;
     ui.view = el.dataset.view;
     ui.openProblemId = null; ui.summaryOpen = false; ui.groupMode = null; ui.importError = ''; ui.csvError = false;
+    // Ao mudar de ecrã, os formulários do Slack e do Sheets voltam ao início (menos no "Voltar" da revisão)
+    if (!(prevView === 'rever' && ui.view === 'importar')) { resetAutoForm('slack'); resetAutoForm('sheets'); }
     render();
     window.scrollTo(0, 0);
   },
@@ -2514,10 +2646,20 @@ const actions = {
   'dash-status'(el) { ui.statusFilter = el.dataset.value; ui.screenFilter = 'all'; ui.view = 'problemas'; render(); window.scrollTo(0, 0); },
   'dash-screen'(el) { ui.screenFilter = el.dataset.value; ui.statusFilter = 'all'; ui.view = 'problemas'; render(); window.scrollTo(0, 0); },
   'status-filter'(el) { ui.statusFilter = el.dataset.value; render(); },
-  'clear-filters'() { ui.statusFilter = 'all'; ui.screenFilter = 'all'; ui.period = '30'; render(); },
+  // Limpar filtros não mexe no período (é partilhado com o Dashboard)
+  'clear-filters'() { ui.statusFilter = 'all'; ui.screenFilter = 'all'; ui.problemSearch = ''; render(); },
   // Modo escuro: guarda a escolha no browser (vale para todas as contas neste browser)
   'notif-toggle'() { ui.notifOpen = !ui.notifOpen; render(); },
-  'notif-go'() { ui.notifOpen = false; actions.go({ dataset: { view: 'agrupar' } }); },
+  // Abrir uma notificação marca-a como lida e leva ao sítio certo
+  'notif-open'(el) {
+    const x = (db.notifications || []).find(y => y.id === el.dataset.id);
+    if (!x) return;
+    x.read = true; saveDb(); ui.notifOpen = false;
+    const T = NOTIF_TYPES[x.type] || NOTIF_TYPES.import;
+    if (T.go === 'summary') { actions.go({ dataset: { view: 'dashboard' } }); actions['ai-summary'](); }
+    else actions.go({ dataset: { view: T.go } });
+  },
+  'notif-read-all'() { (db.notifications || []).forEach(x => { x.read = true; }); saveDb(); render(); },
   'toggle-theme'() {
     const next = currentTheme() === 'dark' ? 'light' : 'dark';
     try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
@@ -2527,10 +2669,9 @@ const actions = {
   /* --- E. Importar --- */
   'import-tab'(el) {
     ui.importTab = el.dataset.tab; ui.importError = ''; ui.csvError = false;
+    // 13/12: cada vez que se abre o Slack ou o Google Sheets, o formulário começa vazio (já não carrega a folha da leitura programada)
+    if (ui.importTab === 'slack' || ui.importTab === 'sheets') resetAutoForm(ui.importTab);
     if (ui.importTab === 'slack' && ui.slack.status === 'idle') loadSlackChannels(); else render();
-    // Com leitura automática ligada, lê logo a folha para mostrar as colunas guardadas
-    const first = schedList('sheets')[0];
-    if (ui.importTab === 'sheets' && ui.sheets.status === 'idle' && !ui.sheets.url && first) { ui.sheets.url = first.url; render(); loadSheet(); }
   },
   'sheets-load'() { loadSheet(); },
   'sheets-read'() {
@@ -2555,7 +2696,7 @@ const actions = {
     const src = el.dataset.src, s = AUTO_SRC[src].state(), sch = schedById(src, el.dataset.id);
     if (!sch) return;
     ui.importTab = src; ui.importError = ''; ui.csvError = false;
-    s.expanded = true; s.draft = { period: sch.period, times: sch.times };
+    s.expanded = true; s.draft = { period: sch.period, times: sch.times }; s.editId = sch.id;
     ui.scrollTo = 'auto-' + src;
     if (src === 'slack') {
       s.channel = sch.channelId; s.adding = false;
@@ -2570,9 +2711,9 @@ const actions = {
   'sched-add'(el) {
     const src = el.dataset.src, s = AUTO_SRC[src].state();
     ui.importTab = src; ui.importError = ''; ui.csvError = false;
-    s.expanded = true; s.draft = { period: 'day', times: 1 };
+    s.expanded = true; s.draft = { period: 'day', times: 1 }; s.editId = null;
     if (src === 'slack') {
-      s.channel = freeChannel(); s.adding = true;
+      s.channel = ''; s.adding = true;
       ui.scrollTo = 'slack-channel';
       if (s.status === 'idle') loadSlackChannels(); else render();
     } else {
@@ -2608,6 +2749,8 @@ const actions = {
     if (s.expanded) { const sch = A.current(); s.draft = sch ? { period: sch.period, times: sch.times } : { period: 'day', times: 1 }; }
     render();
   },
+  // Sair da edição: o formulário volta ao estado normal (canal por escolher, folha por indicar, painel fechado)
+  'auto-cancel-edit'(el) { resetAutoForm(el.dataset.src); ui.importError = ''; render(); },
   'auto-period'(el) {
     const d = AUTO_SRC[el.dataset.src].state().draft;
     d.period = el.dataset.period;
@@ -2623,6 +2766,7 @@ const actions = {
     if (old) { sch = Object.assign(old, target, { period: d.period, times: d.times }); }
     else { sch = { id: uid(), ...target, period: d.period, times: d.times, paused: false }; schedList(src); db[A.dbKey].push(sch); }
     saveDb(); ui.importError = ''; A.state().adding = false;
+    resetAutoForm(src);
     toast(`Leitura automática ${old ? 'atualizada' : 'ligada'} para ${A.listLabel(sch)}: ${timesLabel(sch)}`);
     if (old) render(); else A.run(sch, false);   // ao ligar, faz já a primeira leitura
   },
@@ -2688,7 +2832,10 @@ const actions = {
       render(); return;
     }
     ui.saveResult = { saved: fresh.length, excluded: r.rows.length - fresh.length };
+    const from = sch ? ` do Slack #${sch.channelName}` : gs ? ` de ${AUTO_SRC.sheets.listLabel(gs)}` : r.slackMark ? ' do Slack' : r.sheetsMark ? ' do Google Sheets' : '';
+    notify('import', `Importação concluída${from}`, `${plural(fresh.length, 'comentário guardado', 'comentários guardados')}, por agrupar.`);
     ui.review = null; ui.pasteDraft = { text: '', channel: '', date: '' };
+    resetAutoForm('slack'); resetAutoForm('sheets');
     ui.view = 'guardado'; render();
     runSchedules();   // se havia outras leituras programadas à espera, segue para a próxima
   },
@@ -2826,13 +2973,17 @@ const actions = {
   'move-confirm'(el) {
     const r = db.reports.find(x => x.id === el.dataset.id);
     const target = problemById(document.getElementById('move-target').value);
+    const before = r.problemId;
     r.problemId = target.id; saveDb();
-    ui.moveFor = null; toast(`Comentário movido para «${target.title}»`); render();
+    ui.moveFor = null; render();
+    toast(`Comentário movido para «${target.title}»`, () => { const x = db.reports.find(y => y.id === r.id); if (x) x.problemId = before; });
   },
   'remove-report'(el) {
     const r = db.reports.find(x => x.id === el.dataset.id);
+    const before = r.problemId;
     r.problemId = null; saveDb();                                  // passo 97
-    toast('Comentário devolvido a "Comentários por agrupar"'); render();
+    render();
+    toast('Comentário devolvido a "Por agrupar"', () => { const x = db.reports.find(y => y.id === r.id); if (x) x.problemId = before; });
   },
   // Novo: associar comentários por agrupar ao problema aberto no detalhe
   'open-attach'() { ui.modal = { type: 'attach', problemId: ui.openProblemId, picked: new Set() }; renderModal(); },
@@ -2849,11 +3000,20 @@ const actions = {
   'open-merge'() { ui.modal = { type: 'merge', problemId: ui.openProblemId, target: '' }; renderModal(); },
   'merge-confirm'() {
     const m = ui.modal, target = problemById(m.target);
+    // Guarda o necessário para o "Desfazer": o problema de origem, a posição e os comentários que mudaram
+    const index = db.problems.findIndex(p => p.id === m.problemId);
+    const removed = db.problems[index];
+    const moved = db.reports.filter(r => r.problemId === m.problemId).map(r => r.id);
     db.reports.forEach(r => { if (r.problemId === m.problemId) r.problemId = target.id; });  // passo 102
     db.problems = db.problems.filter(p => p.id !== m.problemId);
     saveDb();
     ui.modal = null; ui.openProblemId = target.id;               // abre o problema de destino
-    toast(`Problemas juntos em «${target.title}»`); render();
+    render();
+    toast(`Problemas juntos em «${target.title}»`, () => {
+      if (!problemById(removed.id)) db.problems.splice(Math.min(index, db.problems.length), 0, removed);
+      db.reports.forEach(r => { if (moved.includes(r.id)) r.problemId = removed.id; });
+      ui.openProblemId = removed.id;                             // volta a mostrar o problema original
+    });
   }
 };
 
@@ -2861,12 +3021,21 @@ const actions = {
 const changes = {
   'slack-channel'(el) {
     const s = ui.slack; s.channel = el.value; ui.importError = '';
-    const sch = AUTO_SRC.slack.current();   // cada canal tem a sua leitura: o painel mostra a deste
-    if (sch) s.draft = { period: sch.period, times: sch.times }; else if (s.adding || !s.draft) s.draft = { period: 'day', times: 1 };
-    if (s.expanded) render();
+    // Trocar de canal sai da edição: o painel passa a servir para uma leitura nova (ou avisa se o canal já tiver uma)
+    const ed = s.editId && schedById('slack', s.editId);
+    if (ed && ed.channelId !== s.channel) { s.editId = null; s.expanded = false; }
+    if (!s.editId) s.draft = { period: 'day', times: 1 };
+    render();
   },
   'slack-days'(el) { ui.slack.days = el.value; },
-  'sheets-url'(el) { ui.sheets.url = el.value.trim(); },
+  'sheets-url'(el) {
+    const g = ui.sheets; g.url = el.value.trim();
+    // Outro link: esquece a folha lida (colunas, aviso de leitura programada) até carregares em "Ler folha"
+    if (g.status === 'ready' && g.url !== g.loadedUrl) {
+      const keep = g.url; resetAutoForm('sheets'); g.url = keep; ui.importError = ''; render();
+      const f = document.getElementById('sheets-url'); if (f) { f.focus(); }
+    }
+  },
   'sheets-text-col'(el) { const g = ui.sheets; g.textCol = el.value; if (g.dateCol === g.textCol) g.dateCol = ''; ui.importError = ''; render(); },
   'sheets-date-col'(el) { ui.sheets.dateCol = el.value; render(); },
   'sheets-channel'(el) { ui.sheets.channel = el.value; render(); },
@@ -2927,17 +3096,24 @@ const changes = {
   },
   'edit-status'(el) {  // passo 94
     const p = problemById(ui.openProblemId);
+    const before = { status: p.status, statusAt: p.statusAt, resolvedAt: p.resolvedAt };
     p.status = el.value;
     // Novo (12/12): guarda quando mudou de estado e quando foi resolvido, para o dashboard contar os resolvidos no período
     p.statusAt = new Date().toISOString();
     p.resolvedAt = el.value === 'Resolvido' ? p.statusAt : null;
-    saveDb(); toast('Estado guardado'); render();
+    saveDb(); render();
+    toast(`Estado alterado para «${p.status}»`, () => { const x = problemById(p.id); if (x) Object.assign(x, before); });
   },
   'detail-channel'(el) { ui.detailChannel = el.value; renderPanel(); }
 };
 
 // Ações enquanto a pessoa escreve (sem redesenhar tudo, para não perder o cursor)
 const inputs = {
+  // Redesenha a lista e devolve o cursor ao campo de pesquisa
+  'problem-search'(el) {
+    ui.problemSearch = el.value; const pos = el.selectionStart; render();
+    const f = document.getElementById('problem-search'); if (f) { f.focus(); f.setSelectionRange(pos, pos); }
+  },
   'sum-mail'(el) { ui.sumMail.value = el.value; },
   'group-search'(el) { ui.groupSearch = el.value; document.getElementById('join-results').innerHTML = renderJoinResults(); },
   'assoc-new'(el) { ui.modal.newName = el.value; ui.modal.suggestId = null; const s = document.getElementById('assoc-suggest'); if (s) s.remove(); },
@@ -2967,6 +3143,12 @@ document.addEventListener('submit', e => {
   if (!form) return;
   e.preventDefault();  // impede o browser de recarregar a página
   actions[form.dataset.submit](form, e);
+});
+// Novo (13/12): Enter ou Espaço abre uma linha da tabela focada pelo teclado
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('tr[data-action]')) {
+    e.preventDefault(); actions[e.target.dataset.action](e.target, e);
+  }
 });
 // Tecla Esc fecha primeiro a modal e depois a janela lateral
 document.addEventListener('keydown', e => {
@@ -3026,6 +3208,25 @@ function loadDemo() {
   db.problems = [p1, p2, p3, p4, p5];
   db.reports = raw.map(([text, channel, days, p]) => ({ id: uid(), text, channel, date: days === null ? null : daysAgoIso(days), link: '', problemId: p ? p.id : null, importedAt: now }));
   db.demo = true;
+  // Exemplos para o sino (fictícios), coerentes com os dados acima: 3 por ler e 1 já lida
+  const hoursAgo = h => new Date(Date.now() - h * 3600000).toISOString();
+  const toGroup = db.reports.filter(r => !r.problemId).length;
+  db.notifications = [
+    { id: uid(), type: 'summary', title: 'O resumo semanal está pronto', text: 'Últimos 7 dias, gerado com IA.', at: hoursAgo(0.5), read: false },
+    { id: uid(), type: 'fail', title: 'A leitura do Slack #suporte-clientes falhou', text: 'O bot do Radar já não está no canal. Volta a adicioná-lo no Slack e tenta outra vez.', at: hoursAgo(3), read: false },
+    { id: uid(), type: 'import', title: 'Importação concluída do Google Sheets', text: `${plural(toGroup, 'comentário guardado', 'comentários guardados')}, por agrupar.`, at: hoursAgo(26), read: false },
+    { id: uid(), type: 'import', title: 'Importação concluída do Slack #suporte-clientes', text: '4 comentários guardados, já agrupados.', at: hoursAgo(24 * 5), read: true }
+  ];
+  // Resumo semanal de exemplo (o da notificação acima), para abrir sem chamar a IA
+  db.aiSummaries = { [SUMMARY_PERIOD]: {
+    summary: 'A semana foi dominada pela dúvida sobre se a fatura foi emitida: 4 comentários em 4 canais (Email, Slack, Zendesk e Inquérito), incluindo um cliente que emitiu a mesma fatura duas vezes. Surgiu um problema novo, o login pedido muitas vezes no tablet, com 3 comentários em 5 dias e ainda sem ecrã associado. A devolução de vendas voltou a aparecer no Zendesk. Há 3 comentários por agrupar, um deles sobre talões mais pequenos.',
+    watch: [
+      { problemId: p1.id, reason: 'É o problema com mais comentários e já levou a faturas duplicadas.' },
+      { problemId: p5.id, reason: 'Novo e a crescer: 3 comentários nos últimos 5 dias, o último de hoje.' },
+      { problemId: p2.id, reason: 'Continua por analisar e volta a aparecer no suporte.' }
+    ],
+    createdAt: hoursAgo(0.5) } };
+  db.aiSummaries[SUMMARY_PERIOD].signature = summarySignature();
   saveDb();
 }
 
