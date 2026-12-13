@@ -3,6 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- 13/12: a app tem tema claro e escuro próprios. Isto diz ao browser (ex.: Chrome no Android com "escurecer sites")
+     para não inverter as cores; o tema escolhido no Radar é o que conta. -->
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#eef2fa">
 <title>RadarReviews</title>
 
 <!-- Fonte Inter (Google Fonts). Se não carregar, o browser usa a fonte do sistema (system-ui). -->
@@ -34,7 +38,11 @@
   const systemDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   function savedTheme() { try { return localStorage.getItem(THEME_KEY); } catch (e) { return null; } }
   function currentTheme() { return savedTheme() || (systemDark && systemDark.matches ? 'dark' : 'light'); }
-  function applyTheme(t) { document.documentElement.dataset.theme = t; }
+  function applyTheme(t) {
+    document.documentElement.dataset.theme = t;
+    // Cor da barra do browser no telemóvel, a condizer com o tema
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', t === 'dark' ? '#0f1220' : '#eef2fa');
+  }
   applyTheme(currentTheme());
   // Sem escolha guardada, acompanha o sistema se ele mudar (ex.: modo automático à noite)
   if (systemDark && systemDark.addEventListener) systemDark.addEventListener('change', () => {
@@ -107,7 +115,8 @@
     --radius: 22px;
     --radius-sm: 12px;
     --switch-icon: none;
-    color-scheme: light;
+    /* "only": o browser não pode escurecer nem inverter as nossas cores (Auto Dark Mode do Chrome no Android) */
+    color-scheme: only light;
     --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
 
@@ -116,7 +125,7 @@
      na primeira visita segue a preferência do sistema (prefers-color-scheme).
      Contrastes verificados (AA): texto #e8eaf3 sobre cartão 13,6:1; texto secundário #a3a9c0 6,1:1 ou mais. */
   [data-theme="dark"] {
-    color-scheme: dark;
+    color-scheme: only dark;
     --page: #0f1220;
     --page-bg: linear-gradient(160deg, #161b33 0%, #10142a 40%, #0d1020 100%);
     --hero-bg: linear-gradient(120deg, #2c3a96 0%, #3a4fc4 55%, #4a3fae 100%);
