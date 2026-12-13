@@ -404,7 +404,8 @@
   .hrow .h-meta { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
   /* Problemas em crescimento */
   .grow { display: flex; align-items: center; gap: 12px; }
-  .grow-num { flex: none; min-width: 48px; text-align: center; font-weight: 600; background: var(--ok-soft); color: var(--ok); border-radius: 999px; padding: 3px 10px; }
+  /* Crescimento = alerta (13/12): cores de aviso, não verde */
+  .grow-num { flex: none; min-width: 48px; text-align: center; font-weight: 600; background: var(--warn-bg); color: var(--warn-ink); border-radius: 999px; padding: 3px 10px; }
   /* Resumo do período com IA */
   .ai-btn svg { width: 18px; height: 18px; }
   .sum-watch { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; text-align: left; font: inherit; color: inherit; border: 0; cursor: pointer; }
@@ -532,6 +533,13 @@
   .sched-row { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-top: 1px solid var(--line); }
   .sched-row:first-child { border-top: 0; }
   .sched-row.paused .sched-main { opacity: .6; }
+  .sched-row { flex-wrap: wrap; }
+  .sched-row.focus { animation: schedflash 2.4s ease; }
+  @keyframes schedflash { 0%, 60% { background: var(--primary-soft); } 100% { background: transparent; } }
+  .sched-error { order: 10; flex: 1 1 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    background: var(--danger-soft); color: var(--danger); border-radius: var(--radius-sm); padding: 10px 12px 10px 14px; font-size: 13px; }
+  .sched-error-actions { display: flex; gap: 8px; }
+  .sched-error .btn { background: transparent; color: inherit; border: 1px solid currentColor; box-shadow: none; font-weight: 600; }
   .sched-icon { flex: none; width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center; background: var(--track); color: var(--text-2); }
   .sched-icon svg { width: 18px; height: 18px; }
   .sched-main { flex: 1; min-width: 0; }
@@ -1189,10 +1197,11 @@ const NOTIF_TYPES = {
   fail:    { icon: () => ICON.alert,  tint: 'coral', go: 'importar', cta: 'Ver leituras' },
   summary: { icon: () => ICON.spark,  tint: 'blue',  go: 'summary',  cta: 'Ver resumo' }
 };
-function notify(type, title, text) {
+// extra: para onde a notificação leva (ex.: { src, schedId } da leitura que falhou)
+function notify(type, title, text, extra) {
   if (!db) return;
   if (!Array.isArray(db.notifications)) db.notifications = [];
-  db.notifications.unshift({ id: uid(), type, title, text: text || '', at: new Date().toISOString(), read: false });
+  db.notifications.unshift({ id: uid(), type, title, text: text || '', at: new Date().toISOString(), read: false, ...(extra || {}) });
   db.notifications = db.notifications.slice(0, 30);
   saveDb();
 }
@@ -1760,7 +1769,7 @@ function renderDashboard() {
       <span class="sched-icon" title="${A.name}">${A.icon}</span>
       <span style="min-width:0"><span class="h-title" style="display:block">${esc(A.listLabel(sch))}</span>
       <span class="muted small">Última: ${last} · Próxima: ${next}</span></span>
-      ${sch.paused ? '<span class="chip neutral">Em pausa</span>' : isReading(sch.id) ? '<span class="chip on">A ler…</span>' : ''}</div>`;
+      ${sch.lastError ? '<span class="chip error">Falhou</span>' : sch.paused ? '<span class="chip neutral">Em pausa</span>' : isReading(sch.id) ? '<span class="chip on">A ler…</span>' : ''}</div>`;
   }).join('');
   const schedCard = `<section class="dcard span-6">
     <div class="dcard-head"><div><h3>Leituras programadas</h3><span class="muted">Fontes que o Radar lê sozinho</span></div>
@@ -1855,13 +1864,17 @@ function renderSchedList() {
     const next = sch.paused ? 'Sem leituras até retomares'
       : !sch.lastFetch || sch.lastFetch + schedSeconds(sch) <= Date.now() / 1000 ? 'Próxima leitura: na próxima vez que abrires o Radar'
       : `Próxima leitura: ${fmtDateTime(sch.lastFetch + schedSeconds(sch))}`;
-    return `<div class="sched-row ${sch.paused ? 'paused' : ''}">
+    const err = sch.lastError;
+    return `<div class="sched-row ${sch.paused ? 'paused' : ''} ${err ? 'has-error' : ''} ${ui.focusSched === sch.id ? 'focus' : ''}" id="sched-${sch.id}">
       <span class="sched-icon" title="${A.name}">${A.icon}</span>
       <div class="sched-main">
         <b title="${esc(A.listLabel(sch))}">${esc(A.listLabel(sch))}</b>
         <span class="muted small">${A.name} · ${cap(timesLabel(sch))} · ${next}</span>
       </div>
-      ${sch.paused ? '<span class="chip neutral">Em pausa</span>' : '<span class="chip on">Ligado</span>'}
+      ${err ? '<span class="chip error">Falhou</span>' : sch.paused ? '<span class="chip neutral">Em pausa</span>' : '<span class="chip on">Ligado</span>'}
+      ${err ? `<div class="sched-error" role="alert"><span><b>A última leitura falhou</b> (${fmtDateTime(new Date(err.at).getTime() / 1000)}). ${esc(err.message)}</span>
+        <span class="sched-error-actions"><button class="btn small" data-action="auto-run" ${ids} ${reading ? 'disabled' : ''}>${reading ? 'A ler…' : 'Tentar outra vez'}</button>
+        <button class="btn small" data-action="sched-edit" ${ids}>Editar</button></span></div>` : ''}
       <div class="sched-actions">
         <button class="btn link" data-action="auto-run" ${ids} ${reading ? 'disabled' : ''} title="Vai buscar já o que é novo desde a última leitura. A frequência não muda.">${reading ? 'A ler…' : 'Ler agora'}</button>
         <button class="btn link" data-action="sched-edit" ${ids}>Editar</button>
@@ -2036,6 +2049,7 @@ function slackRows(msgs) {
 // auto = true quando corre sozinha ao abrir o Radar (só se estiver em atraso e sem mostrar erros grandes)
 async function runSlackSchedule(sch, auto) {
   if (!sch || isReading(sch.id)) return;
+  if (sch.demo) { if (!auto) toast('Esta leitura é um exemplo dos dados fictícios: não há ligação real. Remove os dados fictícios e liga o teu canal ou folha.'); return; }
   const now = Date.now() / 1000;
   if (auto) {
     if (sch.paused || location.protocol === 'file:' || !db.team || ui.view === 'rever' || ui.modal) return;
@@ -2047,7 +2061,7 @@ async function runSlackSchedule(sch, auto) {
     const firstDays = Math.max(1, Math.round(schedSeconds(sch) / 86400));   // sem leitura anterior: o último intervalo
     const query = sch.lastFetch ? `since=${sch.lastFetch}` : `days=${firstDays}`;
     const data = await slackFetch(`?channel=${encodeURIComponent(sch.channelId)}&${query}`);
-    readingIds.delete(sch.id);
+    readingIds.delete(sch.id); delete sch.lastError;
     const msgs = data.messages || [];
     const since = sch.lastFetch ? `desde ${fmtDateTime(sch.lastFetch)}` : (firstDays === 1 ? 'no último dia' : `nos últimos ${firstDays} dias`);
     if (!msgs.length) {
@@ -2062,8 +2076,9 @@ async function runSlackSchedule(sch, auto) {
     });
   } catch (e) {
     readingIds.delete(sch.id);
+    sch.lastError = { message: e.message, at: new Date().toISOString() }; saveDb();   // fica visível na lista Leituras programadas
     if (auto) { toast(`A leitura agendada do Slack #${sch.channelName} falhou: ${e.message}`);
-      notify('fail', `A leitura do Slack #${sch.channelName} falhou`, e.message); }
+      notify('fail', `A leitura do Slack #${sch.channelName} falhou`, e.message, { src: 'slack', schedId: sch.id }); }
     else ui.importError = e.message;
     render();
   }
@@ -2342,6 +2357,7 @@ async function loadSheet() {
 // Leitura agendada do Google Sheets: lê só as linhas acrescentadas desde a última leitura guardada (rowsDone).
 async function runSheetsSchedule(sch, auto) {
   if (!sch || isReading(sch.id)) return;
+  if (sch.demo) { if (!auto) toast('Esta leitura é um exemplo dos dados fictícios: não há ligação real. Remove os dados fictícios e liga o teu canal ou folha.'); return; }
   const now = Date.now() / 1000;
   if (auto) {
     if (sch.paused || location.protocol === 'file:' || !db.team || ui.view === 'rever' || ui.modal) return;
@@ -2351,7 +2367,7 @@ async function runSheetsSchedule(sch, auto) {
   if (!auto) render();
   try {
     const t = await sheetsFetch(sch.url);
-    readingIds.delete(sch.id);
+    readingIds.delete(sch.id); delete sch.lastError;
     if (!t.headers.includes(sch.textCol)) throw new Error(`a coluna «${sch.textCol}» já não existe na folha. Em Importar → Google Sheets, lê a folha e escolhe a coluna outra vez.`);
     if (t.title && t.title !== sch.title) { sch.title = t.title; saveDb(); }   // nome do ficheiro, para a lista de leituras programadas
     const done = sch.rowsDone || 0;
@@ -2370,8 +2386,9 @@ async function runSheetsSchedule(sch, auto) {
     });
   } catch (e) {
     readingIds.delete(sch.id);
+    sch.lastError = { message: e.message.charAt(0).toUpperCase() + e.message.slice(1), at: new Date().toISOString() }; saveDb();
     if (auto) { toast(`A leitura agendada de ${AUTO_SRC.sheets.listLabel(sch)} falhou: ${e.message}`);
-      notify('fail', `A leitura de ${AUTO_SRC.sheets.listLabel(sch)} falhou`, e.message); }
+      notify('fail', `A leitura de ${AUTO_SRC.sheets.listLabel(sch)} falhou`, e.message, { src: 'sheets', schedId: sch.id }); }
     else ui.importError = e.message.charAt(0).toUpperCase() + e.message.slice(1);
     render();
   }
@@ -2926,8 +2943,19 @@ const actions = {
     if (!x) return;
     x.read = true; saveDb(); ui.notifOpen = false;
     const T = NOTIF_TYPES[x.type] || NOTIF_TYPES.import;
-    if (T.go === 'summary') { actions.go({ dataset: { view: 'dashboard' } }); actions['ai-summary'](); }
-    else actions.go({ dataset: { view: T.go } });
+    // Cada notificação leva a um sítio que existe (13/12):
+    if (T.go === 'summary') { actions.go({ dataset: { view: 'dashboard' } }); actions['ai-summary'](); return; }
+    if (x.type === 'fail') {
+      // a leitura que falhou, na lista Leituras programadas, com o erro e "Tentar outra vez"; se já não existir, o Importar
+      ui.focusSched = x.schedId && schedById(x.src, x.schedId) ? x.schedId : null;
+      actions.go({ dataset: { view: 'importar' } });
+      setTimeout(() => { ui.focusSched = null; }, 2500);   // o destaque só pisca uma vez
+      if (ui.focusSched) requestAnimationFrame(() => { const r = document.getElementById('sched-' + ui.focusSched); if (r) r.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
+      return;
+    }
+    // Importação: os comentários por agrupar, ou a lista de problemas se já estiverem todos agrupados
+    // (x.go: a notificação já diz que os comentários foram agrupados)
+    actions.go({ dataset: { view: x.go === 'problemas' || !unassigned().length ? 'problemas' : 'agrupar' } });
   },
   'notif-read-all'() { (db.notifications || []).forEach(x => { x.read = true; }); saveDb(); render(); },
   'auto-times-step'(el) {
@@ -3306,6 +3334,8 @@ const actions = {
     db.reports.forEach(r => { if (r.problemId && !pIds.has(r.problemId)) r.problemId = null; });
     db.problems.forEach(p => { if (p.screenId && !sIds.has(p.screenId)) p.screenId = null; });
     db.notifications = (db.notifications || []).filter(n => !n.demo);
+    db.slackSchedules = (db.slackSchedules || []).filter(x => !x.demo);
+    db.sheetsSchedules = (db.sheetsSchedules || []).filter(x => !x.demo);
     db.aiSummaries = {};
     db.demo = false;
     saveDb();
@@ -3663,11 +3693,21 @@ function loadDemo() {
   // Exemplos para o sino (fictícios), coerentes com os dados acima: 3 por ler e 1 já lida
   const hoursAgo = h => new Date(Date.now() - h * 3600000).toISOString();
   const toGroup = db.reports.filter(r => !r.problemId).length;
+  // Leituras programadas de exemplo (13/12): a do Slack #suporte-clientes falhou, a do Google Sheets está ligada.
+  // Assim cada notificação leva a um sítio real. Marcadas com demo: nunca correm de verdade.
+  const slackSch = { id: uid(), channelId: 'CDEMO1', channelName: 'suporte-clientes', period: 'day', times: 2, paused: false, demo: true,
+    lastFetch: Math.floor(Date.now() / 1000) - 3 * 3600 - 600,
+    lastError: { message: 'O bot do Radar já não está no canal. Volta a adicioná-lo no Slack e tenta outra vez.', at: hoursAgo(3) } };
+  const sheetsSch = { id: uid(), url: 'https://docs.google.com/spreadsheets/d/exemplo/pub?output=csv', title: 'Inquérito de satisfação (exemplo)',
+    textCol: 'Comentário', dateCol: 'Data', channel: 'Inquérito', period: 'week', times: 1, paused: false, demo: true, rowsDone: 3,
+    lastFetch: Math.floor(Date.now() / 1000) - 26 * 3600 };
+  db.slackSchedules = [...(db.slackSchedules || []).filter(x => !x.demo), slackSch];
+  db.sheetsSchedules = [...(db.sheetsSchedules || []).filter(x => !x.demo), sheetsSch];
   db.notifications = [
     { id: uid(), type: 'summary', title: 'O resumo semanal está pronto', text: 'Últimos 7 dias, gerado com IA.', at: hoursAgo(0.5), read: false, demo: true },
-    { id: uid(), type: 'fail', title: 'A leitura do Slack #suporte-clientes falhou', text: 'O bot do Radar já não está no canal. Volta a adicioná-lo no Slack e tenta outra vez.', at: hoursAgo(3), read: false, demo: true },
+    { id: uid(), type: 'fail', title: 'A leitura do Slack #suporte-clientes falhou', text: 'O bot do Radar já não está no canal. Volta a adicioná-lo no Slack e tenta outra vez.', at: hoursAgo(3), read: false, demo: true, src: 'slack', schedId: slackSch.id },
     { id: uid(), type: 'import', title: 'Importação concluída do Google Sheets', text: `${plural(toGroup, 'comentário guardado', 'comentários guardados')}, por agrupar.`, at: hoursAgo(26), read: false, demo: true },
-    { id: uid(), type: 'import', title: 'Importação concluída do Slack #suporte-clientes', text: '4 comentários guardados, já agrupados.', at: hoursAgo(24 * 5), read: true, demo: true }
+    { id: uid(), type: 'import', title: 'Importação concluída do Slack #suporte-clientes', text: '4 comentários guardados, já agrupados.', at: hoursAgo(24 * 5), read: true, demo: true, go: 'problemas' }
   ];
   // Resumo semanal de exemplo (o da notificação acima), para abrir sem chamar a IA
   db.aiSummaries = { [SUMMARY_PERIOD]: {
