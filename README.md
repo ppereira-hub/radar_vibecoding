@@ -8,6 +8,7 @@ Protótipo funcional para organizar feedback de clientes em problemas.
 - Revê os comentários antes de guardar: assinala campos em falta e possíveis duplicados.
 - Agrupa comentários em problemas, associa-os a ecrãs do produto e permite juntar problemas.
 - Lista os problemas com filtros por período e estado (Por analisar, Manutenção, Roadmap, Resolvido).
+- No Dashboard, um bloco azul no topo junta o título, o Resumo semanal e o botão Importar feedback. As notificações ficam na barra lateral, ao lado do logo.
 
 ## Como abrir
 
