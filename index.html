@@ -763,6 +763,13 @@
   :root { --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23636a7f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
   [data-theme="dark"] { --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9b1cc' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
   select option { color: var(--text); background: var(--surface); }
+  /* Botões dentro de alertas (13/12, regra da Patrícia): como o "Remover" dos dados fictícios.
+     Contorno e texto na cor do alerta, fundo transparente, sem sombra. Vale para avisos (amarelo) e erros (vermelho). */
+  .banner .btn, .auto-warn .btn, .note .btn, .ai-error .btn {
+    background: transparent; color: inherit; border: 1px solid currentColor; box-shadow: none; font-weight: 600;
+  }
+  .banner .btn:hover, .auto-warn .btn:hover, .note .btn:hover, .ai-error .btn:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+  .note .btn { margin-left: 6px; padding: 3px 10px; }
   /* Select único (13/12, pedido da Patrícia): todos os menus seguem o estilo dos principais (filtros e período):
      pílula branca com borda fina e sombra suave, texto a 500, seta à direita e contorno azul só com o teclado.
      Variante compacta (filtros, tabelas, painel) com a mesma forma, só mais baixa. */
@@ -1229,7 +1236,7 @@ function renderProblems() {
   const n = unassigned().length;
   const banner = n ? `<div class="banner"><span class="banner-icon" aria-hidden="true">${ICON.message}</span>
     <span class="banner-text"><b>${plural(n, 'comentário', 'comentários')} por agrupar</b><span>Junta-os a problemas para aparecerem nesta lista.</span></span>
-    <button class="btn small primary" data-action="go" data-view="agrupar">Agrupar</button></div>` : '';
+    <button class="btn small" data-action="go" data-view="agrupar">Agrupar</button></div>` : '';
 
   // Passo 81: filtros. Primeiro o filtro de ecrã/fluxo…
   // Novo (13/12): pesquisa por título (todas as palavras escritas, sem acentos nem maiúsculas)
@@ -2667,7 +2674,7 @@ function renderModal() {
       ${m.screenSel === '__new' ? `<label class="field"><span>Nome do ecrã ou fluxo</span>
         <input type="text" data-input="assoc-new" value="${esc(m.newName)}" placeholder="Ex.: Checkout / Confirmação"></label>` : ''}
       ${suggest ? `<div class="note" id="assoc-suggest">Já existe «${esc(suggest.name)}».
-        <button class="btn link small" data-action="assoc-use-existing">Usar o existente</button></div>` : ''}
+        <button class="btn small" data-action="assoc-use-existing">Usar o existente</button></div>` : ''}
       <label class="field"><span>Link de referência <span class="muted">(opcional · Figma ou produto)</span></span>
         <input type="text" data-input="assoc-link" value="${esc(m.link)}" placeholder="https://…">
         <div class="hint" id="link-warn" style="color:var(--warn);${linkWarn ? '' : 'display:none'}">O link não começa por "http". Podes guardar na mesma.</div>
