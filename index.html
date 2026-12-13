@@ -2619,9 +2619,11 @@ const actions = {
 
   /* --- D. Navegação --- */
   'go'(el) {
+    const prevView = ui.view;
     ui.view = el.dataset.view;
     ui.openProblemId = null; ui.summaryOpen = false; ui.groupMode = null; ui.importError = ''; ui.csvError = false;
-    [ui.slack, ui.sheets].forEach(st => { if (st.editId) { st.editId = null; st.expanded = false; if (st === ui.slack) st.channel = ''; } });
+    // Ao mudar de ecrã, os formulários do Slack e do Sheets voltam ao início (menos no "Voltar" da revisão)
+    if (!(prevView === 'rever' && ui.view === 'importar')) { resetAutoForm('slack'); resetAutoForm('sheets'); }
     render();
     window.scrollTo(0, 0);
   },
@@ -2657,10 +2659,9 @@ const actions = {
   /* --- E. Importar --- */
   'import-tab'(el) {
     ui.importTab = el.dataset.tab; ui.importError = ''; ui.csvError = false;
+    // 13/12: cada vez que se abre o Slack ou o Google Sheets, o formulário começa vazio (já não carrega a folha da leitura programada)
+    if (ui.importTab === 'slack' || ui.importTab === 'sheets') resetAutoForm(ui.importTab);
     if (ui.importTab === 'slack' && ui.slack.status === 'idle') loadSlackChannels(); else render();
-    // Com leitura automática ligada, lê logo a folha para mostrar as colunas guardadas
-    const first = schedList('sheets')[0];
-    if (ui.importTab === 'sheets' && ui.sheets.status === 'idle' && !ui.sheets.url && first) { ui.sheets.url = first.url; render(); loadSheet(); }
   },
   'sheets-load'() { loadSheet(); },
   'sheets-read'() {
@@ -2824,6 +2825,7 @@ const actions = {
     const from = sch ? ` do Slack #${sch.channelName}` : gs ? ` de ${AUTO_SRC.sheets.listLabel(gs)}` : r.slackMark ? ' do Slack' : r.sheetsMark ? ' do Google Sheets' : '';
     notify('import', `Importação concluída${from}`, `${plural(fresh.length, 'comentário guardado', 'comentários guardados')}, por agrupar.`);
     ui.review = null; ui.pasteDraft = { text: '', channel: '', date: '' };
+    resetAutoForm('slack'); resetAutoForm('sheets');
     ui.view = 'guardado'; render();
     runSchedules();   // se havia outras leituras programadas à espera, segue para a próxima
   },
@@ -3016,7 +3018,14 @@ const changes = {
     render();
   },
   'slack-days'(el) { ui.slack.days = el.value; },
-  'sheets-url'(el) { ui.sheets.url = el.value.trim(); },
+  'sheets-url'(el) {
+    const g = ui.sheets; g.url = el.value.trim();
+    // Outro link: esquece a folha lida (colunas, aviso de leitura programada) até carregares em "Ler folha"
+    if (g.status === 'ready' && g.url !== g.loadedUrl) {
+      const keep = g.url; resetAutoForm('sheets'); g.url = keep; ui.importError = ''; render();
+      const f = document.getElementById('sheets-url'); if (f) { f.focus(); }
+    }
+  },
   'sheets-text-col'(el) { const g = ui.sheets; g.textCol = el.value; if (g.dateCol === g.textCol) g.dateCol = ''; ui.importError = ''; render(); },
   'sheets-date-col'(el) { ui.sheets.dateCol = el.value; render(); },
   'sheets-channel'(el) { ui.sheets.channel = el.value; render(); },
