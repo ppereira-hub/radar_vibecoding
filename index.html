@@ -91,7 +91,7 @@
     --accent: #4f68e8;        /* links ("Ver todos") */
     --accent-ink: #3f55c8;    /* texto sobre fundos azul-claros (AA) */
     --accent-soft: #e9edfe;
-    --danger: #d64545;
+    --danger: #b42828;   /* 13/12 (QA): mais escuro para passar 4,5:1 sobre o rosa */
     --danger-soft: #fdeeee;
     --warn: #b8660f;
     --warn-soft: #fdf1dc;
@@ -480,6 +480,9 @@
   .search-pill:focus-within { border-color: var(--accent); }
   tr.clickable:hover td { background: var(--hover); }
   .p-title { font-weight: 500; }
+  /* Títulos que recebem o foco ao mudar de ecrã (teclado e leitores de ecrã), sem anel visível */
+  [data-focus-target]:focus { outline: none; }
+  .cal-day:disabled { opacity: .3; cursor: default; }
   /* Textos longos sem espaços (ex.: um link colado) partem a linha em vez de alargar a página (QA 13/12) */
   .p-title, .cell-text, .evidence p, .report-item > div, .result-btn, .notif-body, .sub { overflow-wrap: anywhere; }
   .p-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
@@ -728,6 +731,17 @@
     .demo-badge { display: flex; order: 10; flex-basis: 100%; margin: 0; }
     .main { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
     #toast-root { bottom: calc(84px + env(safe-area-inset-bottom)); width: calc(100% - 32px); }
+    /* Rever em cartões: texto, canal, data e avisos sempre visíveis (QA 13/12) */
+    .review-table thead { display: none; }
+    .review-table, .review-table tbody { display: block; }
+    .review-table tr { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr); gap: 8px 10px; padding: 14px 14px; border-bottom: 1px solid var(--line); }
+    .review-table td { display: block; padding: 0 !important; border: 0 !important; min-width: 0 !important; }
+    .review-table td:first-child { grid-column: 1; grid-row: 1; padding-top: 2px !important; }
+    .review-table td.cell-channel { grid-column: 2; } .review-table td.cell-date { grid-column: 3; }
+    .review-table td.cell-text { grid-column: 2 / 4; max-width: none; }
+    .review-table td.cell-link, .review-table td.cell-warn { grid-column: 2 / 4; }
+    .review-table td.empty { display: none; }
+    .review-table select, .review-table input[type=text] { width: 100%; }
     /* A barra de comentários selecionados fica acima da barra inferior (QA 13/12) */
     .action-bar { bottom: calc(84px + env(safe-area-inset-bottom)); }
     .toast { max-width: 100%; }
@@ -1242,7 +1256,7 @@ function notifBell() {
     return `<button class="notif-item ${x.read ? '' : 'unread'}" data-action="notif-open" data-id="${x.id}">
         <span class="notif-icon t-${T.tint}">${T.icon()}</span>
         <span class="notif-body"><b>${esc(x.title)}</b>${x.text ? `<span class="muted small">${esc(x.text)}</span>` : ''}
-          <span class="notif-meta">${fmtAgo(x.at)} · ${T.cta}</span></span>
+          <span class="notif-meta">${fmtAgo(x.at)} · ${x.type === 'import' && (x.go === 'problemas' || !unassigned().length) ? 'Ver problemas' : T.cta}</span></span>
         ${x.read ? '' : '<span class="notif-dot" aria-label="Não lida"></span>'}
       </button>`;
   }).join('');
@@ -1268,7 +1282,7 @@ function periodPicker(extra = '') {
 // no computador abre o calendário do browser, no telemóvel abre a folha com o calendário do Radar.
 function dateField(id, value) {
   return `<div class="date-pill">${ICON.cal}<span class="date-text ${value ? '' : 'muted'}">${value ? isoToDmy(value) : 'Escolhe a data'}</span>
-    <input type="date" class="date-native" id="${id}" value="${esc(value || '')}"></div>`;
+    <input type="date" class="date-native" id="${id}" max="${localIso(new Date())}" value="${esc(value || '')}"></div>`;
 }
 const importButton = () => `<button class="btn primary" data-action="go" data-view="importar">${ICON.upload} Importar comentários</button>`;
 function topActions() {
@@ -1636,7 +1650,7 @@ function renderDashboard() {
     <div><h2>Visão geral</h2><p class="sub">Números e tendências do período escolhido.</p></div>
     ${periodPicker()}
   </header>`;
-  if (!hasReports) return head + emptyStart();
+  if (!hasReports) return `<header class="page-head"><div><h2>Visão geral</h2><p class="sub">Os números aparecem aqui depois de importares os primeiros comentários.</p></div></header>` + emptyStart();
 
   const N = ui.period === 'all' ? null : Number(ui.period);
   const periodText = PERIODS.find(p => p[0] === ui.period)[1].toLowerCase();
@@ -1790,7 +1804,7 @@ function renderDashboard() {
     return `<div class="hrow" style="cursor:default;grid-template-columns:auto minmax(0,1fr) auto">
       <span class="sched-icon" title="${A.name}">${A.icon}</span>
       <span style="min-width:0"><span class="h-title" style="display:block">${esc(A.listLabel(sch))}</span>
-      <span class="muted small">Última: ${last} · Próxima: ${next}</span></span>
+      <span class="muted small">${sch.lastError ? `Falhou: ${fmtDateTime(new Date(sch.lastError.at).getTime() / 1000)} · Última com sucesso: ${last}` : `Última: ${last}`} · Próxima: ${next}</span></span>
       ${sch.lastError ? '<span class="chip error">Falhou</span>' : sch.paused ? '<span class="chip neutral">Em pausa</span>' : isReading(sch.id) ? '<span class="chip on">A ler…</span>' : ''}</div>`;
   }).join('');
   const schedCard = `<section class="dcard span-6">
@@ -2065,7 +2079,8 @@ function fmtDateTime(sec) {
   return `${isoToDmy(localIso(t))} às ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
 }
 function slackRows(msgs) {
-  return msgs.map(m => ({ text: m.text, channel: 'Slack', date: isoToDmy(localIso(new Date(m.ts * 1000))), link: m.link || '' }));
+  return msgs.filter(m => String(m.text || '').trim())   // 13/12 (QA): entradas no canal, ficheiros sem texto, etc.
+    .map(m => ({ text: m.text, channel: 'Slack', date: isoToDmy(localIso(new Date(m.ts * 1000))), link: m.link || '' }));
 }
 
 // auto = true quando corre sozinha ao abrir o Radar (só se estiver em atraso e sem mostrar erros grandes)
@@ -2425,17 +2440,17 @@ function renderReview() {
   const rows = r.rows.map(row => {
     // Se o canal não está na lista, mostramos o valor original para a pessoa perceber o que veio no ficheiro
     const unknown = row.channel && !CHANNELS.includes(row.channel);
-    return `<tr class="${row.selected ? '' : 'excluded'}">
+    return `<tr id="rv-${row.id}" class="${row.selected ? '' : 'excluded'} ${row.errors.length ? 'has-error' : ''}">
       <td><input type="checkbox" data-change="review-check" data-id="${row.id}" ${row.selected ? 'checked' : ''} aria-label="Incluir comentário"></td>
       <td class="cell-text">${row.text ? esc(row.text) : '<span class="unknown">(vazio)</span>'}</td>
-      <td style="min-width:150px"><select data-change="review-channel" data-id="${row.id}">
+      <td class="cell-channel" style="min-width:150px"><select data-change="review-channel" data-id="${row.id}" aria-label="Canal">
         <option value="">Escolhe</option>
         ${unknown ? `<option selected value="${esc(row.channel)}">${esc(row.channel)} (?)</option>` : ''}
         ${CHANNELS.map(c => `<option ${row.channel === c ? 'selected' : ''}>${c}</option>`).join('')}
       </select></td>
-      <td style="min-width:120px"><input type="text" data-change="review-date" data-id="${row.id}" value="${esc(row.date)}" placeholder="DD/MM/AAAA"></td>
-      <td>${row.link ? `<a class="truncate" href="${esc(row.link)}" target="_blank" rel="noopener">${esc(row.link)}</a>` : '<span class="muted">—</span>'}</td>
-      <td>${row.errors.map(e => `<span class="chip error">${e}</span>`).join('')}${row.warnings.map(w => `<span class="chip warn">${w}</span>`).join('')}</td>
+      <td class="cell-date" style="min-width:120px"><input type="text" data-change="review-date" data-id="${row.id}" value="${esc(row.date)}" placeholder="DD/MM/AAAA" aria-label="Data"></td>
+      <td class="cell-link ${row.link ? '' : 'empty'}">${row.link ? `<a class="truncate" href="${esc(row.link)}" target="_blank" rel="noopener">${esc(row.link)}</a>` : '<span class="muted">—</span>'}</td>
+      <td class="cell-warn ${row.errors.length || row.warnings.length ? '' : 'empty'}">${row.errors.map(e => `<span class="chip error">${e}</span>`).join('')}${row.warnings.map(w => `<span class="chip warn">${w}</span>`).join('')}</td>
     </tr>`;
   }).join('');
 
@@ -2643,7 +2658,7 @@ function renderPanel() {
   const evidence = shown.map(r => `<div class="evidence">
       <p>${esc(r.text)}</p>
       <div class="meta"><span class="chip neutral">${esc(r.channel)}</span> ${r.date ? isoToDmy(r.date) : 'Sem data'}
-        ${r.link ? ` · <a href="${esc(r.link)}" target="_blank" rel="noopener">Abrir fonte ↗</a>` : ''}</div>
+        ${safeLink(r.link) ? ` · <a href="${esc(safeLink(r.link))}" target="_blank" rel="noopener">Abrir fonte ↗</a>` : ''}</div>
       ${ui.moveFor === r.id ? (others.length
         ? `<div class="move-box"><select id="move-target">${others.map(o => `<option value="${o.id}">${esc(o.title)}</option>`).join('')}</select>
            <button class="btn small primary" data-action="move-confirm" data-id="${r.id}">Mover</button>
@@ -2659,15 +2674,15 @@ function renderPanel() {
     <div class="panel-head"><span class="muted small">Problema</span>
       <button class="icon-btn" data-action="close-panel" aria-label="Fechar">${ICON.close}</button></div>
     <div class="panel-body">
-      <textarea class="title-input" rows="1" data-change="edit-title" data-input="title-size" aria-label="Título do problema">${esc(p.title)}</textarea>
+      <textarea class="title-input" rows="1" maxlength="200" data-change="edit-title" data-input="title-size" aria-label="Título do problema">${esc(p.title)}</textarea>
       <dl class="meta-grid">
         <dt>Ecrã / fluxo</dt>
         <dd class="row">${screenName(p.screenId) ? esc(screenName(p.screenId)) : '<span class="unknown">Por identificar</span>'}
           <button class="btn link small" data-action="open-associate" data-id="${p.id}">Editar</button></dd>
         <dt>Referência</dt>
-        <dd>${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">Abrir link ↗</a>` : '<span class="muted">Sem link</span>'}</dd>
+        <dd>${safeLink(p.link) ? `<a href="${esc(safeLink(p.link))}" target="_blank" rel="noopener">Abrir link ↗</a>` : '<span class="muted">Sem link</span>'}</dd>
         <dt>Estado</dt>
-        <dd><select data-change="edit-status" class="status ${STATUS_CLASS[p.status]}" style="border:none">
+        <dd><select data-change="edit-status" aria-label="Estado" class="status ${STATUS_CLASS[p.status]}" style="border:none">
           ${STATUSES.map(st => `<option ${p.status === st ? 'selected' : ''}>${st}</option>`).join('')}</select></dd>
         <dt>Comentários</dt>
         <dd><b>${s.inPeriod}</b> no período (${periodLabel}) · ${s.total} no total${s.undated ? ` · <span class="muted">${s.undated} sem data</span>` : ''}</dd>
@@ -2706,11 +2721,11 @@ function renderModal() {
     const n = ui.selected.size;
     root.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true">
       <h2>Criar problema</h2>
-      <p class="sub" style="margin-bottom:16px">${n ? `${plural(n, 'comentário selecionado vai', 'comentários selecionados vão')} ficar associados a este problema.`
+      <p class="sub" style="margin-bottom:16px">${n ? `${n === 1 ? '1 comentário selecionado vai ficar associado' : `${n} comentários selecionados vão ficar associados`} a este problema.`
         : 'Sem comentários selecionados: o problema é criado vazio e podes juntar-lhe comentários depois.'}</p>
       <form data-submit="create-problem" novalidate>
         <label class="field"><span>Título do problema</span>
-          <input type="text" id="new-title" value="${esc(m.title)}" placeholder="Ex.: Não é claro se a fatura foi emitida"></label>
+          <input type="text" id="new-title" maxlength="200" value="${esc(m.title)}" placeholder="Ex.: Não é claro se a fatura foi emitida"></label>
         ${m.error ? `<p class="err">${m.error}</p>` : ''}
         <div class="foot">
           <button class="btn" type="button" data-action="close-modal">Cancelar</button>
@@ -2843,20 +2858,33 @@ function parseCSV(text, forceSep) {
   // O Google Sheets usa sempre vírgula (forceSep); nos ficheiros, adivinhamos pela primeira linha
   const sep = forceSep || (first.split(';').length > first.split(',').length ? ';' : ',');
   const rows = []; let row = [], field = '', quoted = false;
+  // 13/12 (QA): guarda a linha onde abriram aspas que não fecham (ou fecham a meio de um campo),
+  // para avisar em vez de juntar várias linhas num só comentário
+  let line = 1, quoteLine = 0, badLine = 0;
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
     if (quoted) {
-      if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else quoted = false; }
-      else field += c;
-    } else if (c === '"') quoted = true;
+      if (c === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; }
+        else {
+          quoted = false;
+          const nx = text[i + 1];
+          if (nx !== undefined && nx !== sep && nx !== '\n' && nx !== '\r' && !badLine) badLine = quoteLine;
+        }
+      } else { if (c === '\n') line++; field += c; }
+    } else if (c === '"') { quoted = true; quoteLine = line; }
     else if (c === sep) { row.push(field); field = ''; }
     else if (c === '\n' || c === '\r') {
       if (c === '\r' && text[i + 1] === '\n') i++;
+      line++;
       row.push(field); rows.push(row); row = []; field = '';
     } else field += c;
   }
+  if (quoted && !badLine) badLine = quoteLine;
   if (field !== '' || row.length) { row.push(field); rows.push(row); }
-  return rows.filter(r => r.some(v => v.trim() !== ''));  // ignora linhas vazias
+  const out = rows.filter(r => r.some(v => v.trim() !== ''));  // ignora linhas vazias
+  out.badQuoteLine = badLine;
+  return out;
 }
 
 
@@ -2874,14 +2902,27 @@ function validateRows(initial) {
     else if (!CHANNELS.includes(row.channel)) row.errors.push('Canal desconhecido');
     if (row.date && !dmyToIso(row.date)) row.errors.push('Data não reconhecida');            // passo 41
     if (!row.date) row.warnings.push('Sem data: não entra nas contagens por período');       // passo 42
+    else if (dmyToIso(row.date) && dmyToIso(row.date) > localIso(new Date())) row.warnings.push('Data no futuro');
+    if (row.badLink) row.warnings.push('Link ignorado: só links http ou https');
     const key = norm(row.text) + '|' + row.channel;                                          // passo 43
     if (row.text.trim() && seen.has(key)) { row.warnings.push('Possível duplicado'); if (initial) row.selected = false; }
     seen.add(key);  // também compara com as linhas anteriores deste lote
   });
 }
 
+// 13/12 (QA): o browser guarda poucos MB; acima disto o ecrã congela e a gravação falha
+const MAX_IMPORT_ROWS = 5000;
+// Só aceitamos links http(s): um "javascript:" num CSV ou numa mensagem não pode virar link
+function safeLink(u) { u = String(u || '').trim(); return /^https?:\/\//i.test(u) ? u : ''; }
+// Canal escrito de outra forma ("email", "INQUERITO") → o nome da lista
+function matchChannel(c) { const n = norm(c); return CHANNELS.find(x => norm(x) === n) || c; }
+// Datas AAAA-MM-DD (Google Sheets, sistemas) → DD/MM/AAAA
+function toDmy(d) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || '').trim()); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(d || '').trim(); }
 function startReview(rows, extra) {
-  ui.review = { rows: rows.map(r => ({ id: uid(), selected: true, ...r })), msg: '', ...extra };
+  ui.review = { rows: rows.map(r => {
+    const link = safeLink(r.link);
+    return { id: uid(), selected: true, ...r, channel: matchChannel(r.channel), date: toDmy(r.date), link, badLink: !!(r.link && !link) };
+  }), msg: '', ...extra };
   validateRows(true);
   ui.view = 'rever';
   ui.importError = ''; ui.csvError = false;
@@ -3139,7 +3180,17 @@ const actions = {
     const r = ui.review;
     const sel = r.rows.filter(x => x.selected);
     const invalid = sel.filter(x => x.errors.length);
-    if (invalid.length) { r.msg = `${plural(invalid.length, 'linha', 'linhas')} por corrigir`; render(); return; } // passo 49
+    if (invalid.length) {   // passo 49; 13/12 (QA): leva à primeira linha com erro
+      r.msg = `${plural(invalid.length, 'linha', 'linhas')} por corrigir`; render();
+      const tr = document.getElementById('rv-' + invalid[0].id);
+      if (tr) {
+        tr.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        const er = invalid[0].errors.join(' ');
+        const f = tr.querySelector(/canal/i.test(er) ? 'select' : /data/i.test(er) ? 'input[type=text]' : 'input[type=checkbox]');
+        if (f) f.focus({ preventScroll: true });
+      }
+      return;
+    }
     const now = new Date().toISOString();
     const fresh = sel.map(x => ({ id: uid(), text: x.text.trim(), channel: x.channel, date: x.date ? dmyToIso(x.date) : null,
                                   link: x.link || '', problemId: null, importedAt: now }));   // passo 51: sem problema
@@ -3154,7 +3205,7 @@ const actions = {
     db.reports = db.reports.concat(fresh);
     if (!saveDb()) {  // passo 50: erro ao guardar → mantém o ecrã e os dados
       db.reports = before; if (sch) sch.lastFetch = prevFetch; if (gs) Object.assign(gs, prevGs);
-      r.msg = 'Não foi possível guardar. Os teus dados não se perderam, tenta de novo.';
+      r.msg = 'Não há espaço no browser para guardar estes comentários. Desmarca alguns ou importa menos de cada vez. Nada se perdeu.';
       render(); return;
     }
     ui.saveResult = { saved: fresh.length, excluded: r.rows.length - fresh.length };
@@ -3428,12 +3479,21 @@ const changes = {
       try { text = new TextDecoder('utf-8', { fatal: true }).decode(reader.result); }
       catch (e) { text = new TextDecoder('windows-1252').decode(reader.result); }
       const rows = parseCSV(text);
+      if (rows.badQuoteLine) {
+        ui.importError = `A linha ${rows.badQuoteLine} do ficheiro tem aspas (") por fechar. Corrige essa linha e carrega o ficheiro de novo.`;
+        render(); return;
+      }
       // As 4 primeiras colunas têm de ser as do modelo; colunas a mais (ex.: as do Exportar CSV) são ignoradas
       const header = (rows[0] || []).slice(0, 4).map(h => h.trim().toLowerCase()).join(',');
       if (header !== 'texto,canal,data,link') {                                     // passos 35–36
         ui.importError = 'O ficheiro não segue o modelo'; ui.csvError = true; render(); return;
       }
       if (rows.length < 2) { ui.importError = 'O ficheiro não tem comentários'; render(); return; }
+      // 13/12 (QA): ficheiros enormes congelavam o ecrã e não cabiam no browser
+      if (rows.length - 1 > MAX_IMPORT_ROWS) {
+        ui.importError = `O ficheiro tem ${(rows.length - 1).toLocaleString('pt-PT')} linhas. Divide-o em ficheiros com até ${MAX_IMPORT_ROWS.toLocaleString('pt-PT')} linhas.`;
+        render(); return;
+      }
       // Passo 37: lê as linhas
       startReview(rows.slice(1).map(r => ({ text: (r[0] || '').trim(), channel: (r[1] || '').trim(), date: (r[2] || '').trim(), link: (r[3] || '').trim() })));
     };
@@ -3555,7 +3615,8 @@ function renderCalendar() {
   for (let i = 0; i < first; i++) cells += '<span></span>';
   for (let d = 1; d <= days; d++) {
     const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-    cells += `<button class="cal-day ${iso === sel ? 'on' : ''} ${iso === today ? 'today' : ''}" data-sheet-day="${iso}" aria-label="${d} de ${MONTHS_PT[m]} de ${y}" aria-pressed="${iso === sel}">${d}</button>`;
+    // 13/12 (QA): os comentários não podem ter datas no futuro
+    cells += `<button class="cal-day ${iso === sel ? 'on' : ''} ${iso === today ? 'today' : ''}" ${iso > today ? 'disabled' : ''} data-sheet-day="${iso}" aria-label="${d} de ${MONTHS_PT[m]} de ${y}" aria-pressed="${iso === sel}">${d}</button>`;
   }
   return `<div class="cal">
     <div class="cal-head"><button class="icon-btn" data-sheet-nav="-1" aria-label="Mês anterior">‹</button>
@@ -3751,6 +3812,109 @@ function loadDemo() {
 
 
 /* =====================================================================
+   PARTE 9B — FOCO DO TECLADO E BOTÃO RETROCEDER (QA 13/12)
+   O ecrã é redesenhado a cada ação, por isso o foco perdia-se e voltava ao
+   início da página. Aqui o foco volta ao mesmo botão, ou vai para o título
+   do ecrã novo; o painel e as janelas prendem o foco e devolvem-no ao fechar.
+   O endereço passa a ter #dashboard, #problemas… para o Retroceder funcionar.
+   ===================================================================== */
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]):not(.date-native), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+function focusKey(el) {
+  if (!el || el === document.body || !el.tagName) return null;
+  if (el.id) return '#' + CSS.escape(el.id);
+  const parts = ['data-action', 'data-view', 'data-id', 'data-tab', 'data-change', 'data-value', 'data-src']
+    .filter(k => el.hasAttribute(k)).map(k => `[${k}="${CSS.escape(el.getAttribute(k))}"]`);
+  return parts.length ? el.tagName.toLowerCase() + parts.join('') : null;
+}
+function focusLost() { const a = document.activeElement; return !a || a === document.body || !document.contains(a); }
+function focusEl(el) { if (el) el.focus({ preventScroll: true }); return !!el; }
+function focusByKey(key, within) {
+  if (!key) return false;
+  try { return focusEl([...(within || document).querySelectorAll(key)].find(e => e.getClientRects().length)); } catch (e) { return false; }
+}
+function focusScreen() {
+  const app = document.getElementById('app');
+  if (!session.email || !db || !db.team) return focusEl(app.querySelector('input:not([type=hidden]), .btn.primary'));
+  const h = app.querySelector('main h1');
+  if (h) { h.setAttribute('tabindex', '-1'); h.setAttribute('data-focus-target', ''); return focusEl(h); }
+  return false;
+}
+let lastScreen = null, panelOpener = null, modalOpener = null;
+const screenKey = () => !session.email ? 'auth-' + ui.auth.step : !db || !db.team ? 'setup' : ui.view;
+
+const paintApp = render;
+render = function () {
+  const key = focusKey(document.activeElement);
+  paintApp();
+  syncHistory();
+  const now = screenKey(), changed = lastScreen !== null && now !== lastScreen;
+  lastScreen = now;
+  if (!focusLost() || ui.modal || document.getElementById('panel').classList.contains('open')) return;
+  if (changed) { focusScreen(); return; }
+  if (!key || focusByKey(key)) return;
+  if (key.includes('notif')) focusByKey('button[data-action="notif-toggle"]');
+  else focusScreen();   // o botão usado desapareceu (ex.: "Experimentar com dados fictícios")
+};
+const paintPanel = renderPanel;
+renderPanel = function () {
+  const panel = document.getElementById('panel');
+  const wasOpen = panel.classList.contains('open'), inPanel = panel.contains(document.activeElement);
+  const key = focusKey(document.activeElement);
+  paintPanel();
+  const isOpen = panel.classList.contains('open');
+  if (!wasOpen && isOpen) { panelOpener = key; focusEl(panel.querySelector('[data-action=close-panel]')); }
+  else if (wasOpen && !isOpen) {
+    if (!ui.modal && (inPanel || focusLost())) focusByKey(panelOpener) || focusScreen();
+    panelOpener = null;
+  } else if (isOpen && !ui.modal && focusLost()) focusByKey(key, panel) || focusEl(panel.querySelector('[data-action=close-panel]'));
+};
+const paintModal = renderModal;
+renderModal = function () {
+  const root = document.getElementById('modal-root');
+  const wasOpen = !!root.querySelector('.modal'), key = focusKey(document.activeElement);
+  paintModal();
+  const box = root.querySelector('.modal');
+  if (!wasOpen && box) { modalOpener = key; focusEl(box.querySelector('input:not([type=hidden]), textarea, select') || box.querySelector('[data-action=close-modal]') || box.querySelector(FOCUSABLE)); }
+  else if (wasOpen && !box) {
+    if (focusLost()) focusByKey(modalOpener) || focusEl(document.querySelector('#panel.open [data-action=close-panel]'));
+    modalOpener = null;
+  } else if (box && focusLost()) focusByKey(key, box) || focusEl(box.querySelector(FOCUSABLE));
+};
+// O Tab fica dentro da janela aberta (ou do painel) até a fecharem
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Tab' || sheet) return;
+  const panel = document.getElementById('panel');
+  const box = ui.modal ? document.querySelector('#modal-root .modal') : panel.classList.contains('open') ? panel : null;
+  if (!box) return;
+  const f = [...box.querySelectorAll(FOCUSABLE)].filter(x => x.getClientRects().length);
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1], a = document.activeElement;
+  if (!box.contains(a)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+  else if (e.shiftKey && a === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
+});
+
+// Retroceder e Avançar do browser mudam de ecrã dentro do RadarReviews
+const VIEW_HASH = { dashboard: 'dashboard', problemas: 'problemas', agrupar: 'comentarios', importar: 'importar', rever: 'importar', guardado: 'importar' };
+const HASH_VIEW = { dashboard: 'dashboard', problemas: 'problemas', comentarios: 'agrupar', importar: 'importar' };
+let fromHistory = false;
+function syncHistory() {
+  if (!session.email || !db || !db.team) return;
+  const h = '#' + (VIEW_HASH[ui.view] || 'dashboard');
+  if (location.hash === h) return;
+  try { (fromHistory || !location.hash ? history.replaceState : history.pushState).call(history, null, '', h); } catch (e) {}
+}
+window.addEventListener('popstate', () => {
+  const v = HASH_VIEW[location.hash.slice(1)];
+  if (!v || !session.email || !db || !db.team) return;
+  if (VIEW_HASH[ui.view] === VIEW_HASH[v]) return;
+  ui.modal = null;
+  fromHistory = true;
+  try { actions.go({ dataset: { view: v } }); } finally { fromHistory = false; }
+});
+
+
+/* =====================================================================
    PARTE 11 — ARRANQUE
    Se já havia uma sessão iniciada neste browser, entra diretamente.
    ===================================================================== */
@@ -3760,6 +3924,9 @@ function loadDemo() {
   if (saved) {
     session.email = saved;
     db = loadAccount(saved) || { team: null, reports: [], problems: [], screens: [], demo: false };
+    // Recarregar a página mantém o ecrã em que estavas (#problemas, #comentarios…)
+    const v = HASH_VIEW[location.hash.slice(1)];
+    if (v) ui.view = v;
   }
   render();
   if (session.email) runSchedules();   // leituras agendadas (Slack, Google Sheets), se estiverem em atraso
