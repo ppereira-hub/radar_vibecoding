@@ -5,6 +5,7 @@ Protótipo funcional para juntar o feedback dos clientes, vindo de vários canai
 - **Site:** https://radar-vibecoding.netlify.app
 - **Código:** um único `index.html` (HTML, CSS e JavaScript, sem frameworks) e três Netlify Edge Functions em `netlify/edge-functions/`.
 - **Dados:** guardados no browser (localStorage), separados por email. Não há servidor nem base de dados.
+- **Pitch e motion da app:** [pasta no Google Drive](https://drive.google.com/drive/folders/1EIPMpPtbUljiTLxMqfxlKvu1IOh_7g_n?usp=drive_link) com o pitch e o vídeo em motion do RadarReviews.
 
 ## Ecrãs
 
