@@ -629,6 +629,52 @@
     .methods, .grid-2 { grid-template-columns: 1fr; }
     .hide-sm { display: none; }
   }
+
+  /* ---------- 13b. TELEMÓVEL (13/12) ----------
+     Menu numa barra fixa no fundo (padrão das apps móveis) e lista de problemas em cartões, sem scroll horizontal. */
+  @media (max-width: 820px) {
+    .sidebar { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--surface); flex-wrap: wrap; row-gap: 8px; box-shadow: 0 4px 16px rgba(31,37,64,.06); border-bottom: 1px solid var(--line); }
+    .demo-badge { padding: 4px 4px 4px 12px; }
+    .head-actions { flex-wrap: wrap; width: 100%; }
+    .head-actions .select-pill { flex: 1 1 auto; }
+    .brand > div { display: block; }
+    .brand > div .team { display: none; }
+    .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 19; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+           padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); overflow: visible;
+           background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgba(31,37,64,.08); }
+    .nav-item { position: relative; flex-direction: column; gap: 3px; padding: 7px 2px 6px; font-size: 11.5px; font-weight: 500;
+                border-radius: 12px; justify-content: center; align-items: center; text-align: center; min-height: 52px; }
+    .nav-item svg { width: 22px; height: 22px; }
+    .nav-item:hover { background: none; }
+    .nav-item.active { background: none; box-shadow: none; color: var(--accent); font-weight: 600; }
+    .nav-item.active svg { color: var(--accent); }
+    .nav-item.active::before { content: ""; position: absolute; top: -6px; left: 30%; right: 30%; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
+    .nav-count { position: absolute; top: 2px; left: calc(50% + 6px); margin: 0; min-width: 18px; height: 18px; padding: 0 5px; font-size: 10.5px; }
+    .demo-badge { display: flex; order: 10; flex-basis: 100%; margin: 0; }
+    .main { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+    #toast-root { bottom: calc(84px + env(safe-area-inset-bottom)); width: calc(100% - 32px); }
+    .toast { max-width: 100%; }
+
+    /* Problemas: cada linha passa a cartão (título e estado em cima, ecrã e comentários por baixo) */
+    .problems-card { background: none; box-shadow: none; border: 0; padding: 0; }
+    .problems-table, .problems-table tbody { display: block; }
+    .problems-table thead { display: none; }
+    .problems-table tr { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: start;
+                         background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); padding: 14px 16px; margin-bottom: 10px; }
+    .problems-table td { display: block; padding: 0; border: 0; background: none !important; }
+    .problems-table td:first-child { grid-column: 1; grid-row: 1; }
+    .problems-table .c-status { grid-column: 2; grid-row: 1; }
+    .problems-table .c-screen { grid-column: 1 / -1; font-size: 13px; color: var(--text-2); }
+    .problems-table .c-count { grid-column: 1 / -1; font-size: 13px; color: var(--text-2); }
+    .problems-table .c-count::before { content: attr(data-label) " "; color: var(--muted); }
+    .problems-table tr.clickable:hover { background: var(--surface); }
+    .problems-table tr.clickable:focus-visible { outline-offset: 2px; }
+    .filters { flex-wrap: wrap; width: 100%; }
+    .filters .search-pill { flex: 1 1 100%; }
+    .filters select { flex: 1 1 0; min-width: 0; }
+    .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 4px 16px 10px; width: calc(100% + 32px); }
+    .tab { flex: none; }
+  }
   /* Selects (13/12): seta própria com espaço à direita, para o texto e a seta não ficarem cortados em nenhum select.
      Fica no fim para ganhar às regras de padding e background de cada componente. */
   select:not([multiple]) {
@@ -1137,13 +1183,13 @@ function renderProblems() {
     else count = `<b>${s.inPeriod}</b>${s.undated ? ` <span class="muted small">+${s.undated} sem data</span>` : ''}`; // passo 84
     return `<tr class="clickable" data-action="open-problem" data-id="${p.id}" tabindex="0" aria-label="Abrir ${esc(p.title)}">
       <td><div class="p-title">${esc(p.title)}</div><div class="p-sub">${plural(s.total, 'comentário', 'comentários')} no total</div></td>
-      <td>${screen ? esc(screen) : '<span class="unknown">Por identificar</span>'}</td>
-      <td>${count}</td>
-      <td><span class="status ${STATUS_CLASS[p.status]}">${p.status}</span></td>
+      <td class="c-screen">${screen ? esc(screen) : '<span class="unknown">Por identificar</span>'}</td>
+      <td class="c-count" data-label="Comentários (${periodLabel}):">${count}</td>
+      <td class="c-status"><span class="status ${STATUS_CLASS[p.status]}">${p.status}</span></td>
     </tr>`;
   }).join('');
 
-  return head + banner + toolbar + `<div class="card"><table>
+  return head + banner + toolbar + `<div class="card problems-card"><table class="problems-table">
     <thead><tr><th>Problema</th><th>Ecrã / fluxo</th><th>Comentários (${periodLabel})</th><th>Estado</th></tr></thead>
     <tbody>${rows}</tbody></table></div>`;
 }
