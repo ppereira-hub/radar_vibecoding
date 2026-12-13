@@ -36,8 +36,6 @@
   function currentTheme() { return savedTheme() || (systemDark && systemDark.matches ? 'dark' : 'light'); }
   function applyTheme(t) { document.documentElement.dataset.theme = t; }
   applyTheme(currentTheme());
-  // Variação do mini hero para comparar: ?hero=forte (azul cheio). Sem parâmetro, usa a suave.
-  if (new URLSearchParams(location.search).get('hero') === 'forte') document.documentElement.dataset.hero = 'forte';
   // Sem escolha guardada, acompanha o sistema se ele mudar (ex.: modo automático à noite)
   if (systemDark && systemDark.addEventListener) systemDark.addEventListener('change', () => {
     if (!savedTheme()) { applyTheme(currentTheme()); if (typeof render === 'function') render(); }
@@ -70,11 +68,11 @@
     --glass-strong: rgba(255,255,255,.9);
     --sidebar-bg: linear-gradient(180deg, rgba(255,255,255,.7) 0%, rgba(255,255,255,.35) 100%);
     --page-bg: linear-gradient(160deg, #e3eafb 0%, #eef2fa 38%, #f6f7fb 100%);
-    /* Mini hero: variação suave por defeito; a forte (azul cheio) fica em ?hero=forte */
-    --hero-bg: linear-gradient(120deg, #d6dfff 0%, #e3e9ff 55%, #ece6ff 100%);
-    --hero-line: rgba(79,104,232,.30);
-    --hero-orb: radial-gradient(circle, rgba(79,104,232,.16), rgba(79,104,232,0) 70%);
-    --hero-shadow: 0 10px 28px rgba(79,104,232,.14);
+    /* Mini hero do Dashboard: azul cheio com texto branco */
+    --hero-bg: linear-gradient(120deg, #3a4fc4 0%, #4f68e8 55%, #6352d9 100%);
+    --hero-line: transparent;
+    --hero-orb: radial-gradient(circle, rgba(255,255,255,.22), rgba(255,255,255,0) 70%);
+    --hero-shadow: 0 14px 34px rgba(58,79,196,.30);
     --warn-bg: #fff6df;  --warn-ink: #6b4e08;
     --border: #edf0f6;
     --line: #e1e6f0;          /* linhas divisórias e contornos */
@@ -115,25 +113,14 @@
      Ativa-se com <html data-theme="dark">. A escolha fica guardada no browser;
      na primeira visita segue a preferência do sistema (prefers-color-scheme).
      Contrastes verificados (AA): texto #e8eaf3 sobre cartão 13,6:1; texto secundário #a3a9c0 6,1:1 ou mais. */
-  [data-hero="forte"] {
-    --hero-bg: linear-gradient(120deg, #3a4fc4 0%, #4f68e8 55%, #6352d9 100%);
-    --hero-line: transparent;
-    --hero-orb: radial-gradient(circle, rgba(255,255,255,.22), rgba(255,255,255,0) 70%);
-    --hero-shadow: 0 14px 34px rgba(58,79,196,.30);
-  }
-  [data-hero="forte"][data-theme="dark"] {
-    --hero-bg: linear-gradient(120deg, #2c3a96 0%, #3a4fc4 55%, #4a3fae 100%);
-    --hero-line: rgba(154,171,255,.25);
-    --hero-orb: radial-gradient(circle, rgba(255,255,255,.14), rgba(255,255,255,0) 70%);
-  }
   [data-theme="dark"] {
     color-scheme: dark;
     --page: #0f1220;
     --page-bg: linear-gradient(160deg, #161b33 0%, #10142a 40%, #0d1020 100%);
-    --hero-bg: linear-gradient(120deg, #2a3570 0%, #242c5c 55%, #2b2658 100%);
-    --hero-line: rgba(154,171,255,.32);
-    --hero-orb: radial-gradient(circle, rgba(154,171,255,.16), rgba(154,171,255,0) 70%);
-    --hero-shadow: 0 10px 28px rgba(0,0,0,.30);
+    --hero-bg: linear-gradient(120deg, #2c3a96 0%, #3a4fc4 55%, #4a3fae 100%);
+    --hero-line: rgba(154,171,255,.25);
+    --hero-orb: radial-gradient(circle, rgba(255,255,255,.14), rgba(255,255,255,0) 70%);
+    --hero-shadow: 0 14px 34px rgba(0,0,0,.35);
     --bg: #161a2b;
     --surface: #1a1f33;
     --panel: #141829;
@@ -221,8 +208,14 @@
   /* Menu lateral: vidro claro sobre o fundo azulado, fixo ao fazer scroll */
   .sidebar { width: 248px; flex-shrink: 0; background: var(--sidebar-bg);
              backdrop-filter: blur(12px); border-right: 1px solid var(--glass-strong); color: var(--text);
-             padding: 28px 18px 20px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+             padding: 28px 18px 20px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; z-index: 20; }
   .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; margin-bottom: 22px; }
+  /* Linha do logo: Radar à esquerda, sino das notificações à direita */
+  .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 22px; }
+  .brand-row .brand { margin-bottom: 0; min-width: 0; }
+  .brand-row .notif-btn { width: 38px; height: 38px; }
+  .brand-row .notif-btn svg { width: 18px; height: 18px; }
+  .brand-row .notif-pop { right: auto; left: 0; }
   .brand svg { width: 28px; height: 28px; flex-shrink: 0; }
   .brand-name { font-weight: 700; font-size: 17px; letter-spacing: -.01em; }
   .team { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
@@ -248,19 +241,20 @@
   .side-out { border: none; background: none; color: var(--muted); cursor: pointer; padding: 6px; border-radius: 10px; display: grid; place-items: center; }
   .side-out:hover { background: var(--surface); color: var(--text); }
   .side-out svg { width: 18px; height: 18px; }
-  /* Mini hero no topo: saudação à esquerda; sino, Resumo semanal e Importar feedback à direita.
-     Por defeito é a variação suave (azul claro, texto escuro, botões normais); ?hero=forte mostra a azul cheia com texto branco. */
+  /* Mini hero (só no Dashboard): título e descrição a branco à esquerda; Resumo semanal e Importar feedback à direita */
   .topbar { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap;
             margin-bottom: 26px; padding: 24px 28px; border-radius: var(--radius); background: var(--hero-bg); border: 1px solid var(--hero-line);
-            box-shadow: var(--hero-shadow); }
-  [data-hero="forte"] .topbar { color: #fff; }
+            box-shadow: var(--hero-shadow); isolation: isolate; }
+  .topbar { color: #fff; }
+  .topbar .hero-title { color: #fff; font-size: 28px; font-weight: 700; letter-spacing: -.02em; margin: 0; line-height: 1.2; }
+  .topbar .hero-sub { color: rgba(255,255,255,.88); margin: 6px 0 0; font-size: 14px; }
+  .page-head h2 { font-size: 22px; font-weight: 600; margin: 0 0 4px; letter-spacing: -.01em; }
   .hero-orbs { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; z-index: 0; }
   .hero-orbs::before, .hero-orbs::after { content: ""; position: absolute; border-radius: 50%; background: var(--hero-orb); }
   .hero-orbs::before { width: 240px; height: 240px; right: 22%; top: -150px; }
   .hero-orbs::after { width: 160px; height: 160px; right: -50px; bottom: -90px; }
   .topbar > :not(.hero-orbs) { position: relative; z-index: 1; }
   .topbar-actions { z-index: 5 !important; }
-  .greet { font-size: 26px; font-weight: 700; margin: 0; letter-spacing: -.02em; line-height: 1.2; }
   .topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
   .ai-btn svg { color: var(--accent); }
   /* Sino de notificações e painel */
@@ -271,15 +265,12 @@
   .notif-btn svg { width: 20px; height: 20px; }
   .notif-badge { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--danger); color: #fff;
                  font-size: 11px; font-weight: 700; display: grid; place-items: center; border: 2px solid var(--surface); }
-  [data-hero="forte"] .topbar .greet { color: #fff; }
-  [data-hero="forte"] .topbar-actions > .btn, [data-hero="forte"] .topbar .notif-btn { background: rgba(15,25,90,.18); border-color: rgba(255,255,255,.32); color: #fff; box-shadow: none; }
-  [data-hero="forte"] .topbar-actions > .btn:hover, [data-hero="forte"] .topbar .notif-btn:hover, [data-hero="forte"] .topbar .notif-btn[aria-expanded="true"] { background: rgba(15,25,90,.30); color: #fff; }
-  [data-hero="forte"] .topbar-actions > .btn svg { color: #fff; }
-  [data-hero="forte"] .topbar-actions > .btn.primary { background: #fff; border-color: #fff; color: #3a4fc4; box-shadow: 0 6px 16px rgba(20,30,90,.22); }
-  [data-hero="forte"] .topbar-actions > .btn.primary svg { color: #3a4fc4; }
-  [data-hero="forte"] .topbar-actions > .btn.primary:hover { background: #eef1ff; }
-  [data-hero="forte"] .topbar .notif-badge { box-shadow: 0 0 0 2px #4f68e8; }
-  .topbar .notif-pop { color: var(--text); }
+  .topbar-actions > .btn { background: rgba(15,25,90,.18); border-color: rgba(255,255,255,.32); color: #fff; box-shadow: none; }
+  .topbar-actions > .btn:hover { background: rgba(15,25,90,.30); color: #fff; }
+  .topbar-actions > .btn svg { color: #fff; }
+  .topbar-actions > .btn.primary { background: #fff; border-color: #fff; color: #3a4fc4; box-shadow: 0 6px 16px rgba(20,30,90,.22); }
+  .topbar-actions > .btn.primary svg { color: #3a4fc4; }
+  .topbar-actions > .btn.primary:hover { background: #eef1ff; }
   .notif-pop { position: absolute; right: 0; top: calc(100% + 10px); z-index: 15; width: 330px; max-width: calc(100vw - 32px); background: var(--surface);
                border-radius: var(--radius); box-shadow: var(--shadow-lg); border: 1px solid var(--border); overflow: hidden; }
   .notif-head { padding: 14px 16px 10px; font-weight: 600; }
@@ -565,8 +556,11 @@
   /* ---------- 13. ECRÃS PEQUENOS ---------- */
   @media (max-width: 820px) {
     .shell { flex-direction: column; }
-    .sidebar { width: 100%; height: auto; position: sticky; z-index: 5; flex-direction: row; align-items: center; gap: 10px; padding: 10px 12px; flex-wrap: wrap; border-right: none; border-bottom: 1px solid rgba(255,255,255,.8); }
+    .sidebar { width: 100%; height: auto; position: sticky; z-index: 20; flex-direction: row; align-items: center; gap: 10px; padding: 10px 12px; flex-wrap: wrap; border-right: none; border-bottom: 1px solid rgba(255,255,255,.8); }
     .brand { margin: 0; padding: 0 4px; }
+    .brand-row { margin: 0; gap: 4px; flex: none; }
+    .brand-row .notif-btn { width: 34px; height: 34px; box-shadow: none; }
+    .brand-row .notif-pop { left: 12px; right: 12px; }
     .brand > div, .side-foot .avatar { display: none; }
     .sidebar { flex-wrap: nowrap; gap: 6px; }
     .nav { gap: 2px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
@@ -578,7 +572,7 @@
     .theme-switch { width: auto; margin: 0 0 0 auto; padding: 6px; gap: 6px; }
     .topbar-actions { width: 100%; justify-content: flex-start; }
     .topbar { padding: 18px; }
-    .greet { font-size: 21px; }
+    .topbar .hero-title { font-size: 23px; }
     .notif { position: static; }
     .notif-pop { left: 0; right: 0; width: auto; max-width: none; }
     .theme-switch > svg { width: 16px; height: 16px; }
@@ -884,7 +878,10 @@ function renderShell(content) {
   const who = userName();
   return `<div class="shell">
     <aside class="sidebar">
-      <div class="brand">${ICON.logo.replace('#fff', 'currentColor').replace('#fff', 'currentColor')}<div><div class="brand-name">Radar</div><div class="team">${esc(db.team.name)}</div></div></div>
+      <div class="brand-row">
+        <div class="brand">${ICON.logo.replace('#fff', 'currentColor').replace('#fff', 'currentColor')}<div><div class="brand-name">Radar</div><div class="team">${esc(db.team.name)}</div></div></div>
+        ${notifBell()}
+      </div>
       <nav class="nav">
         ${navItem('dashboard', 'Dashboard', ICON.home, ui.view === 'dashboard')}
         ${navItem('problemas', 'Problemas', ICON.list, !isImport && ui.view !== 'dashboard')}
@@ -899,11 +896,11 @@ function renderShell(content) {
       </div>
     </aside>
     <main class="main">
-      <div class="topbar">
+      ${ui.view === 'dashboard' ? `<div class="topbar">
         <div class="hero-orbs" aria-hidden="true"></div>
-        <p class="greet">${greeting()}${who ? `, ${esc(who)}` : ''} 👋</p>
-        <div class="topbar-actions">${notifBell()}${topActions()}</div>
-      </div>
+        <div><h1 class="hero-title">Dashboard</h1><p class="hero-sub">O que os clientes estão a dizer e onde está o problema no produto.</p></div>
+        <div class="topbar-actions">${topActions()}</div>
+      </div>` : ''}
       ${content}
     </main>
   </div>`;
@@ -916,9 +913,9 @@ function themeButton() {
     ${ICON.moon}<span class="hide-sm">Modo escuro</span><span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span></button>`;
 }
 
-// Ações do topo (mesma linha da saudação): Importar feedback no Dashboard e em Problemas; Resumo semanal só no Dashboard
+// Ações do mini hero (só no Dashboard): Resumo semanal e Importar feedback. Em Problemas, o Importar feedback fica ao lado do período.
 
-// Notificações (sino no topo): por agora só o aviso de comentários por agrupar
+// Notificações (sino na barra lateral, na linha do logo): por agora só o aviso de comentários por agrupar
 function notifBell() {
   const n = unassigned().length;
   const pop = ui.notifOpen ? `<div class="notif-pop" role="dialog" aria-label="Notificações">
@@ -936,23 +933,22 @@ function notifBell() {
 }
 
 // Filtro de período: alinhado à direita do título da página (Dashboard e Problemas), só quando há comentários
-function periodPicker() {
-  if (!db.reports.length) return '';
+function periodPicker(extra = '') {
+  if (!db.reports.length) return extra ? `<div class="head-actions">${extra}</div>` : '';
   return `<div class="head-actions"><label class="select-pill">${ICON.cal}
       <select data-change="period" aria-label="Período">
         ${PERIODS.map(([v, l]) => `<option value="${v}" ${ui.period === v ? 'selected' : ''}>${l}</option>`).join('')}
-      </select></label></div>`;
+      </select></label>${extra}</div>`;
 }
+const importButton = () => `<button class="btn primary" data-action="go" data-view="importar">${ICON.upload} Importar feedback</button>`;
 function topActions() {
-  if (!['dashboard', 'problemas'].includes(ui.view)) return '';
-  return `${summaryButton()}<button class="btn primary" data-action="go" data-view="importar">${ICON.upload} Importar feedback</button>`;
+  return `${summaryButton()}${importButton()}`;
 }
 
 // Nome e iniciais a partir do email (ex.: ana.silva@… → "Ana", "AS"). Não há fotografias: o avatar mostra as iniciais.
 function emailParts() { return String(session.email || '').split('@')[0].split(/[._+\-\d]+/).filter(w => w.length > 1); }
 function userName() { const w = emailParts()[0]; return w ? w[0].toUpperCase() + w.slice(1) : ''; }
 function initials() { const w = emailParts(); return w.length ? (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase() : '?'; }
-function greeting() { const h = new Date().getHours(); return h >= 6 && h < 12 ? 'Bom dia' : h >= 12 && h < 20 ? 'Boa tarde' : 'Boa noite'; }
 
 // Escolhe o conteúdo da área principal
 function renderView() {
@@ -971,7 +967,7 @@ function renderProblems() {
   const hasReports = db.reports.length > 0;
   const head = `<header class="page-head">
     <div><h1>Problemas</h1><p class="sub">Feedback organizado por problemas e pelos ecrãs ou fluxos do produto.</p></div>
-    ${periodPicker()}
+    ${periodPicker(importButton())}
   </header>`;
 
   // Passo 17: estado vazio com 3 passos (substitui o product tour)
@@ -1274,7 +1270,7 @@ function summaryPlainText() {
 function renderDashboard() {
   const hasReports = db.reports.length > 0;
   const head = `<header class="page-head">
-    <div><h1>Dashboard</h1><p class="sub">O que os clientes estão a dizer e onde está o problema no produto.</p></div>
+    <div><h2>Visão geral</h2><p class="sub">Números e tendências do período escolhido.</p></div>
     ${periodPicker()}
   </header>`;
   if (!hasReports) return head + emptyStart();
