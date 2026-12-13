@@ -94,6 +94,8 @@
     --tint-coral: #fdecec;  --tint-coral-ink: #e8656a;
     --tint-violet: #f1ebfd; --tint-violet-ink: #8a63e0;
     --tint-green: #e3f5ea;  --tint-green-ink: #1f9d55;
+    --tint-amber: #fff3dc;  --tint-amber-ink: #c27c00;
+    --tint-teal: #dff4f5;   --tint-teal-ink: #138a90;
     /* Cores das bolinhas de estado */
     --dot-analisar: #f08a3c;
     --dot-manut: #5b74f2;
@@ -148,6 +150,8 @@
     --tint-coral: #3a1f27;  --tint-coral-ink: #ff8f94;
     --tint-violet: #2c2347; --tint-violet-ink: #b99cff;
     --tint-green: #173326;  --tint-green-ink: #5fd68f;
+    --tint-amber: #3a2e14;  --tint-amber-ink: #f5c25a;
+    --tint-teal: #143236;   --tint-teal-ink: #5fd3d9;
     --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
     --shadow-lg: 0 20px 50px rgba(0,0,0,.45);
   }
@@ -309,10 +313,16 @@
   .stat-label { font-weight: 500; color: var(--text-2); padding-right: 52px; margin-bottom: 10px; }
   .stat-icon { position: absolute; top: 18px; right: 18px; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; }
   .stat-icon svg { width: 22px; height: 22px; }
-  .stat:nth-child(4n+1) .stat-icon { background: var(--tint-blue); color: var(--tint-blue-ink); }
-  .stat:nth-child(4n+2) .stat-icon { background: var(--tint-coral); color: var(--tint-coral-ink); }
-  .stat:nth-child(4n+3) .stat-icon { background: var(--tint-violet); color: var(--tint-violet-ink); }
-  .stat:nth-child(4n+4) .stat-icon { background: var(--tint-green); color: var(--tint-green-ink); }
+  .stat.t-blue .stat-icon { background: var(--tint-blue); color: var(--tint-blue-ink); }
+  .stat.t-coral .stat-icon { background: var(--tint-coral); color: var(--tint-coral-ink); }
+  .stat.t-violet .stat-icon { background: var(--tint-violet); color: var(--tint-violet-ink); }
+  .stat.t-green .stat-icon { background: var(--tint-green); color: var(--tint-green-ink); }
+  .stat.t-amber .stat-icon { background: var(--tint-amber); color: var(--tint-amber-ink); }
+  .stat.t-teal .stat-icon { background: var(--tint-teal); color: var(--tint-teal-ink); }
+  /* 6 cartões de números no Dashboard: 3 por linha; 2 em ecrãs médios; 1 no telemóvel */
+  .stats.six { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 1100px) { .stats.six { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .stats.six { grid-template-columns: 1fr; } }
   .stat-sub { color: var(--muted); font-size: 12px; margin-top: auto; }
   .up-good, .down-good { color: var(--ok); font-weight: 600; }
   .up-bad { color: var(--danger); font-weight: 600; }
@@ -695,8 +705,8 @@ function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace
 // Um quadro de contagem (ícone, número, legenda e linha de detalhe)
 // Layout dos cartões de resumo: ícone à esquerda, alinhado com o número grande;
 // por baixo, o rótulo e a linha de detalhe.
-function statCard(icon, num, label, sub) {
-  return `<div class="stat">
+function statCard(icon, num, label, sub, tint = 'blue') {
+  return `<div class="stat t-${tint}">
     <div class="stat-num">${num}</div>
     <div class="stat-label">${label}</div>
     <div class="stat-sub">${sub}</div>
@@ -1292,12 +1302,21 @@ function renderDashboard() {
   } else delta = 'Desde o primeiro comentário';
   if (noDate) delta += ` · ${noDate} sem data`;
 
-  const kpis = `<div class="stats" style="margin-bottom:14px">
-    ${statCard(ICON.message, inP, inP === 1 ? 'Comentário recebido' : 'Comentários recebidos', delta)}
-    ${statCard(ICON.alert, toAnalyse, toAnalyse === 1 ? 'Problema por analisar' : 'Problemas por analisar', `de ${plural(open, 'problema em aberto', 'problemas em aberto')}`)}
-    ${statCard(ICON.cal, newWeek, newWeek === 1 ? 'Problema novo esta semana' : 'Problemas novos esta semana', `${newPeriod} ${newPeriod === 1 ? 'criado' : 'criados'} no período`)}
+  // Problemas ativos = todos os que não estão resolvidos; ecrãs/fluxos = quantos têm pelo menos um problema ativo
+  const activeList = db.problems.filter(p => p.status !== 'Resolvido');
+  const activeBy = st => activeList.filter(p => p.status === st).length;
+  const activeSub = [['Manutenção', 'em manutenção'], ['Roadmap', 'no roadmap']].map(([st, l]) => activeBy(st) ? `${activeBy(st)} ${l}` : '').filter(Boolean).join(' · ') || 'nenhum em manutenção ou no roadmap';
+  const screensWith = new Set(activeList.map(p => p.screenId).filter(Boolean)).size;
+  const noScreen = activeList.filter(p => !p.screenId).length;
+  const screensSub = `de ${plural(db.screens.length, 'ecrã/fluxo', 'ecrãs/fluxos')}${noScreen ? ` · ${plural(noScreen, 'problema', 'problemas')} por identificar` : ''}`;
+  const kpis = `<div class="stats six" style="margin-bottom:14px">
+    ${statCard(ICON.message, inP, inP === 1 ? 'Comentário recebido' : 'Comentários recebidos', delta, 'blue')}
+    ${statCard(ICON.list, open, open === 1 ? 'Problema ativo' : 'Problemas ativos', activeSub, 'amber')}
+    ${statCard(ICON.alert, toAnalyse, toAnalyse === 1 ? 'Problema por analisar' : 'Problemas por analisar', `de ${plural(open, 'problema em aberto', 'problemas em aberto')}`, 'coral')}
+    ${statCard(ICON.cal, newWeek, newWeek === 1 ? 'Problema novo esta semana' : 'Problemas novos esta semana', `${newPeriod} ${newPeriod === 1 ? 'criado' : 'criados'} no período`, 'violet')}
     ${statCard(ICON.check, resolvedP, resolvedP === 1 ? 'Resolvido no período' : 'Resolvidos no período',
-        `${resolvedAll.length} no total${resolvedNoDate ? ` · ${resolvedNoDate} sem data de resolução` : ''}`)}
+        `${resolvedAll.length} no total${resolvedNoDate ? ` · ${resolvedNoDate} sem data de resolução` : ''}`, 'green')}
+    ${statCard(ICON.monitor, screensWith, screensWith === 1 ? 'Ecrã / fluxo com problemas' : 'Ecrãs / fluxos com problemas', screensSub, 'teal')}
   </div>`;
 
   // --- 2. Comentários ao longo do tempo, por canal ---
