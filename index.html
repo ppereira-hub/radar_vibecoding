@@ -281,7 +281,6 @@
   .sched-icon svg { width: 18px; height: 18px; }
   .sched-main { flex: 1; min-width: 0; }
   .sched-main b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .sched-add { margin-top: 12px; gap: 10px; flex-wrap: wrap; }
   .sched-actions { display: flex; gap: 14px; flex: none; align-items: center; }
   @media (max-width: 640px) { .sched-row { flex-wrap: wrap; } .sched-actions { width: 100%; padding-left: 50px; } }
   .times-input { width: 90px !important; }
@@ -907,7 +906,7 @@ function renderSchedList() {
         <b title="${esc(A.listLabel(sch))}">${esc(A.listLabel(sch))}</b>
         <span class="muted small">${A.name} · ${cap(timesLabel(sch))} · ${next}</span>
       </div>
-      ${sch.paused ? '<span class="chip neutral">Em pausa</span>' : ''}
+      ${sch.paused ? '<span class="chip neutral">Em pausa</span>' : '<span class="chip on">Ligado</span>'}
       <div class="sched-actions">
         <button class="btn link" data-action="auto-run" ${ids} ${reading ? 'disabled' : ''} title="Vai buscar já o que é novo desde a última leitura. A frequência não muda.">${reading ? 'A ler…' : 'Ler agora'}</button>
         <button class="btn link" data-action="sched-edit" ${ids}>Editar</button>
@@ -920,10 +919,6 @@ function renderSchedList() {
     <h2>Leituras programadas</h2>
     <p class="sub muted small">O Radar lê estas fontes sozinho quando o abres. Revês sempre os comentários antes de guardar.</p>
     <div class="card">${rows}</div>
-    <div class="row sched-add">
-      <button class="btn" data-action="sched-add" data-src="slack">+ Adicionar canal do Slack</button>
-      <button class="btn" data-action="sched-add" data-src="sheets">+ Adicionar folha do Google Sheets</button>
-    </div>
   </section>`;
 }
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
