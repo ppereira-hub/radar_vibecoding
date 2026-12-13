@@ -172,22 +172,61 @@
   .stat-label { font-weight: 500; color: #2a2a2e; }
   .stat-sub { color: rgba(29,29,32,.7); font-size: 12px; margin-top: 4px; }
 
-  /* Quadro "Problemas com mais comentários": título fora do cartão, como "Recent Messages" */
-  .heat-section { background: none; padding: 0; margin-bottom: 30px; }
-  .heat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
-  .heat-card { text-align: left; font: inherit; border: none; border-radius: var(--radius); padding: 16px 18px; cursor: pointer; min-height: 132px;
-               display: flex; flex-direction: column; gap: 4px; transition: transform .12s, box-shadow .12s; }
-  .heat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,.06); }
-  .heat-num { font-size: 28px; font-weight: 600; line-height: 1.1; }
-  .heat-extra { font-size: 12px; font-weight: 500; opacity: .75; }
-  .heat-title { font-weight: 600; margin-top: 6px; }
-  .heat-meta { font-size: 12px; opacity: .7; margin-top: auto; padding-top: 6px; }
-  /* Intensidade em escala de amarelo: do mais claro (menos comentários) ao mais forte (mais comentários).
-     O texto fica sempre escuro, porque se lê bem em todos os tons de amarelo. */
-  .heat-1 { background: #fdf7e3; color: var(--text); }
-  .heat-2 { background: #fbebb5; color: var(--text); }
-  .heat-3 { background: var(--pastel-yellow); color: var(--text); }
-  .heat-4 { background: #eeb83c; color: var(--text); }
+  /* ---------- Dashboard (12/12): grelha de cartões brancos com gráficos simples em HTML/CSS ---------- */
+  .dash-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; }
+  .span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-7 { grid-column: span 7; } .span-8 { grid-column: span 8; }
+  @media (max-width: 1100px) { .dash-grid > * { grid-column: span 12; } }
+  .dcard { background: var(--surface); border-radius: var(--radius); padding: 20px 22px; min-width: 0; display: flex; flex-direction: column; }
+  .dcard-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+  .dcard-head h3 { margin-bottom: 2px; }
+  .dcard-head .muted { font-size: 12px; }
+  .dempty { color: var(--muted); margin: auto 0; padding: 20px 0; text-align: center; font-size: 13px; }
+  .delta { font-weight: 600; }
+  /* Comentários ao longo do tempo: colunas empilhadas por canal */
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i, .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
+  .tchart { position: relative; height: 220px; margin-left: 28px; }
+  .tgrid { position: absolute; inset: 0 0 22px 0; display: flex; flex-direction: column-reverse; justify-content: space-between; pointer-events: none; }
+  .tgrid div { border-top: 1px solid var(--border); position: relative; height: 0; }
+  .tgrid div:first-child { border-top-color: var(--line); }
+  .tgrid span { position: absolute; right: calc(100% + 8px); top: -8px; font-size: 11px; color: var(--muted); }
+  .tbars { position: absolute; inset: 0; display: flex; gap: 6px; align-items: stretch; }
+  .tcol { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; cursor: default; }
+  .tcol-plot { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; border-radius: 6px; }
+  .tcol:hover .tcol-plot { background: #f4f4f6; }
+  .tbar { width: min(34px, 70%); display: flex; flex-direction: column-reverse; gap: 2px; }
+  .tbar div { min-height: 2px; }
+  .tbar div:last-child { border-radius: 4px 4px 0 0; }
+  .tlab { height: 22px; line-height: 22px; font-size: 11px; color: var(--muted); white-space: nowrap; }
+  /* Problemas por estado: barra segmentada + legenda clicável */
+  .sbar { display: flex; gap: 2px; height: 14px; border-radius: 999px; overflow: hidden; margin: 6px 0 18px; background: #efeff1; }
+  .slist { display: grid; gap: 4px; }
+  .srow { display: flex; align-items: center; gap: 10px; font: inherit; color: inherit; text-align: left; background: none; border: 0; padding: 8px 10px; border-radius: 10px; cursor: pointer; }
+  .srow:hover { background: #f4f4f6; }
+  .srow .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .srow b { margin-left: auto; }
+  .big-total { font-size: 32px; font-weight: 600; letter-spacing: -.02em; line-height: 1; }
+  /* Listas com barras horizontais (top 5 e ecrãs) */
+  .hlist { display: grid; gap: 4px; }
+  .hrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; font: inherit; color: inherit; text-align: left; background: none; border: 0; padding: 8px 10px; border-radius: 10px; cursor: pointer; }
+  .hrow:hover { background: #f4f4f6; }
+  .hrow .h-title { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hrow .h-val { font-weight: 600; text-align: right; }
+  .hrow .h-track { grid-column: 1 / -1; height: 8px; border-radius: 999px; background: #efeff1; overflow: hidden; }
+  .hrow .h-fill { height: 100%; border-radius: 999px; background: var(--accent); }
+  .hrow .h-fill.none { background: #b4b5bc; }
+  .hrow .h-meta { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+  /* Problemas em crescimento */
+  .grow { display: flex; align-items: center; gap: 12px; }
+  .grow-num { flex: none; min-width: 48px; text-align: center; font-weight: 600; background: var(--pastel-yellow); border-radius: 999px; padding: 3px 10px; }
+  /* Resumo do período com IA */
+  .ai-tag { display: inline-block; vertical-align: middle; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); margin-left: 6px; }
+  .sum-text { margin: 0 0 16px; font-size: 15px; line-height: 1.6; max-width: 900px; }
+  .sum-watch-head { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+  .sum-card .ai-loading { margin-top: 0; }
+  /* Tooltip dos gráficos */
+  #tip { position: fixed; z-index: 50; pointer-events: none; background: var(--primary); color: #fff; font-size: 12px; line-height: 1.5; padding: 8px 12px; border-radius: 10px; white-space: pre-line; max-width: 260px; box-shadow: 0 8px 24px rgba(0,0,0,.18); display: none; }
 
   .banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #fdf1d0; color: #6b4e08;
             padding: 12px 14px 12px 18px; border-radius: 999px; margin-bottom: 22px; }
@@ -423,7 +462,7 @@ function freshUI() {
   return {
     auth: { step: 'email', email: '', error: '' },  // login: 'email' ou 'sent'
     setupError: '',
-    view: 'problemas',          // problemas | importar | rever | guardado | agrupar
+    view: 'dashboard',          // dashboard | problemas | importar | rever | guardado | agrupar
     period: '30', screenFilter: 'all', statusFilter: 'all', sort: 'volume',
     importTab: 'texto', importError: '', csvError: false,
     // Novo (12/12): importar do Slack. status: 'idle' | 'loading' (a carregar canais) | 'ready' | 'error'
@@ -438,11 +477,11 @@ function freshUI() {
     groupMode: null, groupError: '', groupSearch: '',
     openProblemId: null,        // problema aberto na janela lateral
     detailChannel: 'all', moveFor: null,
-    heatAll: false,             // quadro "Problemas com mais comentários": mostrar todos?
     modal: null,                // janela modal aberta (associar ou juntar)
     // Novo: sugestões da IA no ecrã Agrupar
     // status: 'idle' (nada pedido) | 'loading' (à espera) | 'error' (falhou) | 'done' (com sugestões)
-    ai: { status: 'idle', error: '', groups: [] }
+    ai: { status: 'idle', error: '', groups: [] },
+    summary: { status: 'idle', error: '' }   // resumo do período no Dashboard (o texto fica em db.aiSummaries)
   };
 }
 
@@ -660,7 +699,8 @@ function renderShell(content) {
     <aside class="sidebar">
       <div class="brand">${ICON.logo.replace('#fff', '#1d1d20').replace('#fff', '#1d1d20')}<div><div class="brand-name">Radar</div><div class="team">${esc(db.team.name)}</div></div></div>
       <nav class="nav">
-        ${navItem('problemas', 'Problemas', ICON.chart, !isImport)}
+        ${navItem('dashboard', 'Dashboard', ICON.chart, ui.view === 'dashboard')}
+        ${navItem('problemas', 'Problemas', ICON.grid, !isImport && ui.view !== 'dashboard')}
         ${navItem('importar', 'Importar', ICON.upload, isImport)}
       </nav>
       ${db.demo ? '<div class="demo-badge hide-sm">A usar dados fictícios</div>' : ''}
@@ -680,7 +720,8 @@ function renderView() {
     case 'rever': return renderReview();
     case 'guardado': return renderSaved();
     case 'agrupar': return renderGroup();
-    default: return renderProblems();
+    case 'problemas': return renderProblems();
+    default: return renderDashboard();
   }
 }
 
@@ -699,78 +740,9 @@ function renderProblems() {
   </header>`;
 
   // Passo 17: estado vazio com 3 passos (substitui o product tour)
-  if (!hasReports) {
-    return head + `<div class="card empty">
-      <h2>Começa por importar feedback</h2>
-      <p>Em três passos transformas comentários dispersos em problemas localizados no produto.</p>
-      <ol class="steps"><li><span>1</span>Importa feedback</li><li><span>2</span>Agrupa em problemas</li><li><span>3</span>Associa a ecrãs ou fluxos</li></ol>
-      <div class="row" style="justify-content:center">
-        <button class="btn primary" data-action="go" data-view="importar">Importar feedback</button>
-        <button class="btn" data-action="demo">Experimentar com dados fictícios</button>
-      </div>
-    </div>`;
-  }
+  if (!hasReports) return head + emptyStart();
 
-  // Novo (28/11): quadro com o número de comentários importados.
-  // Mostra o total e quantos têm data dentro do período escolhido. Sem percentagens de crescimento.
-  const total = db.reports.length;
-  const inP = db.reports.filter(r => inPeriod(r.date)).length;
-  const noDate = db.reports.filter(r => !r.date).length;
-  const periodText = PERIODS.find(p => p[0] === ui.period)[1].toLowerCase();
-
-  // Novo (28/11): mais 3 quadros. Contam o total atual (não dependem do período).
-  // Problemas ativos = todos os que não estão "Resolvido".
-  const resolved = db.problems.filter(p => p.status === 'Resolvido').length;
-  const active = db.problems.length - resolved;
-  // Comentários sem ecrã = comentários em problemas "Por identificar" + comentários ainda por agrupar
-  const unknownIds = new Set(db.problems.filter(p => !p.screenId).map(p => p.id));
-  const inUnknown = db.reports.filter(r => unknownIds.has(r.problemId)).length;
-  const notGrouped = unassigned().length;
-  const noScreen = inUnknown + notGrouped;
-  // Ecrãs/fluxos que têm pelo menos um problema associado
-  const screensUsed = new Set(db.problems.filter(p => p.screenId).map(p => p.screenId)).size;
-
-  const stats = `<div class="stats">
-    ${statCard(ICON.upload, total, total === 1 ? 'Comentário importado' : 'Comentários importados',
-        `${inP} no período (${periodText})${noDate ? ` · ${noDate} sem data` : ''}`)}
-    ${statCard(ICON.grid, active, active === 1 ? 'Problema ativo' : 'Problemas ativos',
-        `${resolved} ${resolved === 1 ? 'resolvido' : 'resolvidos'} · ${db.problems.length} no total`)}
-    ${statCard(ICON.alert, noScreen, noScreen === 1 ? 'Comentário sem ecrã associado' : 'Comentários sem ecrã associado',
-        `${inUnknown} em problemas "Por identificar" · ${notGrouped} por agrupar`)}
-    ${statCard(ICON.monitor, screensUsed, screensUsed === 1 ? 'Ecrã/fluxo com problemas' : 'Ecrãs/fluxos com problemas',
-        `de ${db.screens.length} ${db.screens.length === 1 ? 'ecrã/fluxo criado' : 'ecrãs/fluxos criados'}`)}
-  </div>`;
-
-  // Novo (28/11): quadro "Problemas com mais comentários".
-  // O número grande é o TOTAL de comentários do problema (com e sem data, de qualquer período).
-  // Por baixo, a divisão: quantos estão no período escolhido, sem data e fora do período.
-  // A ordem e a cor também usam o total. Mede volume de feedback, NÃO utilização nem gravidade.
-  const ranked = db.problems.map(p => { const s = problemStats(p); return { p, total: s.total, n: s.inPeriod, undated: s.undated, outside: s.total - s.inPeriod - s.undated }; })
-    .filter(x => x.total > 0)
-    .sort((a, b) => b.total - a.total || b.n - a.n)
-    ;
-  // Por defeito mostra só os 5 primeiros; "Ver mais" mostra os restantes no mesmo quadro
-  const visible = ui.heatAll ? ranked : ranked.slice(0, 5);
-  const max = ranked.length ? ranked[0].total : 0;
-  const heatCards = visible.map(({ p, total, n, undated, outside }) => {
-    const level = Math.max(1, Math.ceil((total / max) * 4));  // intensidade de 1 a 4
-    const screen = screenName(p.screenId);
-    // Divisão do total (só mostra as partes que existem)
-    const parts = [`${n} no período`, undated ? `${undated} sem data` : '', outside ? `${outside} fora do período` : ''].filter(Boolean).join(' · ');
-    return `<button class="heat-card heat-${level}" data-action="open-problem" data-id="${p.id}">
-      <div class="heat-num">${total}</div>
-      <div class="heat-extra">${parts}</div>
-      <div class="heat-title">${esc(p.title)}</div>
-      <div class="heat-meta">${screen ? esc(screen) : 'Por identificar'} · ${p.status}</div>
-    </button>`;
-  }).join('');
-  const heat = `<section class="card heat-section">
-    <div class="section-head"><h3>Problemas com mais comentários</h3>
-      ${ranked.length > 5 ? `<button class="btn link small" data-action="toggle-heat">${ui.heatAll ? 'Ver menos' : `Ver mais (${ranked.length - 5})`}</button>` : ''}</div>
-    ${ranked.length ? `<div class="heat-grid">${heatCards}</div>
-      <p class="hint">O número grande é o total de comentários do problema; "no período" refere-se a: ${periodText}. Cor mais intensa = mais comentários no total. Indica volume de feedback, não gravidade nem frequência de uso.</p>`
-      : `<p class="muted" style="margin:0">Ainda não há comentários associados a problemas.</p>`}
-  </section>`;
+  // Os cartões de resumo e o quadro "Problemas com mais comentários" passaram para o Dashboard (12/12).
 
   // Passo 80: aviso de comentários por agrupar
   const n = unassigned().length;
@@ -804,14 +776,14 @@ function renderProblems() {
 
   // Ainda não há problemas criados
   if (!db.problems.length) {
-    return head + stats + heat + banner + `<div class="card empty"><h2>Ainda não há problemas</h2>
+    return head + banner + `<div class="card empty"><h2>Ainda não há problemas</h2>
       <p>Agrupa os comentários importados para criares o primeiro problema.</p>
       <button class="btn primary" data-action="go" data-view="agrupar">Agrupar comentários</button></div>`;
   }
 
   // Passo 87: nenhum resultado com os filtros
   if (!list.length) {
-    return head + stats + heat + banner + toolbar + `<div class="card empty"><h2>Nenhum problema com estes filtros</h2>
+    return head + banner + toolbar + `<div class="card empty"><h2>Nenhum problema com estes filtros</h2>
       <p>Experimenta outro período, ecrã/fluxo ou estado.</p>
       <button class="btn" data-action="clear-filters">Limpar filtros</button></div>`;
   }
@@ -831,10 +803,349 @@ function renderProblems() {
     </tr>`;
   }).join('');
 
-  return head + stats + heat + banner + toolbar + `<div class="card"><table>
+  return head + banner + toolbar + `<div class="card"><table>
     <thead><tr><th>Problema</th><th>Ecrã / fluxo</th><th>Comentários (${periodLabel})</th><th>Estado</th></tr></thead>
     <tbody>${rows}</tbody></table></div>`;
 }
+
+// Estado vazio partilhado pelo Dashboard e pela lista de problemas (passo 17)
+function emptyStart() {
+  return `<div class="card empty">
+      <h2>Começa por importar feedback</h2>
+      <p>Em três passos transformas comentários dispersos em problemas localizados no produto.</p>
+      <ol class="steps"><li><span>1</span>Importa feedback</li><li><span>2</span>Agrupa em problemas</li><li><span>3</span>Associa a ecrãs ou fluxos</li></ol>
+      <div class="row" style="justify-content:center">
+        <button class="btn primary" data-action="go" data-view="importar">Importar feedback</button>
+        <button class="btn" data-action="demo">Experimentar com dados fictícios</button>
+      </div>
+    </div>`;
+}
+
+/* ---------- C2. DASHBOARD (12/12) ----------
+   Resumo do feedback no período escolhido (7, 30, 90 dias ou tudo):
+   4 números, comentários ao longo do tempo por canal, problemas por estado,
+   top 5 problemas, ecrãs com mais problemas, problemas em crescimento e leituras programadas.
+   Os gráficos são HTML/CSS simples, sem bibliotecas. */
+
+// Cores dos canais no gráfico. A cor segue o canal (os 4 canais com mais comentários de sempre),
+// por isso não muda quando se troca o período. Os restantes juntam-se em "Outros", a cinzento.
+const SERIES_COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600'];
+const OTHER_COLOR = '#b4b5bc';
+const STATUS_COLOR = { 'Por analisar': 'var(--dot-analisar)', 'Manutenção': 'var(--dot-manut)', 'Roadmap': 'var(--dot-roadmap)', 'Resolvido': 'var(--dot-resolvido)' };
+const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+function channelColors() {
+  const counts = {};
+  db.reports.forEach(r => { counts[r.channel] = (counts[r.channel] || 0) + 1; });
+  const top = Object.keys(counts).sort((a, b) => counts[b] - counts[a]).slice(0, SERIES_COLORS.length);
+  return Object.fromEntries(top.map((c, i) => [c, SERIES_COLORS[i]]));
+}
+
+// Divide o período em colunas: dias (7 dias), semanas a começar à segunda (30 e 90 dias) ou meses (todo o período)
+function timeBuckets() {
+  const today = localIso(new Date());
+  const dated = db.reports.filter(r => r.date).map(r => r.date).sort();
+  const start = ui.period === 'all' ? (dated[0] || today) : daysAgoIso(Number(ui.period));
+  const out = [];
+  const d = new Date(start + 'T12:00:00');
+  if (ui.period === '7') {
+    while (localIso(d) <= today) { const iso = localIso(d); d.setDate(d.getDate() + 1);
+      out.push({ from: iso, to: iso, label: isoToDmy(iso).slice(0, 5), title: isoToDmy(iso) }); }
+  } else if (ui.period === 'all') {
+    d.setDate(1);
+    while (localIso(d) <= today) {
+      const from = localIso(d), m = d.getMonth(), y = d.getFullYear();
+      d.setMonth(m + 1);
+      const last = new Date(d); last.setDate(0);
+      out.push({ from, to: localIso(last), label: `${MONTHS[m]}${m === 0 || !out.length ? ' ' + String(y).slice(2) : ''}`, title: `${MONTHS[m]} de ${y}` });
+    }
+  } else {
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));   // recua até segunda-feira
+    while (localIso(d) <= today) {
+      const from = localIso(d); d.setDate(d.getDate() + 7);
+      const end = new Date(d); end.setDate(end.getDate() - 1);
+      // A primeira semana só conta a partir do início do período, para os totais baterem certo com o cartão
+      out.push({ from: from < start ? start : from, to: localIso(end), label: isoToDmy(from).slice(0, 5), title: `Semana de ${isoToDmy(from)}` });
+    }
+  }
+  return out;
+}
+
+// Arredonda o máximo do eixo para um número "redondo" (1, 2, 5, 10, 20…)
+function niceMax(n) {
+  if (n <= 4) return Math.max(n, 1);
+  const p = Math.pow(10, Math.floor(Math.log10(n)));
+  return [1, 2, 2.5, 5, 10].map(m => m * p).find(v => v >= n);
+}
+
+// Números do topo do Dashboard (também enviados à IA para o resumo do período)
+function dashKpis() {
+  const N = ui.period === 'all' ? null : Number(ui.period);
+  const isoOf = ts => ts ? localIso(new Date(ts)) : null;
+  const inP = db.reports.filter(r => inPeriod(r.date)).length;
+  const noDate = db.reports.filter(r => !r.date).length;
+  const prev = N ? db.reports.filter(r => r.date && r.date >= daysAgoIso(2 * N) && r.date < daysAgoIso(N)).length : null;
+  const toAnalyse = db.problems.filter(p => p.status === 'Por analisar').length;
+  const open = db.problems.filter(p => p.status !== 'Resolvido').length;
+  const newWeek = db.problems.filter(p => (isoOf(p.createdAt) || '') >= daysAgoIso(7)).length;
+  const newPeriod = db.problems.filter(p => inPeriod(isoOf(p.createdAt))).length;
+  const resolvedAll = db.problems.filter(p => p.status === 'Resolvido');
+  const resolvedP = resolvedAll.filter(p => inPeriod(isoOf(p.resolvedAt))).length;
+  const resolvedNoDate = resolvedAll.filter(p => !p.resolvedAt).length;
+  return { inP, noDate, prev, toAnalyse, open, newWeek, newPeriod, resolvedAll, resolvedP, resolvedNoDate };
+}
+
+/* ---------- Resumo do período com IA (12/12) ----------
+   Gerado só quando se carrega no botão (a IA não é chamada ao abrir o Dashboard).
+   Fica guardado em db.aiSummaries[período], com uma "assinatura" dos dados:
+   se entretanto entrarem comentários ou mudarem problemas, o cartão avisa que há dados novos. */
+function summarySignature() {
+  const lastImport = db.reports.reduce((m, r) => r.importedAt > m ? r.importedAt : m, '');
+  const probs = db.problems.map(p => `${p.id}:${p.status}:${p.statusAt || ''}`).join('|');
+  return `${db.reports.length}/${db.reports.filter(r => r.problemId).length}/${lastImport}/${daysAgoIso(0)}/${probs.length}:${probs.slice(-200)}`;
+}
+
+function summaryPayload() {
+  const d7 = daysAgoIso(7), d14 = daysAgoIso(14);
+  const problems = db.problems.map(p => {
+    const rs = reportsOf(p.id), s = problemStats(p);
+    const dated = rs.filter(r => r.date);
+    return { id: p.id, title: p.title, status: p.status, screen: screenName(p.screenId) || '',
+      inPeriod: s.inPeriod, total: s.total,
+      last7: dated.filter(r => r.date >= d7).length, prev7: dated.filter(r => r.date >= d14 && r.date < d7).length,
+      comments: rs.filter(r => inPeriod(r.date)).sort(byDateDesc).slice(0, 6).map(r => r.text) };
+  }).filter(p => p.inPeriod > 0 || p.last7 > 0)
+    .sort((a, b) => b.inPeriod - a.inPeriod).slice(0, 40);
+  const k = dashKpis();
+  return {
+    task: 'summary',
+    period: PERIODS.find(p => p[0] === ui.period)[1],
+    kpis: { comentariosNoPeriodo: k.inP, comentariosPeriodoAnterior: k.prev ?? 'sem comparação', comentariosSemData: k.noDate,
+      problemasPorAnalisar: k.toAnalyse, problemasEmAberto: k.open, problemasNovosEstaSemana: k.newWeek, resolvidosNoPeriodo: k.resolvedP },
+    problems,
+    unassigned: unassigned().filter(r => inPeriod(r.date)).sort(byDateDesc).slice(0, 25).map(r => r.text)
+  };
+}
+
+async function requestSummary() {
+  if (location.protocol === 'file:') {
+    ui.summary = { status: 'error', error: 'O resumo com IA só funciona com a app publicada no Netlify, não com o ficheiro aberto diretamente no browser.' };
+    render(); return;
+  }
+  const period = ui.period;
+  const run = { status: 'loading', error: '', period };
+  ui.summary = run; render();
+  try {
+    const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(summaryPayload()) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || (res.status === 502 || res.status === 504
+      ? 'A IA demorou demasiado a responder. Tenta outra vez daqui a pouco.' : `O servidor respondeu com o erro ${res.status}.`));
+    if (!db.aiSummaries) db.aiSummaries = {};
+    db.aiSummaries[period] = { summary: data.summary, watch: data.watch || [], createdAt: new Date().toISOString(), signature: summarySignature() };
+    saveDb();
+    if (ui.summary === run) ui.summary = { status: 'idle', error: '' };
+  } catch (e) {
+    if (ui.summary === run) ui.summary = { status: 'error', period, error: e instanceof TypeError ? 'Sem ligação ao servidor. Verifica a internet e tenta outra vez.' : e.message };
+  }
+  if (ui.view === 'dashboard') render();
+}
+
+function renderSummaryCard() {
+  const cached = db.aiSummaries && db.aiSummaries[ui.period];
+  const st = ui.summary || { status: 'idle' };
+  const loading = st.status === 'loading' && st.period === ui.period;
+  const error = st.status === 'error' && (!st.period || st.period === ui.period) ? st.error : '';
+  const stale = cached && cached.signature !== summarySignature();
+  const btn = `<button class="btn small ${cached ? '' : 'primary'}" data-action="ai-summary" ${loading ? 'disabled' : ''}>
+    ${loading ? 'A gerar…' : cached ? 'Atualizar resumo' : 'Gerar resumo'}</button>`;
+  let body;
+  if (loading) body = `<div class="ai-loading" role="status"><span class="spinner"></span>A ler os comentários do período…</div>`;
+  else if (cached) {
+    const t = new Date(cached.createdAt);
+    const watch = cached.watch.map(w => ({ ...w, p: problemById(w.problemId) })).filter(w => w.p);
+    body = `<p class="sum-text">${esc(cached.summary)}</p>
+      ${watch.length ? `<div class="sum-watch-head">A vigiar</div><div class="hlist">${watch.map((w, i) => `<button class="hrow grow" data-action="open-problem" data-id="${w.p.id}">
+        <span class="grow-num" style="background:var(--pastel-lilac)">${i + 1}</span>
+        <span style="min-width:0;flex:1"><span class="h-title" style="display:block">${esc(w.p.title)}</span>
+        <span class="muted small">${esc(w.reason)}</span></span>
+        <span class="status ${STATUS_CLASS[w.p.status]}">${w.p.status}</span></button>`).join('')}</div>` : ''}
+      <p class="muted small" style="margin:12px 0 0">Gerado a ${fmtDateTime(t.getTime() / 1000)}.${stale ? ' <b>Há dados novos desde então.</b>' : ''} A IA pode enganar-se: confirma nos comentários.</p>`;
+  } else body = `<p class="muted" style="margin:0">Um parágrafo sobre o que mais se falou neste período e os 3 problemas a vigiar, escrito pela IA a partir dos comentários.</p>`;
+  if (error) body += `<div class="ai-error"><span>${esc(error)}</span><button class="btn small" data-action="ai-summary">Tentar outra vez</button></div>`;
+  return `<section class="dcard sum-card" style="margin-bottom:14px">
+    <div class="dcard-head"><div><h3>Resumo do período <span class="ai-tag">IA</span></h3>
+      <span class="muted">${PERIODS.find(p => p[0] === ui.period)[1]}</span></div>${btn}</div>
+    ${body}
+  </section>`;
+}
+
+function renderDashboard() {
+  const hasReports = db.reports.length > 0;
+  const head = `<header class="page-head">
+    <div><h1>Dashboard</h1><p class="sub">O que os clientes estão a dizer e onde está o problema no produto.</p></div>
+    <div class="head-actions">
+      ${hasReports ? `<label class="select-pill">${ICON.cal}
+        <select data-change="period" aria-label="Período">
+          ${PERIODS.map(([v, l]) => `<option value="${v}" ${ui.period === v ? 'selected' : ''}>${l}</option>`).join('')}
+        </select></label>` : ''}
+      <button class="btn primary" data-action="go" data-view="importar">${ICON.upload} Importar feedback</button>
+    </div>
+  </header>`;
+  if (!hasReports) return head + emptyStart();
+
+  const N = ui.period === 'all' ? null : Number(ui.period);
+  const periodText = PERIODS.find(p => p[0] === ui.period)[1].toLowerCase();
+  const isoOf = ts => ts ? localIso(new Date(ts)) : null;
+
+  // --- 1. Os 4 números ---
+  const { inP, noDate, prev, toAnalyse, open, newWeek, newPeriod, resolvedAll, resolvedP, resolvedNoDate } = dashKpis();
+  let delta = '';
+  if (N) {
+    if (prev) {
+      const pct = Math.round((inP - prev) / prev * 100);
+      delta = `<span class="delta">${pct > 0 ? '▲ +' : pct < 0 ? '▼ ' : ''}${pct}%</span> vs. ${N} dias anteriores (${prev})`;
+    } else delta = inP ? `Nenhum nos ${N} dias anteriores` : 'Sem comentários para comparar';
+  } else delta = 'Desde o primeiro comentário';
+  if (noDate) delta += ` · ${noDate} sem data`;
+
+  const kpis = `<div class="stats" style="margin-bottom:14px">
+    ${statCard(ICON.upload, inP, inP === 1 ? 'Comentário recebido' : 'Comentários recebidos', delta)}
+    ${statCard(ICON.alert, toAnalyse, 'Por analisar', `de ${plural(open, 'problema em aberto', 'problemas em aberto')}`)}
+    ${statCard(ICON.cal, newWeek, newWeek === 1 ? 'Problema novo esta semana' : 'Problemas novos esta semana', `${newPeriod} ${newPeriod === 1 ? 'criado' : 'criados'} no período`)}
+    ${statCard(ICON.check, resolvedP, resolvedP === 1 ? 'Resolvido no período' : 'Resolvidos no período',
+        `${resolvedAll.length} no total${resolvedNoDate ? ` · ${resolvedNoDate} sem data de resolução` : ''}`)}
+  </div>`;
+
+  // --- 2. Comentários ao longo do tempo, por canal ---
+  const colors = channelColors();
+  const colorOf = c => colors[c] || OTHER_COLOR;
+  const seriesName = c => colors[c] ? c : 'Outros';
+  const buckets = timeBuckets().map(b => {
+    const rs = db.reports.filter(r => r.date && r.date >= b.from && r.date <= b.to);
+    const by = {};
+    rs.forEach(r => { by[r.channel] = (by[r.channel] || 0) + 1; });
+    return { ...b, total: rs.length, by };
+  });
+  const top = niceMax(Math.max(0, ...buckets.map(b => b.total)));
+  const order = [...Object.keys(colors), 'Outros'];
+  const usedSeries = new Set(buckets.flatMap(b => Object.keys(b.by).map(seriesName)));
+  const legend = order.filter(s => usedSeries.has(s)).map(s => `<span><i style="background:${s === 'Outros' ? OTHER_COLOR : colors[s]}"></i>${esc(s)}</span>`).join('');
+  const every = Math.ceil(buckets.length / 12);   // com muitas colunas, só mostra algumas datas
+  const cols = buckets.map((b, i) => {
+    const grouped = {};
+    Object.entries(b.by).forEach(([c, n]) => { const k = seriesName(c); grouped[k] = (grouped[k] || 0) + n; });
+    const segs = order.filter(k => grouped[k]).map(k => `<div style="flex:${grouped[k]} 0 0;background:${k === 'Outros' ? OTHER_COLOR : colorOf(k)}"></div>`).join('');
+    const tip = `${b.title}: ${plural(b.total, 'comentário', 'comentários')}` + Object.entries(b.by).sort((x, y) => y[1] - x[1]).map(([c, n]) => `\n${c}: ${n}`).join('');
+    return `<div class="tcol" data-tip="${esc(tip)}">
+      <div class="tcol-plot"><div class="tbar" style="height:${b.total / top * 100}%">${segs}</div></div>
+      <span class="tlab">${i % every === 0 ? b.label : ''}</span></div>`;
+  }).join('');
+  const grid = [0, top / 2, top].map(v => `<div><span>${Number.isInteger(v) ? v : ''}</span></div>`).join('');
+  const timeCard = `<section class="dcard span-8">
+    <div class="dcard-head"><div><h3>Comentários ao longo do tempo</h3><span class="muted">${ui.period === '7' ? 'Por dia' : ui.period === 'all' ? 'Por mês' : 'Por semana'}, por canal · ${periodText}</span></div></div>
+    ${inP ? `<div class="legend">${legend}</div>
+      <div class="tchart" role="img" aria-label="Comentários ${ui.period === '7' ? 'por dia' : ui.period === 'all' ? 'por mês' : 'por semana'}, ${periodText}">
+        <div class="tgrid">${grid}</div><div class="tbars">${cols}</div></div>`
+      : `<p class="dempty">Não há comentários com data neste período.</p>`}
+  </section>`;
+
+  // --- 3. Problemas por estado (estado atual, não depende do período) ---
+  const total = db.problems.length;
+  const byStatus = STATUSES.map(st => [st, db.problems.filter(p => p.status === st).length]);
+  const statusCard = `<section class="dcard span-4">
+    <div class="dcard-head"><div><h3>Problemas por estado</h3><span class="muted">Estado atual de todos os problemas</span></div></div>
+    ${total ? `<div class="big-total">${total}</div><div class="muted small">${total === 1 ? 'problema' : 'problemas'}</div>
+      <div class="sbar">${byStatus.filter(([, n]) => n).map(([st, n]) => `<div style="flex:${n} 0 0;background:${STATUS_COLOR[st]}" title="${st}: ${n}"></div>`).join('')}</div>
+      <div class="slist">${byStatus.map(([st, n]) => `<button class="srow" data-action="dash-status" data-value="${esc(st)}">
+        <span class="dot" style="background:${STATUS_COLOR[st]}"></span>${st}<b>${n}</b><span class="muted small" style="width:38px;text-align:right">${Math.round(n / total * 100)}%</span></button>`).join('')}</div>`
+      : `<p class="dempty">Ainda não há problemas.<br><button class="btn link" data-action="go" data-view="agrupar">Agrupar comentários</button></p>`}
+  </section>`;
+
+  // --- 4. Top 5 problemas com mais comentários no período ---
+  const ranked = db.problems.map(p => ({ p, s: problemStats(p) })).filter(x => x.s.inPeriod > 0)
+    .sort((a, b) => b.s.inPeriod - a.s.inPeriod || b.s.total - a.s.total).slice(0, 5);
+  const maxR = ranked.length ? ranked[0].s.inPeriod : 1;
+  const topCard = `<section class="dcard span-6">
+    <div class="dcard-head"><div><h3>Top 5 problemas</h3><span class="muted">Mais comentários · ${periodText}</span></div>
+      <button class="btn link small" data-action="go" data-view="problemas">Ver todos</button></div>
+    ${ranked.length ? `<div class="hlist">${ranked.map(({ p, s }) => `<button class="hrow" data-action="open-problem" data-id="${p.id}">
+        <span class="h-title" title="${esc(p.title)}">${esc(p.title)}</span><span class="h-val">${s.inPeriod}</span>
+        <span class="h-track"><span class="h-fill" style="display:block;width:${s.inPeriod / maxR * 100}%"></span></span>
+        <span class="h-meta">${esc(screenName(p.screenId) || 'Por identificar')} · ${p.status} · ${plural(s.total, 'comentário', 'comentários')} no total</span></button>`).join('')}</div>`
+      : `<p class="dempty">Nenhum problema tem comentários neste período.</p>`}
+  </section>`;
+
+  // --- 5. Ecrãs/fluxos com mais problemas (problemas em aberto; os resolvidos não contam) ---
+  const openProblems = db.problems.filter(p => p.status !== 'Resolvido');
+  const screenRows = [...db.screens.map(sc => ({ id: sc.id, name: sc.name })), { id: 'none', name: 'Por identificar' }].map(sc => {
+    const ps = openProblems.filter(p => sc.id === 'none' ? !p.screenId : p.screenId === sc.id);
+    const comments = ps.reduce((n, p) => n + problemStats(p).inPeriod, 0);
+    return { ...sc, n: ps.length, comments };
+  }).filter(x => x.n).sort((a, b) => b.n - a.n || b.comments - a.comments).slice(0, 6);
+  const maxS = screenRows.length ? Math.max(...screenRows.map(x => x.n)) : 1;
+  const screenCard = `<section class="dcard span-6">
+    <div class="dcard-head"><div><h3>Ecrãs com mais problemas</h3><span class="muted">Problemas em aberto por ecrã ou fluxo</span></div></div>
+    ${screenRows.length ? `<div class="hlist">${screenRows.map(x => `<button class="hrow" data-action="dash-screen" data-value="${x.id}">
+        <span class="h-title ${x.id === 'none' ? 'unknown' : ''}">${esc(x.name)}</span><span class="h-val">${x.n}</span>
+        <span class="h-track"><span class="h-fill ${x.id === 'none' ? 'none' : ''}" style="display:block;width:${x.n / maxS * 100}%"></span></span>
+        <span class="h-meta">${plural(x.n, 'problema em aberto', 'problemas em aberto')} · ${plural(x.comments, 'comentário', 'comentários')} no período</span></button>`).join('')}</div>`
+      : `<p class="dempty">Não há problemas em aberto.</p>`}
+  </section>`;
+
+  // --- 6. Problemas em crescimento: mais comentários nos últimos 7 dias do que nos 7 anteriores ---
+  const d7 = daysAgoIso(7), d14 = daysAgoIso(14);
+  const growing = db.problems.map(p => {
+    const rs = reportsOf(p.id).filter(r => r.date);
+    const last = rs.filter(r => r.date >= d7).length, prev = rs.filter(r => r.date >= d14 && r.date < d7).length;
+    return { p, last, prev, diff: last - prev };
+  }).filter(x => x.diff > 0).sort((a, b) => b.diff - a.diff || b.last - a.last).slice(0, 5);
+  const growCard = `<section class="dcard span-6">
+    <div class="dcard-head"><div><h3>Problemas em crescimento</h3><span class="muted">Últimos 7 dias face aos 7 anteriores</span></div></div>
+    ${growing.length ? `<div class="hlist">${growing.map(({ p, last, prev, diff }) => `<button class="hrow grow" data-action="open-problem" data-id="${p.id}">
+        <span class="grow-num">+${diff}</span>
+        <span style="min-width:0;flex:1"><span class="h-title" style="display:block">${esc(p.title)}</span>
+        <span class="muted small">${last} nos últimos 7 dias · ${prev} nos 7 anteriores</span></span></button>`).join('')}</div>`
+      : `<p class="dempty">Nenhum problema recebeu mais comentários do que na semana anterior.</p>`}
+  </section>`;
+
+  // --- 7. Leituras programadas (Slack e Google Sheets) ---
+  const items = Object.entries(AUTO_SRC).flatMap(([src, A]) => schedList(src).map(sch => ({ A, sch })));
+  const schedRows = items.map(({ A, sch }) => {
+    const last = sch.lastFetch ? fmtDateTime(sch.lastFetch) : 'ainda não leu';
+    const due = !sch.lastFetch || sch.lastFetch + schedSeconds(sch) <= Date.now() / 1000;
+    const next = sch.paused ? 'em pausa' : due ? 'quando abrires o Radar' : fmtDateTime(sch.lastFetch + schedSeconds(sch));
+    return `<div class="hrow" style="cursor:default;grid-template-columns:auto minmax(0,1fr) auto">
+      <span class="sched-icon" title="${A.name}">${A.icon}</span>
+      <span style="min-width:0"><span class="h-title" style="display:block">${esc(A.listLabel(sch))}</span>
+      <span class="muted small">Última: ${last} · Próxima: ${next}</span></span>
+      ${sch.paused ? '<span class="chip neutral">Em pausa</span>' : isReading(sch.id) ? '<span class="chip on">A ler…</span>' : ''}</div>`;
+  }).join('');
+  const schedCard = `<section class="dcard span-6">
+    <div class="dcard-head"><div><h3>Leituras programadas</h3><span class="muted">Fontes que o Radar lê sozinho</span></div>
+      <button class="btn link small" data-action="go" data-view="importar">Gerir</button></div>
+    ${items.length ? `<div class="hlist">${schedRows}</div>`
+      : `<p class="dempty">Não há leituras programadas.<br><button class="btn link" data-action="go" data-view="importar">Ligar o Slack ou o Google Sheets</button></p>`}
+  </section>`;
+
+  // Aviso de comentários por agrupar (passo 80)
+  const n = unassigned().length;
+  const banner = n ? `<div class="banner"><span><b>${plural(n, 'comentário', 'comentários')} por agrupar.</b> Junta-os a problemas para entrarem nos gráficos de problemas.</span>
+    <button class="btn small primary" data-action="go" data-view="agrupar">Agrupar</button></div>` : '';
+
+  return head + banner + kpis + renderSummaryCard() + `<div class="dash-grid">${timeCard}${statusCard}${topCard}${screenCard}${growCard}${schedCard}</div>`;
+}
+
+// Tooltip dos gráficos: mostra o texto de data-tip junto ao rato
+document.addEventListener('mousemove', e => {
+  let tip = document.getElementById('tip');
+  if (!tip) { tip = document.createElement('div'); tip.id = 'tip'; document.body.appendChild(tip); }
+  const el = e.target.closest && e.target.closest('[data-tip]');
+  if (!el) { tip.style.display = 'none'; return; }
+  tip.textContent = el.dataset.tip;
+  tip.style.display = 'block';
+  const x = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8);
+  tip.style.left = x + 'px'; tip.style.top = (e.clientY + 16) + 'px';
+});
 
 /* ---------- E. IMPORTAR (passos 21–38) ---------- */
 function renderImport() {
@@ -1845,7 +2156,7 @@ const actions = {
     session.email = ui.auth.email.toLowerCase();
     db = loadAccount(session.email) || { team: null, reports: [], problems: [], screens: [], demo: false };
     saveSession();
-    ui.view = 'problemas';
+    ui.view = 'dashboard';
     render();
     runSchedules();   // leituras agendadas (Slack, Google Sheets), se estiverem em atraso
   },
@@ -1858,7 +2169,7 @@ const actions = {
     const name = document.getElementById('team-name').value.trim();
     if (!name) { ui.setupError = 'Indica um nome'; render(); return; }  // passo 14
     db.team = { name };                                                  // passo 15
-    saveDb(); ui.view = 'problemas'; render();                           // passo 16
+    saveDb(); ui.view = 'dashboard'; render();                           // passo 16
   },
 
   /* --- D. Navegação --- */
@@ -1873,7 +2184,9 @@ const actions = {
   'demo'() { loadDemo(); toast('Dados fictícios carregados'); render(); },
 
   /* --- I. Filtros da lista --- */
-  'toggle-heat'() { ui.heatAll = !ui.heatAll; render(); },
+  // Dashboard: clicar num estado ou num ecrã abre a lista de problemas já filtrada
+  'dash-status'(el) { ui.statusFilter = el.dataset.value; ui.screenFilter = 'all'; ui.view = 'problemas'; render(); window.scrollTo(0, 0); },
+  'dash-screen'(el) { ui.screenFilter = el.dataset.value; ui.statusFilter = 'all'; ui.view = 'problemas'; render(); window.scrollTo(0, 0); },
   'status-filter'(el) { ui.statusFilter = el.dataset.value; render(); },
   'clear-filters'() { ui.statusFilter = 'all'; ui.screenFilter = 'all'; ui.period = '30'; render(); },
 
@@ -2065,6 +2378,7 @@ const actions = {
   },
   // Novo: sugestões da IA
   'ai-suggest'() { requestAiSuggestions(); },
+  'ai-summary'() { requestSummary(); },
   'ai-dismiss'(el) { ui.ai.groups[+el.dataset.i].commentIds = []; render(); },
   'ai-accept'(el) {
     const g = ui.ai.groups[+el.dataset.i];
@@ -2240,7 +2554,14 @@ const changes = {
     if (!v) { el.value = p.title; toast('Indica um título'); return; }
     p.title = v; saveDb(); render();
   },
-  'edit-status'(el) { problemById(ui.openProblemId).status = el.value; saveDb(); toast('Estado guardado'); render(); }, // passo 94
+  'edit-status'(el) {  // passo 94
+    const p = problemById(ui.openProblemId);
+    p.status = el.value;
+    // Novo (12/12): guarda quando mudou de estado e quando foi resolvido, para o dashboard contar os resolvidos no período
+    p.statusAt = new Date().toISOString();
+    p.resolvedAt = el.value === 'Resolvido' ? p.statusAt : null;
+    saveDb(); toast('Estado guardado'); render();
+  },
   'detail-channel'(el) { ui.detailChannel = el.value; renderPanel(); }
 };
 
@@ -2291,30 +2612,43 @@ function loadDemo() {
   const s1 = { id: uid(), name: 'Checkout / Confirmação' };
   const s2 = { id: uid(), name: 'Vendas / Histórico' };
   const s3 = { id: uid(), name: 'Produtos / Listagem' };
-  const p1 = { id: uid(), title: 'Não é claro se a fatura foi emitida', screenId: s1.id, link: 'https://exemplo.com/figma/checkout', status: 'Manutenção', createdAt: now };
-  const p2 = { id: uid(), title: 'Dificuldade em encontrar a opção de devolução', screenId: s2.id, link: '', status: 'Por analisar', createdAt: now };
-  const p3 = { id: uid(), title: 'Filtros perdem-se ao voltar atrás', screenId: s3.id, link: '', status: 'Resolvido', createdAt: now };
-  const p4 = { id: uid(), title: 'Exportação de ficheiros demora muito', screenId: null, link: '', status: 'Roadmap', createdAt: now };
+  const ago = n => { const t = new Date(); t.setDate(t.getDate() - n); return t.toISOString(); };
+  // createdAt e resolvedAt variam para o Dashboard ter "novos esta semana" e "resolvidos no período"
+  const p1 = { id: uid(), title: 'Não é claro se a fatura foi emitida', screenId: s1.id, link: 'https://exemplo.com/figma/checkout', status: 'Manutenção', createdAt: ago(45) };
+  const p2 = { id: uid(), title: 'Dificuldade em encontrar a opção de devolução', screenId: s2.id, link: '', status: 'Por analisar', createdAt: ago(20) };
+  const p3 = { id: uid(), title: 'Filtros perdem-se ao voltar atrás', screenId: s3.id, link: '', status: 'Resolvido', createdAt: ago(80), resolvedAt: ago(10) };
+  const p4 = { id: uid(), title: 'Exportação de ficheiros demora muito', screenId: null, link: '', status: 'Roadmap', createdAt: ago(30) };
+  const p5 = { id: uid(), title: 'Login pedido muitas vezes no tablet', screenId: null, link: '', status: 'Por analisar', createdAt: ago(3) };
   // [texto, canal, dias atrás (null = sem data), problema]
   const raw = [
     ['Depois de carregar em emitir não aparece nada, não sei se a fatura foi criada.', 'Email', 2, p1],
     ['Emiti duas vezes a mesma fatura porque achei que não tinha funcionado.', 'Zendesk', 5, p1],
+    ['Não percebi se a fatura ficou emitida, tive de ir ao histórico.', 'Slack', 1, p1],
+    ['Falta um aviso de sucesso depois de emitir.', 'Inquérito', 6, p1],
     ['Falta uma confirmação clara quando a fatura é emitida.', 'Trustpilot', 12, p1],
+    ['Fiquei sem saber se a fatura foi enviada ao cliente.', 'Email', 18, p1],
     ['O ecrã fica igual depois de emitir. Confuso.', 'Inquérito', 40, p1],
     ['Cliente ligou a perguntar se a fatura foi mesmo emitida.', 'Reunião', null, p1],
     ['Não encontro onde fazer uma devolução de uma venda.', 'Zendesk', 3, p2],
     ['Onde está a nota de crédito? Procurei no histórico e nada.', 'Email', 9, p2],
+    ['Demorei imenso a perceber como anular uma venda.', 'Zendesk', 11, p2],
     ['A opção de devolução está muito escondida.', 'Google My Business', 20, p2],
     ['Sempre que volto atrás na lista de produtos perco os filtros.', 'Slack', 60, p3],
     ['Os filtros desaparecem ao voltar da ficha do produto.', 'Zendesk', 75, p3],
-    ['A exportação demora vários minutos.', 'Email', null, p4],
-    ['Exportar o mês inteiro bloqueia a página.', 'Portal da Queixa', null, p4],
+    ['Tenho de voltar a filtrar os produtos sempre que edito um.', 'Email', 52, p3],
+    ['A exportação demora vários minutos.', 'Email', 25, p4],
+    ['Exportar o mês inteiro bloqueia a página.', 'Portal da Queixa', 33, p4],
+    ['O SAF-T demora muito a gerar.', 'Zendesk', 68, p4],
+    ['Exportação de vendas para Excel muito lenta.', 'Email', null, p4],
+    ['A app pede login muitas vezes no tablet.', 'Facebook', 4, p5],
+    ['No tablet da loja tenho de entrar sempre de manhã.', 'Zendesk', 2, p5],
+    ['Sessão expira a meio do turno no tablet.', 'Slack', 0, p5],
     ['Gostava de poder imprimir talões mais pequenos.', 'Opiniões Verificadas', 1, null],
-    ['A app pede login muitas vezes no tablet.', 'Facebook', 4, null],
-    ['Não percebo a diferença entre os planos.', 'Outro', null, null]
+    ['Não percebo a diferença entre os planos.', 'Outro', null, null],
+    ['Seria ótimo ter atalhos de teclado no POS.', 'Inquérito', 8, null]
   ];
   db.screens = [s1, s2, s3];
-  db.problems = [p1, p2, p3, p4];
+  db.problems = [p1, p2, p3, p4, p5];
   db.reports = raw.map(([text, channel, days, p]) => ({ id: uid(), text, channel, date: days === null ? null : daysAgoIso(days), link: '', problemId: p ? p.id : null, importedAt: now }));
   db.demo = true;
   saveDb();
