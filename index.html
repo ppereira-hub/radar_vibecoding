@@ -227,6 +227,11 @@
              backdrop-filter: blur(12px); border-right: 1px solid var(--glass-strong); color: var(--text);
              padding: 28px 18px 20px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; z-index: 20; }
   .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; margin-bottom: 22px; }
+  /* Logo e nome levam ao Dashboard (13/12) */
+  .brand-link { font: inherit; color: inherit; background: none; border: 0; text-align: left; cursor: pointer; border-radius: 12px; padding: 4px 8px; margin-left: -4px; }
+  .brand-link:hover .brand-name { color: var(--accent); }
+  .brand-link:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
+  .brand-text, .brand-text > span { display: block; }
   /* Linha do logo: Radar à esquerda, sino das notificações à direita */
   .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 22px; }
   .brand-row .brand { margin-bottom: 0; min-width: 0; }
@@ -668,7 +673,7 @@
     .brand-row { margin: 0; gap: 4px; flex: none; }
     .brand-row .notif-btn { width: 34px; height: 34px; box-shadow: none; }
     .brand-row .notif-pop { left: 12px; right: 12px; }
-    .brand > div, .side-foot .avatar { display: none; }
+    .brand > div, .brand-text, .side-foot .avatar { display: none; }
     .sidebar { flex-wrap: nowrap; gap: 6px; }
     .nav { gap: 2px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
     .nav-item { gap: 6px; padding: 8px 10px; font-size: 13px; }
@@ -696,8 +701,8 @@
     .demo-badge { padding: 4px 4px 4px 12px; }
     .head-actions { flex-wrap: wrap; width: 100%; }
     .head-actions .select-pill { flex: 1 1 auto; }
-    .brand > div { display: block; }
-    .brand > div .team { display: none; }
+    .brand > div, .brand-text { display: block; }
+    .brand > div .team, .brand-text .team { display: none; }
     .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 19; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
            padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); overflow: visible;
            background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgba(31,37,64,.08); }
@@ -1153,7 +1158,7 @@ function renderShell(content) {
   return `<div class="shell">
     <aside class="sidebar">
       <div class="brand-row">
-        <div class="brand">${ICON.logo.replace('#fff', 'currentColor').replace('#fff', 'currentColor')}<div><div class="brand-name">RadarReviews</div><div class="team">${esc(db.team.name)}</div></div></div>
+        <button class="brand brand-link" data-action="go" data-view="dashboard" title="Ir para o Dashboard" aria-label="RadarReviews, ir para o Dashboard">${ICON.logo.replace('#fff', 'currentColor').replace('#fff', 'currentColor')}<span class="brand-text"><span class="brand-name">RadarReviews</span><span class="team">${esc(db.team.name)}</span></span></button>
         ${notifBell()}
       </div>
       <nav class="nav">
