@@ -393,7 +393,9 @@
   .srow b { margin-left: auto; }
   .big-total { font-size: 32px; font-weight: 600; letter-spacing: -.02em; line-height: 1; }
   /* Listas com barras horizontais (top 5 e ecrãs) */
-  .hlist { display: grid; gap: 4px; }
+  .hlist { display: grid; gap: 4px; margin: 0 -10px; min-width: 0; }   /* linhas alinhadas com o título do cartão; o realce do hover usa a margem */
+  .hlist > .hrow { min-width: 0; width: 100%; }
+  .hrow.grow .h-title { white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
   .hrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; font: inherit; color: inherit; text-align: left; background: none; border: 0; padding: 8px 10px; border-radius: 10px; cursor: pointer; }
   .hrow:hover { background: var(--hover); }
   .hrow .h-title { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
