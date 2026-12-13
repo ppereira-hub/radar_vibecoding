@@ -538,7 +538,38 @@
   .sched-main b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sched-actions { display: flex; gap: 14px; flex: none; align-items: center; }
   @media (max-width: 640px) { .sched-row { flex-wrap: wrap; } .sched-actions { width: 100%; padding-left: 50px; } }
-  .times-input { width: 90px !important; }
+  /* Repetir: controlo segmentado (13/12) */
+  .seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 16px; background: var(--track); }
+  .seg-opt { font: inherit; font-size: 14px; font-weight: 500; color: var(--text-2); background: none; border: 0; border-radius: 12px; padding: 9px 8px; cursor: pointer; text-align: center; }
+  .seg-opt:hover { color: var(--text); }
+  .seg-opt.on { background: var(--surface); color: var(--accent); font-weight: 600; box-shadow: var(--shadow); }
+  /* Quantas vezes: stepper − número + */
+  .stepper { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .step-btn { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--track); color: var(--text); font: inherit; font-size: 20px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+  .step-btn:hover:not([disabled]) { background: var(--primary-soft); color: var(--accent); }
+  .step-btn[disabled] { opacity: .4; cursor: default; }
+  input.step-val { width: 56px !important; text-align: center; border: 0 !important; background: none !important; padding: 6px 0 !important; font-weight: 600; font-size: 16px; outline: none !important; -moz-appearance: textfield; }
+  .step-val::-webkit-outer-spin-button, .step-val::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  /* Campo de data com o aspeto dos menus */
+  .date-pill { position: relative; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 10px 36px 10px 16px; border-radius: 999px;
+    background: var(--surface) var(--chevron) no-repeat right 12px center / 14px 14px; border: 1px solid var(--line); box-shadow: var(--shadow); cursor: pointer; font-weight: 500; }
+  .date-pill > svg { width: 16px; height: 16px; color: var(--muted); flex: none; }
+  .date-pill .date-text { flex: 1; }
+  .date-pill .date-text.muted { font-weight: 400; }
+  .date-pill input.date-native { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; padding: 0; border: 0; cursor: pointer; }
+  .date-pill:has(input:focus-visible) { outline: 3px solid var(--accent-soft); border-color: var(--primary); }
+  /* Calendário da folha */
+  .cal { padding: 0 8px 4px; }
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .cal-head .icon-btn { width: 40px; height: 40px; font-size: 22px; line-height: 1; background: var(--track); }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+  .cal-week span { font-size: 12px; color: var(--muted); font-weight: 600; padding: 4px 0; }
+  .cal-day { height: 44px; border: 0; border-radius: 50%; background: none; font: inherit; font-size: 15px; color: var(--text); cursor: pointer; }
+  .cal-day:hover { background: var(--hover); }
+  .cal-day.today { box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .cal-day.on { background: var(--primary); color: #fff; font-weight: 600; box-shadow: none; }
+  .cal-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .cal-foot .btn { justify-content: center; }
   .slack-info { background: var(--bg); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 16px; }
   /* Novo: passos para publicar a folha do Google Sheets */
   .pub-steps { margin: 10px 0 0; padding-left: 20px; }
@@ -690,8 +721,8 @@
     .filters { flex-wrap: wrap; width: 100%; }
     .filters .search-pill { flex: 1 1 100%; }
     .filters select { flex: 1 1 0; min-width: 0; }
-    .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 4px 16px 10px; width: calc(100% + 32px); }
-    .tab { flex: none; }
+    .toolbar .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 4px 16px 10px; width: calc(100% + 32px); }
+    .toolbar .tab { flex: none; }
   }
 
   /* ---------- 13c. TELEMÓVEL, 2.ª ronda (13/12): pedidos da Patrícia ---------- */
@@ -729,6 +760,11 @@
     .section-head select { width: 100%; padding: 9px 14px; font-size: 14px; }
     /* Folha que sobe do fundo */
     body.sheet-open { overflow: hidden; }
+    /* Ler automaticamente: Repetir em 2 × 2 e cabeçalho sem sobreposições */
+    .seg { grid-template-columns: 1fr 1fr; }
+    .expander-head > span:first-child { min-width: 0; flex: 1; }
+    .expander-body .row .btn { flex: 1 1 100%; justify-content: center; }
+    .expander-body { padding: 14px; }
   }
   #sheet-root .sheet-bg { position: fixed; inset: 0; z-index: 60; background: rgba(27,32,51,.38); animation: fadein .18s ease; }
   #sheet-root .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; max-height: 78vh; display: flex; flex-direction: column;
@@ -1196,6 +1232,12 @@ function periodPicker(extra = '') {
       <select data-change="period" aria-label="Período">
         ${PERIODS.map(([v, l]) => `<option value="${v}" ${ui.period === v ? 'selected' : ''}>${l}</option>`).join('')}
       </select></label>${extra}</div>`;
+}
+// Campo de data (13/12): mesmo aspeto dos menus (pílula com ícone, texto e seta). O input nativo fica por baixo, invisível;
+// no computador abre o calendário do browser, no telemóvel abre a folha com o calendário do Radar.
+function dateField(id, value) {
+  return `<div class="date-pill">${ICON.cal}<span class="date-text ${value ? '' : 'muted'}">${value ? isoToDmy(value) : 'Escolhe a data'}</span>
+    <input type="date" class="date-native" id="${id}" value="${esc(value || '')}"></div>`;
 }
 const importButton = () => `<button class="btn primary" data-action="go" data-view="importar">${ICON.upload} Importar comentários</button>`;
 function topActions() {
@@ -1773,7 +1815,7 @@ function renderImport() {
           </select>
         </label>
         <label class="field"><span>Data <span class="muted">(opcional)</span></span>
-          <input type="date" id="paste-date" value="${esc(d.date)}">
+          ${dateField('paste-date', d.date)}
         </label>
       </div>
       ${ui.importError ? `<p class="err" style="margin:0 0 12px">${ui.importError}</p>` : ''}
@@ -1917,13 +1959,17 @@ function renderAutoPanel(src, sch, targetChanged) {
     <div class="expander-body">
       <p class="muted small" style="margin:0 0 14px">${A.intro}</p>
       ${status}
-      <div class="field"><span>Repetir</span>
-        <div class="tabs" role="radiogroup">${Object.entries(AUTO_PERIODS).map(([v, p]) =>
-          `<button class="tab ${d.period === v ? 'active' : ''}" role="radio" aria-checked="${d.period === v}" data-action="auto-period" data-src="${src}" data-period="${v}">${p.label}</button>`).join('')}</div>
+      <div class="field"><span id="rep-${src}">Repetir</span>
+        <div class="seg" role="radiogroup" aria-labelledby="rep-${src}">${Object.entries(AUTO_PERIODS).map(([v, p]) =>
+          `<button class="seg-opt ${d.period === v ? 'on' : ''}" role="radio" aria-checked="${d.period === v}" data-action="auto-period" data-src="${src}" data-period="${v}">${p.label}</button>`).join('')}</div>
       </div>
-      <label class="field"><span>Quantas vezes por ${P.unit}</span>
-        <input class="times-input" type="number" data-change="auto-times" data-src="${src}" min="1" max="${P.max}" value="${d.times}">
-      </label>
+      <div class="field"><span id="times-${src}">Quantas vezes por ${P.unit}</span>
+        <div class="stepper" role="group" aria-labelledby="times-${src}">
+          <button class="step-btn" data-action="auto-times-step" data-src="${src}" data-delta="-1" aria-label="Menos uma" ${d.times <= 1 ? 'disabled' : ''}>−</button>
+          <input class="step-val" type="number" inputmode="numeric" data-change="auto-times" data-src="${src}" min="1" max="${P.max}" value="${d.times}" aria-labelledby="times-${src}">
+          <button class="step-btn" data-action="auto-times-step" data-src="${src}" data-delta="1" aria-label="Mais uma" ${d.times >= P.max ? 'disabled' : ''}>+</button>
+        </div>
+      </div>
       <p class="muted small" style="margin:-6px 0 16px">${intervalLabel(P.seconds / d.times)}</p>
       <div class="row">
         ${sch
@@ -2884,6 +2930,11 @@ const actions = {
     else actions.go({ dataset: { view: T.go } });
   },
   'notif-read-all'() { (db.notifications || []).forEach(x => { x.read = true; }); saveDb(); render(); },
+  'auto-times-step'(el) {
+    const d = AUTO_SRC[el.dataset.src].state().draft, max = AUTO_PERIODS[d.period].max;
+    d.times = Math.min(max, Math.max(1, d.times + Number(el.dataset.delta)));
+    render();
+  },
   'more-open'() { openSheet({ kind: 'more' }); },
   'toggle-theme'() {
     const next = currentTheme() === 'dark' ? 'light' : 'dark';
@@ -3410,6 +3461,9 @@ function renderSheet() {
     title = selectTitle(sel);
     body = [...sel.options].map((o, i) => `<button class="sheet-opt ${o.selected ? 'on' : ''}" data-sheet-pick="${i}" ${o.disabled ? 'disabled' : ''} aria-pressed="${o.selected}">
       <span>${esc(o.textContent)}</span>${o.selected ? ICON.check : ''}</button>`).join('');
+  } else if (sheet.kind === 'date') {
+    title = selectTitle(sheet.input);
+    body = renderCalendar();
   } else {
     const dark = currentTheme() === 'dark';
     title = 'Mais';
@@ -3428,10 +3482,47 @@ function renderSheet() {
   const on = root.querySelector('.sheet-opt.on') || root.querySelector('.sheet-opt');
   if (on) { on.focus({ preventScroll: true }); if (sheet.kind === 'select') on.scrollIntoView({ block: 'center' }); }
 }
-function openSheet(s) { sheet = s; renderSheet(); }
-function closeSheet() { const back = sheet && sheet.select; sheet = null; renderSheet(); if (back && document.contains(back)) back.focus({ preventScroll: true }); }
+function openSheet(s) {
+  if (s.kind === 'date') {   // abre no mês da data escolhida (ou no mês atual)
+    const v = s.input.value ? new Date(s.input.value + 'T12:00') : new Date();
+    s.y = v.getFullYear(); s.m = v.getMonth();
+  }
+  sheet = s; renderSheet();
+}
+// Calendário da folha: semana a começar à segunda, hoje com anel, dia escolhido a azul
+const MONTHS_PT = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+function renderCalendar() {
+  const { y, m, input } = sheet, sel = input.value, today = localIso(new Date());
+  const first = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
+  let cells = '';
+  for (let i = 0; i < first; i++) cells += '<span></span>';
+  for (let d = 1; d <= days; d++) {
+    const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    cells += `<button class="cal-day ${iso === sel ? 'on' : ''} ${iso === today ? 'today' : ''}" data-sheet-day="${iso}" aria-label="${d} de ${MONTHS_PT[m]} de ${y}" aria-pressed="${iso === sel}">${d}</button>`;
+  }
+  return `<div class="cal">
+    <div class="cal-head"><button class="icon-btn" data-sheet-nav="-1" aria-label="Mês anterior">‹</button>
+      <b>${MONTHS_PT[m]} ${y}</b><button class="icon-btn" data-sheet-nav="1" aria-label="Mês seguinte">›</button></div>
+    <div class="cal-grid cal-week">${['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map(w => `<span>${w}</span>`).join('')}</div>
+    <div class="cal-grid">${cells}</div>
+    <div class="cal-foot"><button class="btn" data-sheet-day="">Limpar</button><button class="btn" data-sheet-day="${today}">Hoje</button></div></div>`;
+}
+function setDate(input, iso) {
+  input.value = iso;
+  const pill = input.closest('.date-pill');
+  if (pill) { const t = pill.querySelector('.date-text'); t.textContent = iso ? isoToDmy(iso) : 'Escolhe a data'; t.classList.toggle('muted', !iso); }
+  if (input.id === 'paste-date' && ui.pasteDraft) ui.pasteDraft.date = iso;
+  input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true }));
+}
+function closeSheet() { const back = sheet && (sheet.select || sheet.input); sheet = null; renderSheet(); if (back && document.contains(back)) back.focus({ preventScroll: true }); }
 document.getElementById('sheet-root').addEventListener('click', e => {
   if (e.target.closest('[data-sheet-close]')) { closeSheet(); return; }
+  const nav = e.target.closest('[data-sheet-nav]');
+  if (nav && sheet && sheet.kind === 'date') {
+    const d = new Date(sheet.y, sheet.m + Number(nav.dataset.sheetNav), 1); sheet.y = d.getFullYear(); sheet.m = d.getMonth(); renderSheet(); return;
+  }
+  const day = e.target.closest('[data-sheet-day]');
+  if (day && sheet && sheet.kind === 'date') { const inp = sheet.input; sheet = null; renderSheet(); setDate(inp, day.dataset.sheetDay); return; }
   const pick = e.target.closest('[data-sheet-pick]');
   if (pick && sheet && sheet.kind === 'select') {
     const sel = sheet.select, i = +pick.dataset.sheetPick;
@@ -3444,15 +3535,33 @@ document.getElementById('sheet-root').addEventListener('click', e => {
   if (act) setTimeout(() => { if (act.dataset.sheetAfter === 'close') { sheet = null; renderSheet(); } else if (sheet) renderSheet(); });
 });
 // Abre a folha em vez do menu nativo (só no telemóvel). Com o teclado, o select continua a funcionar como sempre.
-const sheetSelect = t => { const s = t && t.closest && t.closest('select'); return s && mobileMQ.matches && !s.multiple && !s.disabled ? s : null; };
-document.addEventListener('mousedown', e => { const s = sheetSelect(e.target); if (s) { e.preventDefault(); openSheet({ kind: 'select', select: s }); } }, true);
+const sheetSelect = t => {
+  if (!mobileMQ.matches || !t || !t.closest) return null;
+  const s = t.closest('select, .date-pill');
+  if (!s) return null;
+  if (s.matches('.date-pill')) return s.querySelector('input[type=date]');
+  return !s.multiple && !s.disabled ? s : null;
+};
+const sheetFor = el => el.matches('input[type=date]') ? { kind: 'date', input: el } : { kind: 'select', select: el };
+document.addEventListener('mousedown', e => { const s = sheetSelect(e.target); if (s) { e.preventDefault(); openSheet(sheetFor(s)); } }, true);
+// Computador: um clique em qualquer sítio do campo de data abre o calendário do browser
+document.addEventListener('click', e => {
+  const pill = !mobileMQ.matches && e.target.closest && e.target.closest('.date-pill');
+  if (pill) { const inp = pill.querySelector('input'); try { inp.showPicker(); } catch (err) { inp.focus(); } }
+});
+document.addEventListener('change', e => {
+  if (e.target.matches && e.target.matches('.date-native') && !mobileMQ.matches) {
+    const t = e.target.closest('.date-pill').querySelector('.date-text'); t.textContent = e.target.value ? isoToDmy(e.target.value) : 'Escolhe a data'; t.classList.toggle('muted', !e.target.value);
+    if (e.target.id === 'paste-date' && ui.pasteDraft) ui.pasteDraft.date = e.target.value;
+  }
+});
 let selTouch = null;
 document.addEventListener('touchstart', e => { const s = sheetSelect(e.target); selTouch = s ? { s, x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { capture: true, passive: true });
 document.addEventListener('touchend', e => {
   if (!selTouch) return;
   const t = e.changedTouches[0], moved = Math.abs(t.clientX - selTouch.x) + Math.abs(t.clientY - selTouch.y) > 10;
   const s = selTouch.s; selTouch = null;
-  if (!moved) { e.preventDefault(); openSheet({ kind: 'select', select: s }); }
+  if (!moved) { e.preventDefault(); openSheet(sheetFor(s)); }
 }, { capture: true, passive: false });
 document.addEventListener('keydown', e => {
   if (!sheet) return;
