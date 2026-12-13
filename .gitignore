@@ -1,0 +1,11 @@
+# Segredos: as chaves ficam só nas variáveis do Netlify
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Ficheiros locais
+.DS_Store
+.netlify/
+node_modules/
