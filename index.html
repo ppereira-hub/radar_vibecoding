@@ -168,6 +168,13 @@
   h3 { font-size: 16px; font-weight: 600; margin: 0; }
   .sub { color: var(--muted); margin: 0; }
   .muted { color: var(--muted); }
+  .storage-note { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 12px 14px 12px 16px; border-radius: var(--radius-sm);
+                  border: 1px dashed var(--line); color: var(--muted); font-size: 13px; }
+  .storage-note > svg { width: 18px; height: 18px; flex: none; }
+  .storage-note p { margin: 0; flex: 1; }
+  .storage-note .btn { flex: none; }
+  .storage-note .btn svg { width: 16px; height: 16px; }
+  @media (max-width: 560px) { .storage-note { flex-wrap: wrap; } .storage-note .btn { width: 100%; justify-content: center; } }
   .small { font-size: 12px; }
   .err { color: var(--danger); margin: 8px 0 0; font-size: 13px; }
   .hint { color: var(--muted); font-size: 12px; margin-top: 10px; }
@@ -899,6 +906,8 @@ const ic = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 const ICON = {
   logo: `<svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="14" stroke="#7b8cff" stroke-width="2.5"/><path d="M16 6a10 10 0 0 1 10 10" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M16 11a5 5 0 0 1 5 5" stroke="#b9c2ff" stroke-width="2.5" stroke-linecap="round"/><circle cx="16" cy="16" r="2.2" fill="#fff"/></svg>`,
   chart: ic('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+  download: ic('<path d="M12 3v12M7 10l5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>'),
+  info: ic('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'),
   upload: ic('<path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>'),
   cal: ic('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>'),
   check: ic('<path d="M5 12l5 5L20 7"/>'),
@@ -1191,7 +1200,33 @@ function renderProblems() {
 
   return head + banner + toolbar + `<div class="card problems-card"><table class="problems-table">
     <thead><tr><th>Problema</th><th>Ecrã / fluxo</th><th>Comentários (${periodLabel})</th><th>Estado</th></tr></thead>
-    <tbody>${rows}</tbody></table></div>`;
+    <tbody>${rows}</tbody></table></div>` + storageNote();
+}
+
+// Aviso discreto (13/12): os dados vivem só neste browser, por isso damos uma forma de guardar uma cópia
+function storageNote() {
+  if (!db.reports.length) return '';
+  return `<div class="storage-note">${ICON.info}<p>Os dados ficam guardados só neste browser. Exporta um CSV para guardares uma cópia ou usares noutro sítio.</p>
+    <button class="btn small" data-action="export-csv">${ICON.download} Exportar CSV</button></div>`;
+}
+
+// Exportar CSV (13/12): um comentário por linha, com o problema, estado e ecrã. Usa ";" e UTF-8 com BOM para abrir bem no Excel em português.
+// As 4 primeiras colunas são as do Importar (texto, canal, data, link), para se poder voltar a importar.
+function exportCsv() {
+  const q = v => { v = String(v ?? ''); return /[";\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const head = ['texto', 'canal', 'data', 'link', 'problema', 'estado', 'ecrã/fluxo'];
+  const lines = db.reports.map(r => {
+    const p = r.problemId ? problemById(r.problemId) : null;
+    return [r.text, r.channel, r.date ? isoToDmy(r.date.slice(0, 10)) : '', r.link || '',
+      p ? p.title : 'Por agrupar', p ? p.status : '', p ? (screenName(p.screenId) || 'Por identificar') : ''].map(q).join(';');
+  });
+  const csv = '\ufeff' + [head.join(';'), ...lines].join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `radar-comentarios-${localIso(new Date())}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  return db.reports.length;
 }
 
 // Estado vazio partilhado pelo Dashboard e pela lista de problemas (passo 17)
@@ -3125,6 +3160,7 @@ const actions = {
     render();
     toast('Dados fictícios removidos', () => { db = JSON.parse(before); });
   },
+  'export-csv'() { const n = exportCsv(); toast(`CSV exportado com ${plural(n, 'comentário', 'comentários')}`); },
   'merge-confirm'() {
     const m = ui.modal, target = problemById(m.target);
     // Guarda o necessário para o "Desfazer": o problema de origem, a posição e os comentários que mudaram
@@ -3182,7 +3218,8 @@ const changes = {
     const reader = new FileReader();
     reader.onload = () => {
       const rows = parseCSV(reader.result);
-      const header = (rows[0] || []).map(h => h.trim().toLowerCase()).join(',');
+      // As 4 primeiras colunas têm de ser as do modelo; colunas a mais (ex.: as do Exportar CSV) são ignoradas
+      const header = (rows[0] || []).slice(0, 4).map(h => h.trim().toLowerCase()).join(',');
       if (header !== 'texto,canal,data,link') {                                     // passos 35–36
         ui.importError = 'O ficheiro não segue o modelo'; ui.csvError = true; render(); return;
       }
