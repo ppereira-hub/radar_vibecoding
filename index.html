@@ -1294,7 +1294,7 @@ function renderDashboard() {
 
   const kpis = `<div class="stats" style="margin-bottom:14px">
     ${statCard(ICON.message, inP, inP === 1 ? 'Comentário recebido' : 'Comentários recebidos', delta)}
-    ${statCard(ICON.alert, toAnalyse, 'Por analisar', `de ${plural(open, 'problema em aberto', 'problemas em aberto')}`)}
+    ${statCard(ICON.alert, toAnalyse, 'Problemas por analisar', `de ${plural(open, 'problema em aberto', 'problemas em aberto')}`)}
     ${statCard(ICON.cal, newWeek, newWeek === 1 ? 'Problema novo esta semana' : 'Problemas novos esta semana', `${newPeriod} ${newPeriod === 1 ? 'criado' : 'criados'} no período`)}
     ${statCard(ICON.check, resolvedP, resolvedP === 1 ? 'Resolvido no período' : 'Resolvidos no período',
         `${resolvedAll.length} no total${resolvedNoDate ? ` · ${resolvedNoDate} sem data de resolução` : ''}`)}
