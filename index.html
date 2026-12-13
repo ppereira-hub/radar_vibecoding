@@ -2393,9 +2393,8 @@ function renderGroup() {
   // Limpa seleções de comentários que já foram agrupados
   ui.selected = new Set([...ui.selected].filter(id => list.some(r => r.id === id)));
 
-  // Cabeçalho com "Voltar" (regressa à lista de Problemas) e "Criar problema" (sempre visível)
-  const head = `<button class="btn link back" data-action="go" data-view="problemas">← Voltar a Problemas</button>
-    <header class="page-head"><div><h1>Comentários por agrupar</h1>
+  // Cabeçalho com "Criar problema" (sempre visível). Sem "Voltar a Problemas": o ecrã já está no menu (pedido da Patrícia, 13/12)
+  const head = `<header class="page-head"><div><h1>Comentários por agrupar</h1>
     <p class="sub">Seleciona comentários sobre o mesmo problema e junta-os a um problema existente ou cria um novo.</p></div>
     <div class="head-actions"><button class="btn primary" data-action="open-create">+ Criar problema</button></div></header>`;
 
