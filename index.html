@@ -208,6 +208,8 @@
     background: var(--field); color: var(--text);
   }
   input:focus, textarea:focus, select:focus { outline: 3px solid var(--accent-soft); border-color: var(--primary); }
+  /* Um select escolhido com o rato ou o dedo não fica com o contorno azul de foco (como os outros menus); com o teclado continua a aparecer */
+  select:focus:not(:focus-visible) { outline: none; border-color: var(--line); }
   textarea { min-height: 180px; resize: vertical; }
 
   /* ---------- 4. ECRÃS DE ENTRADA (login e configuração) ---------- */
@@ -405,7 +407,9 @@
   .grow-num { flex: none; min-width: 48px; text-align: center; font-weight: 600; background: var(--ok-soft); color: var(--ok); border-radius: 999px; padding: 3px 10px; }
   /* Resumo do período com IA */
   .ai-btn svg { width: 18px; height: 18px; }
-  .sum-watch { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; color: inherit; border: 0; cursor: pointer; }
+  .sum-watch { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; text-align: left; font: inherit; color: inherit; border: 0; cursor: pointer; }
+  .sum-watch-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 2px; }
+  .sum-watch-title { display: block; line-height: 1.35; }
   .sum-mail { margin-bottom: 16px; }
   .sum-sent { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--ok-soft); color: var(--ok); font-size: 13px; font-weight: 500; }
   .sum-sent svg { width: 16px; height: 16px; flex: none; }
@@ -419,8 +423,12 @@
   /* Tooltip dos gráficos */
   #tip { position: fixed; z-index: 50; pointer-events: none; background: var(--ink); color: #fff; font-size: 12px; line-height: 1.5; padding: 8px 12px; border-radius: 10px; white-space: pre-line; max-width: 260px; box-shadow: 0 8px 24px rgba(0,0,0,.18); display: none; }
 
-  .banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--warn-bg); color: var(--warn-ink); box-shadow: var(--shadow);
-            padding: 12px 14px 12px 18px; border-radius: 999px; margin-bottom: 22px; }
+  .banner { display: flex; align-items: center; gap: 14px; background: var(--warn-bg); color: var(--warn-ink); box-shadow: var(--shadow);
+            padding: 10px 12px 10px 10px; border-radius: 999px; margin-bottom: 22px; }
+  .banner-icon { width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--surface); color: var(--warn-ink); }
+  .banner-icon svg { width: 18px; height: 18px; }
+  .banner-text { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; column-gap: 6px; }
+  .banner-text b { font-weight: 700; }
   .empty { text-align: center; padding: 48px 24px; }
   .empty p { color: var(--muted); margin: 0 0 20px; }
   .steps { list-style: none; padding: 0; margin: 0 auto 24px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
@@ -494,6 +502,9 @@
   .method.active { border-color: var(--primary); }
   .method b { display: block; margin-bottom: 2px; }
   .form-card { max-width: 760px; }
+  .method-form { grid-column: 1 / -1; order: 10; }   /* computador: por baixo das 4 formas */
+  .method-form .form-card, .method-form > .card { margin: 4px 0 0; }
+  .show-sm { display: none !important; }
   .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .dropzone { display: block; border: 1.5px dashed var(--line); border-radius: var(--radius); padding: 32px; text-align: center; cursor: pointer; background: var(--bg); }
   .dropzone:hover { border-color: var(--primary); }
@@ -572,7 +583,7 @@
   #panel.open { transform: translateX(0); }
   .panel-head { display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; position: sticky; top: 0; background: var(--panel); z-index: 1; }
   .panel-body { padding: 4px 24px 28px; }
-  .title-input { font-size: 20px !important; font-weight: 600; border-color: transparent !important; background: transparent !important; padding: 6px 8px !important; margin-left: -8px; }
+  .title-input { display: block; width: 100%; resize: none; overflow: hidden; min-height: 0 !important; line-height: 1.3; font-family: inherit; font-size: 20px !important; font-weight: 600; border-color: transparent !important; background: transparent !important; padding: 6px 8px !important; margin-left: -8px; }
   .title-input:hover { border-color: var(--line) !important; }
   .meta-grid { display: grid; grid-template-columns: 110px 1fr; gap: 12px 16px; margin: 14px 0 26px; align-items: center; background: var(--surface); border-radius: var(--radius); padding: 18px; }
   .meta-grid dt { color: var(--muted); font-size: 13px; }
@@ -682,6 +693,66 @@
     .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 4px 16px 10px; width: calc(100% + 32px); }
     .tab { flex: none; }
   }
+
+  /* ---------- 13c. TELEMÓVEL, 2.ª ronda (13/12): pedidos da Patrícia ---------- */
+  @media (max-width: 820px) {
+    .show-sm { display: flex !important; }
+    /* Topo: logo à esquerda, sino à direita; modo escuro e sair passaram para o "Mais" */
+    .sidebar { padding: 12px 14px 14px; row-gap: 12px; }
+    .brand-row { flex: 1; justify-content: space-between; }
+    .sidebar > .theme-switch, .sidebar > .side-foot { display: none; }
+    .demo-badge { padding: 8px 8px 8px 14px; }
+    .demo-clear { padding: 5px 12px; }
+    .nav { grid-template-columns: repeat(5, 1fr); }
+    .nav-item { font-size: 11px; }
+    /* Período: a seta fica à direita */
+    .select-pill { display: flex; }
+    .select-pill select { flex: 1; width: 100%; min-width: 0; }
+    /* Botões principais com a largura do ecrã */
+    .head-actions > *, .topbar-actions { width: 100%; }
+    .head-actions .btn, .topbar-actions .btn, .page-head .btn, .empty .btn, .form-card > .btn, .method-form .btn.primary:not(.small),
+    .card.pad > .btn, .card.pad > .row > .btn.primary { width: 100%; justify-content: center; }
+    .topbar-actions { display: grid; gap: 10px; }
+    .empty .row { flex-direction: column; align-items: stretch; }
+    /* Alerta de comentários por agrupar: cartão com ícone, texto e botão a toda a largura */
+    .banner { display: grid; grid-template-columns: auto 1fr; border-radius: 20px; padding: 14px; gap: 12px 12px; }
+    .banner-text { display: grid; gap: 2px; font-size: 14px; }
+    .banner-text b { font-size: 15px; }
+    .banner .btn { grid-column: 1 / -1; width: 100%; justify-content: center; padding: 10px 16px; }
+    /* Importar: a configuração aparece logo a seguir à forma escolhida */
+    .method-form { order: 0; }
+    /* Detalhe do problema */
+    #panel { top: 8px; right: 8px; bottom: 8px; width: calc(100% - 16px); }
+    .panel-body { padding: 4px 18px 24px; }
+    .section-head .row { flex-wrap: wrap; width: 100%; justify-content: stretch; }
+    .section-head .row > * { flex: 1 1 100%; justify-content: center; }
+    .section-head select { width: 100%; padding: 9px 14px; font-size: 14px; }
+    /* Folha que sobe do fundo */
+    body.sheet-open { overflow: hidden; }
+  }
+  #sheet-root .sheet-bg { position: fixed; inset: 0; z-index: 60; background: rgba(27,32,51,.38); animation: fadein .18s ease; }
+  #sheet-root .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; max-height: 78vh; display: flex; flex-direction: column;
+    background: var(--surface); border-radius: 24px 24px 0 0; box-shadow: 0 -12px 40px rgba(0,0,0,.2); padding: 8px 0 calc(12px + env(safe-area-inset-bottom)); animation: sheetup .22s ease; }
+  .sheet-grab { width: 40px; height: 5px; border-radius: 99px; background: var(--line); margin: 2px auto 6px; }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 12px 8px 20px; }
+  .sheet-head h3 { margin: 0; font-size: 16px; }
+  .sheet-body { overflow-y: auto; padding: 0 12px; }
+  .sheet-opt { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 12px 14px; border: 0; border-radius: 14px; background: none;
+    font: inherit; font-size: 16px; color: var(--text); text-align: left; cursor: pointer; }
+  .sheet-opt > span:first-of-type { flex: 1; }
+  .sheet-opt:hover, .sheet-opt:focus-visible { background: var(--hover); outline: none; }
+  .sheet-opt.on { color: var(--accent); font-weight: 600; background: var(--primary-soft); }
+  .sheet-opt svg { width: 20px; height: 20px; flex: none; }
+  .sheet-opt.danger { color: var(--danger); }
+  .sheet-opt[disabled] { opacity: .45; }
+  .sheet-user { display: flex; align-items: center; gap: 12px; padding: 6px 14px 14px; margin-bottom: 6px; border-bottom: 1px solid var(--line); }
+  .sheet-user > span:last-child { display: grid; min-width: 0; }
+  .sheet-user .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sheet-more .sheet-opt .switch-track { margin-left: auto; }
+  .sheet-opt[aria-checked="true"] .switch-track { background: var(--primary); }
+  .sheet-opt[aria-checked="true"] .switch-thumb { transform: translateX(16px); }
+  @keyframes sheetup { from { transform: translateY(100%); } to { transform: none; } }
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
   /* Selects (13/12): seta própria com espaço à direita, para o texto e a seta não ficarem cortados em nenhum select.
      Fica no fim para ganhar às regras de padding e background de cada componente. */
   select:not([multiple]) {
@@ -692,6 +763,22 @@
   :root { --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23636a7f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
   [data-theme="dark"] { --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9b1cc' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
   select option { color: var(--text); background: var(--surface); }
+  /* Select único (13/12, pedido da Patrícia): todos os menus seguem o estilo dos principais (filtros e período):
+     pílula branca com borda fina e sombra suave, texto a 500, seta à direita e contorno azul só com o teclado.
+     Variante compacta (filtros, tabelas, painel) com a mesma forma, só mais baixa. */
+  select:not([multiple]):not(.status) {
+    background-color: var(--surface); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow);
+    padding: 10px 36px 10px 16px; min-height: 44px; font-size: 15px; font-weight: 500; color: var(--text); cursor: pointer;
+  }
+  .filters select:not([multiple]), .section-head select:not([multiple]), .review-table select:not([multiple]),
+  .meta-grid select:not([multiple]):not(.status), .move-box select:not([multiple]) {
+    padding: 7px 34px 7px 14px; min-height: 38px; font-size: 14px;
+  }
+  .select-pill select:not([multiple]) { border: 0; box-shadow: none; background-color: transparent; min-height: 0; padding: 9px 30px 9px 6px; }
+  select:not([multiple]):focus-visible { outline: 3px solid var(--accent-soft); border-color: var(--primary); }
+  select:not([multiple]):focus:not(:focus-visible) { outline: none; border-color: var(--line); }
+  .select-pill select:not([multiple]):focus-visible { outline: none; }
+  .select-pill:focus-within:has(select:focus-visible) { outline: 3px solid var(--accent-soft); border-color: var(--primary); }
 </style>
 </head>
 
@@ -702,6 +789,7 @@
   <aside id="panel" aria-label="Detalhe do problema"></aside><!-- janela lateral de detalhe -->
   <div id="modal-root"></div>                                <!-- janelas modais -->
   <div id="toast-root" aria-live="polite"></div>             <!-- mensagens curtas de confirmação -->
+  <div id="sheet-root"></div>                                <!-- folha que sobe do fundo (telemóvel): opções dos menus e "Mais" -->
 
 <script>
 /* =====================================================================
@@ -923,6 +1011,7 @@ const ICON = {
   home: ic('<rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/>'),
   message: ic('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/>'),
   moon: ic('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
+  more: ic('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>'),
   sun: ic('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
   spark: ic('<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'),
   copy: ic('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>'),
@@ -1019,6 +1108,7 @@ function renderShell(content) {
         ${navItem('problemas', 'Problemas', ICON.list, ui.view === 'problemas')}
         ${navItem('agrupar', 'Comentários', ICON.message, ui.view === 'agrupar', toGroup ? `<span class="nav-count" aria-label="${plural(toGroup, 'comentário', 'comentários')} por agrupar">${toGroup > 99 ? '99+' : toGroup}</span>` : '')}
         ${navItem('importar', 'Importar', ICON.upload, isImport)}
+        <button class="nav-item nav-more show-sm" data-action="more-open" aria-haspopup="dialog">${ICON.more}<span>Mais</span></button>
       </nav>
       ${db.demo ? '<div class="demo-badge hide-sm">A usar dados fictícios<button title="Remover os dados de exemplo" class="demo-clear" data-action="demo-clear">Remover</button></div>' : ''}
       ${themeButton()}
@@ -1100,7 +1190,7 @@ function periodPicker(extra = '') {
         ${PERIODS.map(([v, l]) => `<option value="${v}" ${ui.period === v ? 'selected' : ''}>${l}</option>`).join('')}
       </select></label>${extra}</div>`;
 }
-const importButton = () => `<button class="btn primary" data-action="go" data-view="importar">${ICON.upload} Importar feedback</button>`;
+const importButton = () => `<button class="btn primary" data-action="go" data-view="importar">${ICON.upload} Importar comentários</button>`;
 function topActions() {
   return `${summaryButton()}${importButton()}`;
 }
@@ -1137,7 +1227,8 @@ function renderProblems() {
 
   // Passo 80: aviso de comentários por agrupar
   const n = unassigned().length;
-  const banner = n ? `<div class="banner"><span><b>${plural(n, 'comentário', 'comentários')} por agrupar.</b> Junta-os a problemas para aparecerem nesta lista.</span>
+  const banner = n ? `<div class="banner"><span class="banner-icon" aria-hidden="true">${ICON.message}</span>
+    <span class="banner-text"><b>${plural(n, 'comentário', 'comentários')} por agrupar</b><span>Junta-os a problemas para aparecerem nesta lista.</span></span>
     <button class="btn small primary" data-action="go" data-view="agrupar">Agrupar</button></div>` : '';
 
   // Passo 81: filtros. Primeiro o filtro de ecrã/fluxo…
@@ -1236,7 +1327,7 @@ function emptyStart() {
       <p>Em três passos transformas comentários dispersos em problemas localizados no produto.</p>
       <ol class="steps"><li><span>1</span>Importa feedback</li><li><span>2</span>Agrupa em problemas</li><li><span>3</span>Associa a ecrãs ou fluxos</li></ol>
       <div class="row" style="justify-content:center">
-        <button class="btn primary" data-action="go" data-view="importar">Importar feedback</button>
+        <button class="btn primary" data-action="go" data-view="importar">Importar comentários</button>
         <button class="btn" data-action="demo">Experimentar com dados fictícios</button>
       </div>
     </div>`;
@@ -1402,10 +1493,10 @@ function renderSummaryPanel() {
     const watch = summaryWatch(cached);
     body = `<div class="evidence"><p class="sum-text" style="margin:0">${esc(cached.summary)}</p></div>
       ${watch.length ? `<h3 style="margin:22px 0 10px">A vigiar</h3>${watch.map((w, i) => `<button class="evidence sum-watch" data-action="open-problem" data-id="${w.p.id}">
-        <span class="grow-num" style="background:var(--tint-violet);color:var(--tint-violet-ink)">${i + 1}</span>
-        <span style="min-width:0;flex:1"><b style="display:block">${esc(w.p.title)}</b>
-        <span class="muted small">${esc(w.reason)}</span></span>
-        <span class="status ${STATUS_CLASS[w.p.status]}">${w.p.status}</span></button>`).join('')}` : ''}
+        <span class="sum-watch-top"><span class="grow-num" style="background:var(--tint-violet);color:var(--tint-violet-ink)">${i + 1}</span>
+        <span class="status ${STATUS_CLASS[w.p.status]}">${w.p.status}</span></span>
+        <b class="sum-watch-title">${esc(w.p.title)}</b>
+        <span class="muted small">${esc(w.reason)}</span></button>`).join('')}` : ''}
       <p class="muted small" style="margin:14px 0 0">Gerado a ${fmtDateTime(t.getTime() / 1000)}.${stale ? ' <b>Há dados novos desde então.</b>' : ''} A IA pode enganar-se: confirma nos comentários.</p>`;
   } else body = `<div class="evidence"><p class="muted" style="margin:0">Ainda não há resumo desta semana.</p></div>`;
   if (error) body += `<div class="ai-error"><span>${esc(error)}</span><button class="btn small" data-action="ai-summary-regen">Tentar outra vez</button></div>`;
@@ -1651,12 +1742,15 @@ document.addEventListener('mousemove', e => {
 /* ---------- E. IMPORTAR (passos 21–38) ---------- */
 function renderImport() {
   const d = ui.pasteDraft;
-  const methods = `<div class="methods">
-    <button class="method ${ui.importTab === 'texto' ? 'active' : ''}" data-action="import-tab" data-tab="texto"><b>Colar texto</b><span class="muted small">Um ou vários comentários, separados por uma linha em branco.</span></button>
-    <button class="method ${ui.importTab === 'csv' ? 'active' : ''}" data-action="import-tab" data-tab="csv"><b>Carregar CSV</b><span class="muted small">Colunas: texto, canal, data, link.</span></button>
-    <button class="method ${ui.importTab === 'slack' ? 'active' : ''}" data-action="import-tab" data-tab="slack"><b>Slack</b><span class="muted small">Lê as mensagens de um canal do Slack.</span></button>
-    <button class="method ${ui.importTab === 'sheets' ? 'active' : ''}" data-action="import-tab" data-tab="sheets"><b>Google Sheets</b><span class="muted small">Lê as linhas de uma folha ou as respostas de um Google Forms.</span></button>
-  </div>`;
+  // As formas de importar. A configuração entra logo a seguir à forma escolhida (no telemóvel fica por baixo dela;
+  // no computador, o CSS manda-a para o fim da grelha, por baixo das quatro)
+  const METHODS = [['texto', 'Colar texto', 'Um ou vários comentários, separados por uma linha em branco.'],
+    ['csv', 'Carregar CSV', 'Colunas: texto, canal, data, link.'],
+    ['slack', 'Slack', 'Lê as mensagens de um canal do Slack.'],
+    ['sheets', 'Google Sheets', 'Lê as linhas de uma folha ou as respostas de um Google Forms.']];
+  const methods = slot => `<div class="methods">${METHODS.map(([t, name, desc]) =>
+    `<button class="method ${ui.importTab === t ? 'active' : ''}" data-action="import-tab" data-tab="${t}" aria-pressed="${ui.importTab === t}"><b>${name}</b><span class="muted small">${desc}</span></button>`
+    + (ui.importTab === t ? `<div class="method-form">${slot}</div>` : '')).join('')}</div>`;
 
   let form;
   if (ui.importTab === 'texto') {
@@ -1699,7 +1793,7 @@ function renderImport() {
   }
 
   return `<header class="page-head"><div><h1>Importar comentários</h1>
-    <p class="sub">Cola comentários, carrega um CSV, lê um canal do Slack ou uma folha do Google Sheets. Revês tudo antes de guardar.</p></div></header>` + methods + form + renderSchedList();
+    <p class="sub">Cola comentários, carrega um CSV, lê um canal do Slack ou uma folha do Google Sheets. Revês tudo antes de guardar.</p></div></header>` + methods(form) + renderSchedList();
 }
 
 // Novo (12/12): lista das leituras programadas, por baixo das opções de importação.
@@ -2474,7 +2568,7 @@ function renderPanel() {
     <div class="panel-head"><span class="muted small">Problema</span>
       <button class="icon-btn" data-action="close-panel" aria-label="Fechar">${ICON.close}</button></div>
     <div class="panel-body">
-      <input type="text" class="title-input" data-change="edit-title" value="${esc(p.title)}" aria-label="Título do problema">
+      <textarea class="title-input" rows="1" data-change="edit-title" data-input="title-size" aria-label="Título do problema">${esc(p.title)}</textarea>
       <dl class="meta-grid">
         <dt>Ecrã / fluxo</dt>
         <dd class="row">${screenName(p.screenId) ? esc(screenName(p.screenId)) : '<span class="unknown">Por identificar</span>'}
@@ -2506,6 +2600,7 @@ function renderPanel() {
     </div>`;
   panel.classList.add('open');
   overlay.classList.add('open');
+  const ti = panel.querySelector('.title-input'); if (ti) fitTitle(ti);
 }
 
 /* ---------- H. JANELAS MODAIS: associar ao produto e juntar problemas ---------- */
@@ -2783,6 +2878,7 @@ const actions = {
     else actions.go({ dataset: { view: T.go } });
   },
   'notif-read-all'() { (db.notifications || []).forEach(x => { x.read = true; }); saveDb(); render(); },
+  'more-open'() { openSheet({ kind: 'more' }); },
   'toggle-theme'() {
     const next = currentTheme() === 'dark' ? 'light' : 'dark';
     try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
@@ -3278,6 +3374,7 @@ const inputs = {
     ui.problemSearch = el.value; const pos = el.selectionStart; render();
     const f = document.getElementById('problem-search'); if (f) { f.focus(); f.setSelectionRange(pos, pos); }
   },
+  'title-size'(el) { fitTitle(el); },
   'sum-mail'(el) { ui.sumMail.value = el.value; },
   'group-search'(el) { ui.groupSearch = el.value; document.getElementById('join-results').innerHTML = renderJoinResults(); },
   'assoc-new'(el) { ui.modal.newName = el.value; ui.modal.suggestId = null; const s = document.getElementById('assoc-suggest'); if (s) s.remove(); },
@@ -3286,6 +3383,76 @@ const inputs = {
     document.getElementById('link-warn').style.display = el.value && !/^http/i.test(el.value.trim()) ? '' : 'none';  // passo 78
   }
 };
+
+/* ---------- Folha que sobe do fundo (telemóvel, 13/12) ----------
+   No telemóvel, os menus de opções (selects) e o "Mais" da barra do fundo abrem numa folha por baixo,
+   como nas apps móveis: opções grandes, fáceis de tocar, com a escolhida marcada. */
+const mobileMQ = window.matchMedia('(max-width: 820px)');
+let sheet = null;   // { kind: 'select'|'more', select }
+function fitTitle(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
+function selectTitle(sel) {
+  const lab = sel.closest('label');
+  const span = lab && lab.querySelector('span');
+  return sel.getAttribute('aria-label') || (span && span.textContent.trim()) || 'Escolhe uma opção';
+}
+function renderSheet() {
+  const root = document.getElementById('sheet-root');
+  if (!sheet) { root.innerHTML = ''; document.body.classList.remove('sheet-open'); return; }
+  let title, body;
+  if (sheet.kind === 'select') {
+    const sel = sheet.select;
+    title = selectTitle(sel);
+    body = [...sel.options].map((o, i) => `<button class="sheet-opt ${o.selected ? 'on' : ''}" data-sheet-pick="${i}" ${o.disabled ? 'disabled' : ''} aria-pressed="${o.selected}">
+      <span>${esc(o.textContent)}</span>${o.selected ? ICON.check : ''}</button>`).join('');
+  } else {
+    const dark = currentTheme() === 'dark';
+    title = 'Mais';
+    body = `<div class="sheet-user"><span class="avatar sm" aria-hidden="true">${esc(initials())}</span>
+        <span><b>${esc(userName() || session.email)}</b><span class="muted small">${esc(session.email)}</span></span></div>
+      <button class="sheet-opt" role="switch" aria-checked="${dark}" data-action="toggle-theme">${ICON.moon}<span>Modo escuro</span>
+        <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span></button>
+      <button class="sheet-opt danger" data-action="logout" data-sheet-after="close">${ICON.logout}<span>Terminar sessão</span></button>`;
+  }
+  root.innerHTML = `<div class="sheet-bg" data-sheet-close></div>
+    <div class="sheet ${sheet.kind === 'more' ? 'sheet-more' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+      <div class="sheet-grab" aria-hidden="true"></div>
+      <div class="sheet-head"><h3>${esc(title)}</h3><button class="icon-btn" data-sheet-close aria-label="Fechar">${ICON.close}</button></div>
+      <div class="sheet-body">${body}</div></div>`;
+  document.body.classList.add('sheet-open');
+  const on = root.querySelector('.sheet-opt.on') || root.querySelector('.sheet-opt');
+  if (on) { on.focus({ preventScroll: true }); if (sheet.kind === 'select') on.scrollIntoView({ block: 'center' }); }
+}
+function openSheet(s) { sheet = s; renderSheet(); }
+function closeSheet() { const back = sheet && sheet.select; sheet = null; renderSheet(); if (back && document.contains(back)) back.focus({ preventScroll: true }); }
+document.getElementById('sheet-root').addEventListener('click', e => {
+  if (e.target.closest('[data-sheet-close]')) { closeSheet(); return; }
+  const pick = e.target.closest('[data-sheet-pick]');
+  if (pick && sheet && sheet.kind === 'select') {
+    const sel = sheet.select, i = +pick.dataset.sheetPick;
+    sheet = null; renderSheet();
+    if (sel.selectedIndex !== i) { sel.selectedIndex = i; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+    return;
+  }
+  // Ações do "Mais": correm pelo ouvinte geral; aqui só atualizamos ou fechamos a folha
+  const act = e.target.closest('[data-action]');
+  if (act) setTimeout(() => { if (act.dataset.sheetAfter === 'close') { sheet = null; renderSheet(); } else if (sheet) renderSheet(); });
+});
+// Abre a folha em vez do menu nativo (só no telemóvel). Com o teclado, o select continua a funcionar como sempre.
+const sheetSelect = t => { const s = t && t.closest && t.closest('select'); return s && mobileMQ.matches && !s.multiple && !s.disabled ? s : null; };
+document.addEventListener('mousedown', e => { const s = sheetSelect(e.target); if (s) { e.preventDefault(); openSheet({ kind: 'select', select: s }); } }, true);
+let selTouch = null;
+document.addEventListener('touchstart', e => { const s = sheetSelect(e.target); selTouch = s ? { s, x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { capture: true, passive: true });
+document.addEventListener('touchend', e => {
+  if (!selTouch) return;
+  const t = e.changedTouches[0], moved = Math.abs(t.clientX - selTouch.x) + Math.abs(t.clientY - selTouch.y) > 10;
+  const s = selTouch.s; selTouch = null;
+  if (!moved) { e.preventDefault(); openSheet({ kind: 'select', select: s }); }
+}, { capture: true, passive: false });
+document.addEventListener('keydown', e => {
+  if (!sheet) return;
+  if (e.key === 'Escape') { e.stopImmediatePropagation(); closeSheet(); }
+}, true);
+mobileMQ.addEventListener && mobileMQ.addEventListener('change', () => { if (!mobileMQ.matches && sheet) closeSheet(); });
 
 // "Ouvintes": ficam atentos a cliques, mudanças, escrita e formulários em toda a página
 document.addEventListener('click', e => {
@@ -3307,6 +3474,10 @@ document.addEventListener('submit', e => {
   if (!form) return;
   e.preventDefault();  // impede o browser de recarregar a página
   actions[form.dataset.submit](form, e);
+});
+// O título do problema é uma caixa de várias linhas (para não ficar cortado), mas Enter guarda em vez de mudar de linha
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('title-input')) { e.preventDefault(); e.target.blur(); }
 });
 // Novo (13/12): Enter ou Espaço abre uma linha da tabela focada pelo teclado
 document.addEventListener('keydown', e => {
