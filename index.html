@@ -36,6 +36,8 @@
   function currentTheme() { return savedTheme() || (systemDark && systemDark.matches ? 'dark' : 'light'); }
   function applyTheme(t) { document.documentElement.dataset.theme = t; }
   applyTheme(currentTheme());
+  // Variação do mini hero para comparar: ?hero=forte (azul cheio). Sem parâmetro, usa a suave.
+  if (new URLSearchParams(location.search).get('hero') === 'forte') document.documentElement.dataset.hero = 'forte';
   // Sem escolha guardada, acompanha o sistema se ele mudar (ex.: modo automático à noite)
   if (systemDark && systemDark.addEventListener) systemDark.addEventListener('change', () => {
     if (!savedTheme()) { applyTheme(currentTheme()); if (typeof render === 'function') render(); }
@@ -68,9 +70,11 @@
     --glass-strong: rgba(255,255,255,.9);
     --sidebar-bg: linear-gradient(180deg, rgba(255,255,255,.7) 0%, rgba(255,255,255,.35) 100%);
     --page-bg: linear-gradient(160deg, #e3eafb 0%, #eef2fa 38%, #f6f7fb 100%);
-    --hero-bg: linear-gradient(120deg, #3a4fc4 0%, #4f68e8 55%, #6352d9 100%);
-    --hero-line: transparent;
-    --hero-orb: radial-gradient(circle, rgba(255,255,255,.22), rgba(255,255,255,0) 70%);
+    /* Mini hero: variação suave por defeito; a forte (azul cheio) fica em ?hero=forte */
+    --hero-bg: linear-gradient(120deg, #d6dfff 0%, #e3e9ff 55%, #ece6ff 100%);
+    --hero-line: rgba(79,104,232,.30);
+    --hero-orb: radial-gradient(circle, rgba(79,104,232,.16), rgba(79,104,232,0) 70%);
+    --hero-shadow: 0 10px 28px rgba(79,104,232,.14);
     --warn-bg: #fff6df;  --warn-ink: #6b4e08;
     --border: #edf0f6;
     --line: #e1e6f0;          /* linhas divisórias e contornos */
@@ -111,13 +115,25 @@
      Ativa-se com <html data-theme="dark">. A escolha fica guardada no browser;
      na primeira visita segue a preferência do sistema (prefers-color-scheme).
      Contrastes verificados (AA): texto #e8eaf3 sobre cartão 13,6:1; texto secundário #a3a9c0 6,1:1 ou mais. */
+  [data-hero="forte"] {
+    --hero-bg: linear-gradient(120deg, #3a4fc4 0%, #4f68e8 55%, #6352d9 100%);
+    --hero-line: transparent;
+    --hero-orb: radial-gradient(circle, rgba(255,255,255,.22), rgba(255,255,255,0) 70%);
+    --hero-shadow: 0 14px 34px rgba(58,79,196,.30);
+  }
+  [data-hero="forte"][data-theme="dark"] {
+    --hero-bg: linear-gradient(120deg, #2c3a96 0%, #3a4fc4 55%, #4a3fae 100%);
+    --hero-line: rgba(154,171,255,.25);
+    --hero-orb: radial-gradient(circle, rgba(255,255,255,.14), rgba(255,255,255,0) 70%);
+  }
   [data-theme="dark"] {
     color-scheme: dark;
     --page: #0f1220;
     --page-bg: linear-gradient(160deg, #161b33 0%, #10142a 40%, #0d1020 100%);
-    --hero-bg: linear-gradient(120deg, #2c3a96 0%, #3a4fc4 55%, #4a3fae 100%);
-    --hero-line: rgba(154,171,255,.25);
-    --hero-orb: radial-gradient(circle, rgba(255,255,255,.14), rgba(255,255,255,0) 70%);
+    --hero-bg: linear-gradient(120deg, #2a3570 0%, #242c5c 55%, #2b2658 100%);
+    --hero-line: rgba(154,171,255,.32);
+    --hero-orb: radial-gradient(circle, rgba(154,171,255,.16), rgba(154,171,255,0) 70%);
+    --hero-shadow: 0 10px 28px rgba(0,0,0,.30);
     --bg: #161a2b;
     --surface: #1a1f33;
     --panel: #141829;
@@ -232,10 +248,12 @@
   .side-out { border: none; background: none; color: var(--muted); cursor: pointer; padding: 6px; border-radius: 10px; display: grid; place-items: center; }
   .side-out:hover { background: var(--surface); color: var(--text); }
   .side-out svg { width: 18px; height: 18px; }
-  /* Mini hero no topo: cartão azul com a saudação a branco à esquerda; sino, Resumo semanal e Importar feedback à direita */
+  /* Mini hero no topo: saudação à esquerda; sino, Resumo semanal e Importar feedback à direita.
+     Por defeito é a variação suave (azul claro, texto escuro, botões normais); ?hero=forte mostra a azul cheia com texto branco. */
   .topbar { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap;
             margin-bottom: 26px; padding: 24px 28px; border-radius: var(--radius); background: var(--hero-bg); border: 1px solid var(--hero-line);
-            color: #fff; box-shadow: 0 14px 34px rgba(58,79,196,.30); }
+            box-shadow: var(--hero-shadow); }
+  [data-hero="forte"] .topbar { color: #fff; }
   .hero-orbs { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; z-index: 0; }
   .hero-orbs::before, .hero-orbs::after { content: ""; position: absolute; border-radius: 50%; background: var(--hero-orb); }
   .hero-orbs::before { width: 240px; height: 240px; right: 22%; top: -150px; }
@@ -253,14 +271,14 @@
   .notif-btn svg { width: 20px; height: 20px; }
   .notif-badge { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--danger); color: #fff;
                  font-size: 11px; font-weight: 700; display: grid; place-items: center; border: 2px solid var(--surface); }
-  .topbar .greet { color: #fff; }
-  .topbar-actions > .btn, .topbar .notif-btn { background: rgba(15,25,90,.18); border-color: rgba(255,255,255,.32); color: #fff; box-shadow: none; }
-  .topbar-actions > .btn:hover, .topbar .notif-btn:hover, .topbar .notif-btn[aria-expanded="true"] { background: rgba(15,25,90,.30); color: #fff; }
-  .topbar-actions > .btn svg { color: #fff; }
-  .topbar-actions > .btn.primary { background: #fff; border-color: #fff; color: #3a4fc4; box-shadow: 0 6px 16px rgba(20,30,90,.22); }
-  .topbar-actions > .btn.primary svg { color: #3a4fc4; }
-  .topbar-actions > .btn.primary:hover { background: #eef1ff; }
-  .topbar .notif-badge { box-shadow: 0 0 0 2px #4f68e8; }
+  [data-hero="forte"] .topbar .greet { color: #fff; }
+  [data-hero="forte"] .topbar-actions > .btn, [data-hero="forte"] .topbar .notif-btn { background: rgba(15,25,90,.18); border-color: rgba(255,255,255,.32); color: #fff; box-shadow: none; }
+  [data-hero="forte"] .topbar-actions > .btn:hover, [data-hero="forte"] .topbar .notif-btn:hover, [data-hero="forte"] .topbar .notif-btn[aria-expanded="true"] { background: rgba(15,25,90,.30); color: #fff; }
+  [data-hero="forte"] .topbar-actions > .btn svg { color: #fff; }
+  [data-hero="forte"] .topbar-actions > .btn.primary { background: #fff; border-color: #fff; color: #3a4fc4; box-shadow: 0 6px 16px rgba(20,30,90,.22); }
+  [data-hero="forte"] .topbar-actions > .btn.primary svg { color: #3a4fc4; }
+  [data-hero="forte"] .topbar-actions > .btn.primary:hover { background: #eef1ff; }
+  [data-hero="forte"] .topbar .notif-badge { box-shadow: 0 0 0 2px #4f68e8; }
   .topbar .notif-pop { color: var(--text); }
   .notif-pop { position: absolute; right: 0; top: calc(100% + 10px); z-index: 15; width: 330px; max-width: calc(100vw - 32px); background: var(--surface);
                border-radius: var(--radius); box-shadow: var(--shadow-lg); border: 1px solid var(--border); overflow: hidden; }
