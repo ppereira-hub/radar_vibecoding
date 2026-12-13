@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Feedback Radar</title>
+<title>RadarReviews</title>
 
 <!-- Fonte Inter (Google Fonts). Se não carregar, o browser usa a fonte do sistema (system-ui). -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1074,7 +1074,7 @@ const ICON = {
   ext: ic('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>')
 };
 // Logótipo com texto escuro (para os ecrãs de entrada, que têm fundo branco)
-const logoDark = () => `<div class="brand">${ICON.logo.replace('#fff', 'currentColor').replace('#fff', 'currentColor')}<span class="brand-name">Feedback Radar</span></div>`;
+const logoDark = () => `<div class="brand">${ICON.logo.replace('#fff', 'currentColor').replace('#fff', 'currentColor')}<span class="brand-name">RadarReviews</span></div>`;
 
 
 /* =====================================================================
@@ -1131,7 +1131,7 @@ function renderAuth() {
 function renderSetup() {
   return `<div class="auth"><div class="auth-card">
     ${logoDark()}
-    <h1>Bem-vindo ao Feedback Radar</h1>
+    <h1>Bem-vindo ao RadarReviews</h1>
     <p class="sub">Como se chama a tua equipa ou empresa? Os dados ficam separados por equipa.</p>
     <form data-submit="create-team" novalidate>
       <label class="field" style="margin:0"><span>Nome da equipa ou empresa</span>
@@ -1153,7 +1153,7 @@ function renderShell(content) {
   return `<div class="shell">
     <aside class="sidebar">
       <div class="brand-row">
-        <div class="brand">${ICON.logo.replace('#fff', 'currentColor').replace('#fff', 'currentColor')}<div><div class="brand-name">Feedback Radar</div><div class="team">${esc(db.team.name)}</div></div></div>
+        <div class="brand">${ICON.logo.replace('#fff', 'currentColor').replace('#fff', 'currentColor')}<div><div class="brand-name">RadarReviews</div><div class="team">${esc(db.team.name)}</div></div></div>
         ${notifBell()}
       </div>
       <nav class="nav">
@@ -1505,7 +1505,7 @@ function withSummaryPeriod(fn) { const keep = ui.period; ui.period = SUMMARY_PER
 
 async function requestSummary() {
   if (location.protocol === 'file:') {
-    ui.summary = { status: 'error', error: 'Esta função só está disponível no site do Feedback Radar. Abre-o a partir do link publicado.' };
+    ui.summary = { status: 'error', error: 'Esta função só está disponível no site do RadarReviews. Abre-o a partir do link publicado.' };
     render(); return;
   }
   const period = SUMMARY_PERIOD;
@@ -1605,7 +1605,7 @@ function summaryPlainText() {
   const cached = db.aiSummaries && db.aiSummaries[SUMMARY_PERIOD];
   if (!cached) return '';
   const watch = summaryWatch(cached);
-  return `Resumo semanal do Feedback Radar (${isoToDmy(daysAgoIso(7))} a ${isoToDmy(daysAgoIso(0))})\n\n${cached.summary}` +
+  return `Resumo semanal do RadarReviews (${isoToDmy(daysAgoIso(7))} a ${isoToDmy(daysAgoIso(0))})\n\n${cached.summary}` +
     (watch.length ? `\n\nA vigiar:\n` + watch.map((w, i) => `${i + 1}. ${w.p.title} (${w.p.status}): ${w.reason}`).join('\n') : '') +
     `\n\nGerado com IA. Confirma nos comentários originais.`;
 }
@@ -1999,7 +1999,7 @@ function renderAutoPanel(src, sch, targetChanged) {
 
 // Pede à Edge Function e devolve o JSON, com mensagens de erro em português
 async function slackFetch(query) {
-  if (location.protocol === 'file:') throw new Error('Esta função só está disponível no site do Feedback Radar. Abre-o a partir do link publicado.');
+  if (location.protocol === 'file:') throw new Error('Esta função só está disponível no site do RadarReviews. Abre-o a partir do link publicado.');
   let res;
   try { res = await fetch('/api/slack' + query); }
   catch (e) { throw new Error('Sem ligação ao servidor. Verifica a internet e tenta outra vez.'); }
@@ -2260,7 +2260,7 @@ async function sheetsFetch(link) {
   let text, title = '';
   if (location.protocol === 'file:') {
     try { const r = await fetch(url); if (!r.ok) throw new Error(); text = await r.text(); }
-    catch (e) { throw new Error('Esta função só está disponível no site do Feedback Radar. Abre-o a partir do link publicado.'); }
+    catch (e) { throw new Error('Esta função só está disponível no site do RadarReviews. Abre-o a partir do link publicado.'); }
   } else {
     let res;
     try { res = await fetch('/api/sheets?url=' + encodeURIComponent(url)); }
@@ -2545,7 +2545,7 @@ function renderAiSuggestions(list) {
 const AI_BATCH = 15;
 async function requestAiSuggestions() {
   if (location.protocol === 'file:') {
-    ui.ai = { status: 'error', groups: [], error: 'Esta função só está disponível no site do Feedback Radar. Abre-o a partir do link publicado.' };
+    ui.ai = { status: 'error', groups: [], error: 'Esta função só está disponível no site do RadarReviews. Abre-o a partir do link publicado.' };
     render(); return;
   }
   const all = unassigned().map(r => ({ id: r.id, text: r.text, channel: r.channel }));
