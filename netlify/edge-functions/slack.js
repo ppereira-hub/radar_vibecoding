@@ -51,7 +51,7 @@ function explain(e) {
     case 'ratelimited':
       return 'O Slack pediu para esperar um pouco. Tenta outra vez daqui a um minuto.';
     default:
-      return `O Slack devolveu um erro (${e.slack || e.message}).`;
+      return `Não foi possível ler o Slack agora. Tenta outra vez daqui a pouco. (Detalhe técnico: ${e.slack || e.message})`;
   }
 }
 

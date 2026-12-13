@@ -260,7 +260,7 @@ export default async (request) => {
       res.status === 403 ? 'A API key do Gemini não tem permissão para usar este modelo. Confirma a key no Google AI Studio.' :
       res.status === 429 ? 'O Gemini recusou o pedido por excesso de uso. Espera um minuto e tenta outra vez.' :
       res.status === 404 ? 'Nenhum modelo Gemini Flash está disponível para esta key. Confirma a key no Google AI Studio.' :
-      `O Gemini devolveu o erro ${res.status} (${model}): ${googleMessage(detail)}`;
+      `A IA não conseguiu responder agora. Tenta outra vez daqui a pouco. (Detalhe técnico: erro ${res.status} do Gemini, ${googleMessage(detail)})`;
     return reply(502, { error: msg });
   }
 
