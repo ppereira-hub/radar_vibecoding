@@ -304,8 +304,9 @@
   /* Cartões de números (como "Patients 1,247"): rótulo, número grande, variação a cor e ícone num quadrado suave */
   .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 30px; }
   .stat { position: relative; display: flex; flex-direction: column; min-height: 132px; padding: 22px 22px 20px; border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
-  .stat-label { font-weight: 500; color: var(--muted); padding-right: 52px; }
-  .stat-num { font-size: 32px; font-weight: 600; letter-spacing: -.02em; line-height: 1; margin: 12px 0 10px; }
+  /* Número primeiro, título por baixo (pedido de 13/12) */
+  .stat-num { font-size: 32px; font-weight: 600; letter-spacing: -.02em; line-height: 1; margin: 6px 0 8px; padding-right: 52px; }
+  .stat-label { font-weight: 500; color: var(--text-2); padding-right: 52px; margin-bottom: 10px; }
   .stat-icon { position: absolute; top: 18px; right: 18px; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; }
   .stat-icon svg { width: 22px; height: 22px; }
   .stat:nth-child(4n+1) .stat-icon { background: var(--tint-blue); color: var(--tint-blue-ink); }
@@ -696,8 +697,8 @@ function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace
 // por baixo, o rótulo e a linha de detalhe.
 function statCard(icon, num, label, sub) {
   return `<div class="stat">
-    <div class="stat-label">${label}</div>
     <div class="stat-num">${num}</div>
+    <div class="stat-label">${label}</div>
     <div class="stat-sub">${sub}</div>
     <div class="stat-icon" aria-hidden="true">${icon}</div>
   </div>`;
