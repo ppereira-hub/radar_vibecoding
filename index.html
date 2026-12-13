@@ -616,6 +616,16 @@
     .methods, .grid-2 { grid-template-columns: 1fr; }
     .hide-sm { display: none; }
   }
+  /* Selects (13/12): seta própria com espaço à direita, para o texto e a seta não ficarem cortados em nenhum select.
+     Fica no fim para ganhar às regras de padding e background de cada componente. */
+  select:not([multiple]) {
+    -webkit-appearance: none; appearance: none;
+    background-image: var(--chevron); background-repeat: no-repeat; background-position: right 12px center; background-size: 14px 14px;
+    padding-right: 36px !important; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; max-width: 100%;
+  }
+  :root { --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23636a7f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+  [data-theme="dark"] { --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9b1cc' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+  select option { color: var(--text); background: var(--surface); }
 </style>
 </head>
 
