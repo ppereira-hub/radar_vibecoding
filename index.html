@@ -480,6 +480,8 @@
   .search-pill:focus-within { border-color: var(--accent); }
   tr.clickable:hover td { background: var(--hover); }
   .p-title { font-weight: 500; }
+  /* Textos longos sem espaços (ex.: um link colado) partem a linha em vez de alargar a página (QA 13/12) */
+  .p-title, .cell-text, .evidence p, .report-item > div, .result-btn, .notif-body, .sub { overflow-wrap: anywhere; }
   .p-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
   .unknown { color: var(--muted); font-style: italic; }
 
@@ -726,6 +728,8 @@
     .demo-badge { display: flex; order: 10; flex-basis: 100%; margin: 0; }
     .main { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
     #toast-root { bottom: calc(84px + env(safe-area-inset-bottom)); width: calc(100% - 32px); }
+    /* A barra de comentários selecionados fica acima da barra inferior (QA 13/12) */
+    .action-bar { bottom: calc(84px + env(safe-area-inset-bottom)); }
     .toast { max-width: 100%; }
 
     /* Problemas: cada linha passa a cartão (título e estado em cima, ecrã e comentários por baixo) */
@@ -3418,7 +3422,12 @@ const changes = {
     if (!/\.csv$/i.test(file.name)) { ui.importError = 'Só aceitamos ficheiros CSV'; render(); return; }  // passo 34
     const reader = new FileReader();
     reader.onload = () => {
-      const rows = parseCSV(reader.result);
+      // O Excel em Windows guarda o CSV em ANSI (Windows-1252), não em UTF-8.
+      // Lemos como UTF-8 e, se não for UTF-8 válido, lemos de novo como Windows-1252 para os acentos ficarem certos (QA 13/12).
+      let text;
+      try { text = new TextDecoder('utf-8', { fatal: true }).decode(reader.result); }
+      catch (e) { text = new TextDecoder('windows-1252').decode(reader.result); }
+      const rows = parseCSV(text);
       // As 4 primeiras colunas têm de ser as do modelo; colunas a mais (ex.: as do Exportar CSV) são ignoradas
       const header = (rows[0] || []).slice(0, 4).map(h => h.trim().toLowerCase()).join(',');
       if (header !== 'texto,canal,data,link') {                                     // passos 35–36
@@ -3429,7 +3438,7 @@ const changes = {
       startReview(rows.slice(1).map(r => ({ text: (r[0] || '').trim(), channel: (r[1] || '').trim(), date: (r[2] || '').trim(), link: (r[3] || '').trim() })));
     };
     reader.onerror = () => { ui.importError = 'Não foi possível ler o ficheiro'; render(); };
-    reader.readAsText(file, 'UTF-8');
+    reader.readAsArrayBuffer(file);
   },
   // Revisão (passos 45–46): depois de cada correção, validamos de novo
   'review-check'(el) { ui.review.rows.find(r => r.id === el.dataset.id).selected = el.checked; ui.review.msg = ''; validateRows(false); render(); },
