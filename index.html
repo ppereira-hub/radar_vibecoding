@@ -464,6 +464,7 @@
   a:hover { text-decoration: underline; }
 
   /* Chips de avisos/erros na revisão */
+  .chip.new { background: var(--tint-blue); color: var(--tint-blue-ink); font-weight: 500; }
   .chip { display: inline-block; font-size: 12px; padding: 3px 10px; border-radius: 999px; margin: 2px 4px 2px 0; }
   .chip.error { background: var(--danger-soft); color: var(--danger); }
   .chip.warn { background: var(--warn-soft); color: var(--warn); }
@@ -1689,10 +1690,19 @@ function renderSlackImport() {
 // targetChanged = o canal/folha escolhido acima é diferente do que está guardado na regra.
 function renderAutoPanel(src, sch, targetChanged) {
   const A = AUTO_SRC[src], s = A.state();
+  // Novo (13/12): o painel só aparece depois de escolher o canal (ou de ler a folha).
+  // Sem edição em curso, serve para criar uma leitura NOVA. Se o canal/folha já tiver leitura, avisa e oferece "Editar".
+  if (!sch) {
+    if (!A.chosen()) return '';
+    const ex = A.existing();
+    if (ex) return `<div class="expander" id="auto-${src}"><div class="expander-head" style="cursor:default">
+        <span><b>Ler automaticamente</b><span class="muted small">${esc(A.listLabel(ex))} já tem uma leitura programada (${timesLabel(ex)}).</span></span>
+        <button class="btn link" data-action="sched-edit" data-src="${src}" data-id="${ex.id}">Editar</button></div></div>`;
+  }
   const head = `<button class="expander-head" data-action="auto-toggle" data-src="${src}" aria-expanded="${s.expanded}">
       <span><b>Ler automaticamente</b>
-        <span class="muted small">${sch ? `${esc(A.targetLabel(sch))} · ${timesLabel(sch)}` : 'Desligado. Para já, só lês quando carregas em Pré-visualizar.'}</span></span>
-      <span class="row" style="gap:10px">${sch ? (sch.paused ? '<span class="chip neutral">Em pausa</span>' : '<span class="chip on">Ligado</span>') : ''}
+        <span class="muted small">${sch ? `A editar: ${esc(A.targetLabel(sch))} · ${timesLabel(sch)}` : 'Configura uma nova leitura programada. Sem isto, só lês quando carregas em Pré-visualizar.'}</span></span>
+      <span class="row" style="gap:10px">${sch ? (sch.paused ? '<span class="chip neutral">Em pausa</span>' : '<span class="chip on">Ligado</span>') : '<span class="chip new">Novo</span>'}
         <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
     </button>`;
   if (!s.expanded) return `<div class="expander" id="auto-${src}">${head}</div>`;
@@ -1721,7 +1731,8 @@ function renderAutoPanel(src, sch, targetChanged) {
       <div class="row">
         ${sch
           ? `<button class="btn primary" data-action="auto-save" data-src="${src}" ${changed ? '' : 'disabled'}>Guardar alterações</button>
-             <button class="btn link" data-action="auto-stop" data-src="${src}" data-id="${sch.id}">Desligar</button>`
+             <button class="btn link" data-action="auto-stop" data-src="${src}" data-id="${sch.id}">Desligar</button>
+             <button class="btn link" data-action="auto-cancel-edit" data-src="${src}">Cancelar</button>`
           : `<button class="btn primary" data-action="auto-save" data-src="${src}" ${s.reading ? 'disabled' : ''}>Ligar e ler agora</button>`}
       </div>
     </div>
@@ -1830,7 +1841,8 @@ async function loadSlackChannels() {
     const data = await slackFetch('');
     s.channels = data.channels || [];
     const first = schedList('slack').find(x => s.channels.some(c => c.id === x.channelId));
-    if (!s.channels.some(c => c.id === s.channel)) s.channel = s.adding ? freeChannel() : s.channels.length === 1 ? s.channels[0].id : first ? first.channelId : '';
+    // Por defeito: "Escolhe o canal" (só vem preenchido quando se está a editar uma leitura)
+    if (!s.channels.some(c => c.id === s.channel)) s.channel = s.editId ? (schedById('slack', s.editId) || {}).channelId || '' : '';
     s.status = 'ready';
   } catch (e) {
     s.status = 'error'; s.error = e.message;
@@ -1843,7 +1855,11 @@ const AUTO_SRC = {
   slack: {
     state: () => ui.slack, dbKey: 'slackSchedules', of: 'do Slack', run: runSlackSchedule,
     // Agendamento do canal escolhido no formulário (ou null)
-    current: () => schedList('slack').find(x => x.channelId === ui.slack.channel) || null,
+    // Leitura em edição (só quando se carregou em "Editar" na lista). No formulário normal o painel serve para criar uma nova.
+    current: () => ui.slack.editId ? schedById('slack', ui.slack.editId) : null,
+    // Leitura que já existe para o canal escolhido (para avisar em vez de criar outra)
+    existing: () => schedList('slack').find(x => x.channelId === ui.slack.channel) || null,
+    chosen: () => !!ui.slack.channel,
     name: 'Slack', icon: ICON.hash, listLabel: sch => '#' + sch.channelName,
     runLabel: 'Ler mensagens novas agora',
     intro: 'O Radar vai buscar sozinho as mensagens novas do canal escolhido acima, quando o abres, e mostra-tas para reveres antes de guardar. Com o Radar fechado, nada é lido.',
@@ -1859,7 +1875,9 @@ const AUTO_SRC = {
   },
   sheets: {
     state: () => ui.sheets, dbKey: 'sheetsSchedules', of: 'do Google Sheets', run: runSheetsSchedule,
-    current: () => ui.sheets.status === 'ready' ? schedList('sheets').find(x => x.url === ui.sheets.loadedUrl) || null : null,
+    current: () => ui.sheets.editId ? schedById('sheets', ui.sheets.editId) : null,
+    existing: () => ui.sheets.status === 'ready' ? schedList('sheets').find(x => x.url === ui.sheets.loadedUrl) || null : null,
+    chosen: () => ui.sheets.status === 'ready',
     name: 'Google Sheets', icon: ICON.sheet, listLabel: sch => sch.title || `Folha do Google Sheets (coluna «${sch.textCol}»)`,
     runLabel: 'Ler respostas novas agora',
     intro: 'O Radar vai buscar sozinho as linhas novas da folha, quando o abres, e mostra-tas para reveres antes de guardar. Só entram as linhas acrescentadas depois da última leitura guardada. Com o Radar fechado, nada é lido.',
@@ -1877,11 +1895,21 @@ const AUTO_SRC = {
   }
 };
 
+// Depois de guardar ou cancelar uma leitura programada, o formulário volta ao início (13/12)
+function resetAutoForm(src) {
+  const st = AUTO_SRC[src].state();
+  st.editId = null; st.expanded = false; st.draft = { period: 'day', times: 1 };
+  if (src === 'slack') st.channel = '';
+  else Object.assign(st, { url: '', loadedUrl: '', status: 'idle', headers: [], rows: [], textCol: '', dateCol: '', title: '' });
+}
+
 // Corre as leituras agendadas em atraso, uma de cada vez (só uma pode abrir o ecrã de revisão)
 function removeSchedule(src, id) {
   const A = AUTO_SRC[src];
   schedList(src); db[A.dbKey] = db[A.dbKey].filter(x => x.id !== id);
-  A.state().draft = { period: 'day', times: 1 }; saveDb();
+  const s = A.state(); s.draft = { period: 'day', times: 1 };
+  if (s.editId === id) { s.editId = null; s.expanded = false; if (src === 'slack') s.channel = ''; }
+  saveDb();
 }
 
 // Corre as que estão em atraso, uma de cada vez. Quando uma abre a revisão, as outras esperam até guardares.
@@ -2050,6 +2078,8 @@ async function loadSheet() {
   try {
     const t = await sheetsFetch(g.url);
     g.headers = t.headers; g.rows = t.rows; g.loadedUrl = g.url; g.title = t.title; g.status = 'ready';
+    const ed = g.editId && schedById('sheets', g.editId);
+    if (ed && ed.url !== g.url) { g.editId = null; g.expanded = false; }
     const sch = schedList('sheets').find(x => x.url === g.url);
     if (sch && t.headers.includes(sch.textCol)) {
       // Folha com leitura automática: repõe as colunas e o canal guardados
@@ -2592,6 +2622,7 @@ const actions = {
   'go'(el) {
     ui.view = el.dataset.view;
     ui.openProblemId = null; ui.summaryOpen = false; ui.groupMode = null; ui.importError = ''; ui.csvError = false;
+    [ui.slack, ui.sheets].forEach(st => { if (st.editId) { st.editId = null; st.expanded = false; if (st === ui.slack) st.channel = ''; } });
     render();
     window.scrollTo(0, 0);
   },
@@ -2655,7 +2686,7 @@ const actions = {
     const src = el.dataset.src, s = AUTO_SRC[src].state(), sch = schedById(src, el.dataset.id);
     if (!sch) return;
     ui.importTab = src; ui.importError = ''; ui.csvError = false;
-    s.expanded = true; s.draft = { period: sch.period, times: sch.times };
+    s.expanded = true; s.draft = { period: sch.period, times: sch.times }; s.editId = sch.id;
     ui.scrollTo = 'auto-' + src;
     if (src === 'slack') {
       s.channel = sch.channelId; s.adding = false;
@@ -2670,9 +2701,9 @@ const actions = {
   'sched-add'(el) {
     const src = el.dataset.src, s = AUTO_SRC[src].state();
     ui.importTab = src; ui.importError = ''; ui.csvError = false;
-    s.expanded = true; s.draft = { period: 'day', times: 1 };
+    s.expanded = true; s.draft = { period: 'day', times: 1 }; s.editId = null;
     if (src === 'slack') {
-      s.channel = freeChannel(); s.adding = true;
+      s.channel = ''; s.adding = true;
       ui.scrollTo = 'slack-channel';
       if (s.status === 'idle') loadSlackChannels(); else render();
     } else {
@@ -2708,6 +2739,8 @@ const actions = {
     if (s.expanded) { const sch = A.current(); s.draft = sch ? { period: sch.period, times: sch.times } : { period: 'day', times: 1 }; }
     render();
   },
+  // Sair da edição: o formulário volta ao estado normal (canal por escolher, folha por indicar, painel fechado)
+  'auto-cancel-edit'(el) { resetAutoForm(el.dataset.src); ui.importError = ''; render(); },
   'auto-period'(el) {
     const d = AUTO_SRC[el.dataset.src].state().draft;
     d.period = el.dataset.period;
@@ -2723,6 +2756,7 @@ const actions = {
     if (old) { sch = Object.assign(old, target, { period: d.period, times: d.times }); }
     else { sch = { id: uid(), ...target, period: d.period, times: d.times, paused: false }; schedList(src); db[A.dbKey].push(sch); }
     saveDb(); ui.importError = ''; A.state().adding = false;
+    resetAutoForm(src);
     toast(`Leitura automática ${old ? 'atualizada' : 'ligada'} para ${A.listLabel(sch)}: ${timesLabel(sch)}`);
     if (old) render(); else A.run(sch, false);   // ao ligar, faz já a primeira leitura
   },
@@ -2976,9 +3010,11 @@ const actions = {
 const changes = {
   'slack-channel'(el) {
     const s = ui.slack; s.channel = el.value; ui.importError = '';
-    const sch = AUTO_SRC.slack.current();   // cada canal tem a sua leitura: o painel mostra a deste
-    if (sch) s.draft = { period: sch.period, times: sch.times }; else if (s.adding || !s.draft) s.draft = { period: 'day', times: 1 };
-    if (s.expanded) render();
+    // Trocar de canal sai da edição: o painel passa a servir para uma leitura nova (ou avisa se o canal já tiver uma)
+    const ed = s.editId && schedById('slack', s.editId);
+    if (ed && ed.channelId !== s.channel) { s.editId = null; s.expanded = false; }
+    if (!s.editId) s.draft = { period: 'day', times: 1 };
+    render();
   },
   'slack-days'(el) { ui.slack.days = el.value; },
   'sheets-url'(el) { ui.sheets.url = el.value.trim(); },
