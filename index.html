@@ -3144,8 +3144,25 @@ function loadDemo() {
   db.problems = [p1, p2, p3, p4, p5];
   db.reports = raw.map(([text, channel, days, p]) => ({ id: uid(), text, channel, date: days === null ? null : daysAgoIso(days), link: '', problemId: p ? p.id : null, importedAt: now }));
   db.demo = true;
-  // Exemplo para o sino (fictício): uma importação concluída, por ler
-  db.notifications = [{ id: uid(), type: 'import', title: 'Importação concluída', text: `${plural(db.reports.filter(r => !r.problemId).length, 'comentário guardado', 'comentários guardados')}, por agrupar.`, at: now, read: false }];
+  // Exemplos para o sino (fictícios), coerentes com os dados acima: 3 por ler e 1 já lida
+  const hoursAgo = h => new Date(Date.now() - h * 3600000).toISOString();
+  const toGroup = db.reports.filter(r => !r.problemId).length;
+  db.notifications = [
+    { id: uid(), type: 'summary', title: 'O resumo semanal está pronto', text: 'Últimos 7 dias, gerado com IA.', at: hoursAgo(0.5), read: false },
+    { id: uid(), type: 'fail', title: 'A leitura do Slack #suporte-clientes falhou', text: 'O bot do Radar já não está no canal. Volta a adicioná-lo no Slack e tenta outra vez.', at: hoursAgo(3), read: false },
+    { id: uid(), type: 'import', title: 'Importação concluída do Google Sheets', text: `${plural(toGroup, 'comentário guardado', 'comentários guardados')}, por agrupar.`, at: hoursAgo(26), read: false },
+    { id: uid(), type: 'import', title: 'Importação concluída do Slack #suporte-clientes', text: '4 comentários guardados, já agrupados.', at: hoursAgo(24 * 5), read: true }
+  ];
+  // Resumo semanal de exemplo (o da notificação acima), para abrir sem chamar a IA
+  db.aiSummaries = { [SUMMARY_PERIOD]: {
+    summary: 'A semana foi dominada pela dúvida sobre se a fatura foi emitida: 4 comentários em 4 canais (Email, Slack, Zendesk e Inquérito), incluindo um cliente que emitiu a mesma fatura duas vezes. Surgiu um problema novo, o login pedido muitas vezes no tablet, com 3 comentários em 5 dias e ainda sem ecrã associado. A devolução de vendas voltou a aparecer no Zendesk. Há 3 comentários por agrupar, um deles sobre talões mais pequenos.',
+    watch: [
+      { problemId: p1.id, reason: 'É o problema com mais comentários e já levou a faturas duplicadas.' },
+      { problemId: p5.id, reason: 'Novo e a crescer: 3 comentários nos últimos 5 dias, o último de hoje.' },
+      { problemId: p2.id, reason: 'Continua por analisar e volta a aparecer no suporte.' }
+    ],
+    createdAt: hoursAgo(0.5) } };
+  db.aiSummaries[SUMMARY_PERIOD].signature = summarySignature();
   saveDb();
 }
 
