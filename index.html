@@ -927,7 +927,7 @@ function renderShell(content) {
       <nav class="nav">
         ${navItem('dashboard', 'Dashboard', ICON.home, ui.view === 'dashboard')}
         ${navItem('problemas', 'Problemas', ICON.list, ui.view === 'problemas')}
-        ${navItem('agrupar', 'Por agrupar', ICON.inbox, ui.view === 'agrupar', toGroup ? `<span class="nav-count" aria-label="${plural(toGroup, 'comentário', 'comentários')} por agrupar">${toGroup > 99 ? '99+' : toGroup}</span>` : '')}
+        ${navItem('agrupar', 'Comentários', ICON.message, ui.view === 'agrupar', toGroup ? `<span class="nav-count" aria-label="${plural(toGroup, 'comentário', 'comentários')} por agrupar">${toGroup > 99 ? '99+' : toGroup}</span>` : '')}
         ${navItem('importar', 'Importar', ICON.upload, isImport)}
       </nav>
       ${db.demo ? '<div class="demo-badge hide-sm">A usar dados fictícios</div>' : ''}
@@ -2115,7 +2115,7 @@ function renderGroup() {
 
   // Cabeçalho com "Voltar" (regressa à lista de Problemas) e "Criar problema" (sempre visível)
   const head = `<button class="btn link back" data-action="go" data-view="problemas">← Voltar a Problemas</button>
-    <header class="page-head"><div><h1>Agrupar em problemas</h1>
+    <header class="page-head"><div><h1>Comentários por agrupar</h1>
     <p class="sub">Seleciona comentários sobre o mesmo problema e junta-os a um problema existente ou cria um novo.</p></div>
     <div class="head-actions"><button class="btn primary" data-action="open-create">+ Criar problema</button></div></header>`;
 
@@ -2150,7 +2150,7 @@ function renderGroup() {
   }
 
   return head + renderAiSuggestions(list) + `<div class="card">
-    <label class="list-head"><input type="checkbox" data-change="group-all" ${allSel ? 'checked' : ''}> Comentários por agrupar (${list.length})</label>
+    <label class="list-head"><input type="checkbox" data-change="group-all" ${allSel ? 'checked' : ''}> Selecionar todos (${list.length})</label>
     ${items}</div>` + bar;
 }
 
