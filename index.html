@@ -68,9 +68,9 @@
     --glass-strong: rgba(255,255,255,.9);
     --sidebar-bg: linear-gradient(180deg, rgba(255,255,255,.7) 0%, rgba(255,255,255,.35) 100%);
     --page-bg: linear-gradient(160deg, #e3eafb 0%, #eef2fa 38%, #f6f7fb 100%);
-    --hero-bg: linear-gradient(120deg, #dfe6ff 0%, #eaeefe 45%, #f6f3ff 100%);
-    --hero-line: rgba(79,104,232,.14);
-    --hero-orb: radial-gradient(circle, rgba(79,104,232,.16), rgba(79,104,232,0) 70%);
+    --hero-bg: linear-gradient(120deg, #3a4fc4 0%, #4f68e8 55%, #6352d9 100%);
+    --hero-line: transparent;
+    --hero-orb: radial-gradient(circle, rgba(255,255,255,.22), rgba(255,255,255,0) 70%);
     --warn-bg: #fff6df;  --warn-ink: #6b4e08;
     --border: #edf0f6;
     --line: #e1e6f0;          /* linhas divisórias e contornos */
@@ -115,9 +115,9 @@
     color-scheme: dark;
     --page: #0f1220;
     --page-bg: linear-gradient(160deg, #161b33 0%, #10142a 40%, #0d1020 100%);
-    --hero-bg: linear-gradient(120deg, #26305e 0%, #1e2547 50%, #1a1f33 100%);
-    --hero-line: rgba(154,171,255,.16);
-    --hero-orb: radial-gradient(circle, rgba(154,171,255,.18), rgba(154,171,255,0) 70%);
+    --hero-bg: linear-gradient(120deg, #2c3a96 0%, #3a4fc4 55%, #4a3fae 100%);
+    --hero-line: rgba(154,171,255,.25);
+    --hero-orb: radial-gradient(circle, rgba(255,255,255,.14), rgba(255,255,255,0) 70%);
     --bg: #161a2b;
     --surface: #1a1f33;
     --panel: #141829;
@@ -232,20 +232,17 @@
   .side-out { border: none; background: none; color: var(--muted); cursor: pointer; padding: 6px; border-radius: 10px; display: grid; place-items: center; }
   .side-out:hover { background: var(--surface); color: var(--text); }
   .side-out svg { width: 18px; height: 18px; }
-  /* Mini hero no topo: saudação grande + linha de contexto à esquerda; sino, Resumo semanal e Importar feedback à direita */
+  /* Mini hero no topo: cartão azul com a saudação a branco à esquerda; sino, Resumo semanal e Importar feedback à direita */
   .topbar { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap;
             margin-bottom: 26px; padding: 24px 28px; border-radius: var(--radius); background: var(--hero-bg); border: 1px solid var(--hero-line);
-            box-shadow: var(--shadow); }
+            color: #fff; box-shadow: 0 14px 34px rgba(58,79,196,.30); }
   .hero-orbs { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; z-index: 0; }
   .hero-orbs::before, .hero-orbs::after { content: ""; position: absolute; border-radius: 50%; background: var(--hero-orb); }
   .hero-orbs::before { width: 240px; height: 240px; right: 22%; top: -150px; }
   .hero-orbs::after { width: 160px; height: 160px; right: -50px; bottom: -90px; }
   .topbar > :not(.hero-orbs) { position: relative; z-index: 1; }
   .topbar-actions { z-index: 5 !important; }
-  .hero-text { min-width: 0; }
   .greet { font-size: 26px; font-weight: 700; margin: 0; letter-spacing: -.02em; line-height: 1.2; }
-  .hero-sub { margin: 6px 0 0; color: var(--text-2); font-size: 14px; }
-  .hero-sub b { color: var(--text); font-weight: 600; }
   .topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
   .ai-btn svg { color: var(--accent); }
   /* Sino de notificações e painel */
@@ -256,6 +253,15 @@
   .notif-btn svg { width: 20px; height: 20px; }
   .notif-badge { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--danger); color: #fff;
                  font-size: 11px; font-weight: 700; display: grid; place-items: center; border: 2px solid var(--surface); }
+  .topbar .greet { color: #fff; }
+  .topbar-actions > .btn, .topbar .notif-btn { background: rgba(15,25,90,.18); border-color: rgba(255,255,255,.32); color: #fff; box-shadow: none; }
+  .topbar-actions > .btn:hover, .topbar .notif-btn:hover, .topbar .notif-btn[aria-expanded="true"] { background: rgba(15,25,90,.30); color: #fff; }
+  .topbar-actions > .btn svg { color: #fff; }
+  .topbar-actions > .btn.primary { background: #fff; border-color: #fff; color: #3a4fc4; box-shadow: 0 6px 16px rgba(20,30,90,.22); }
+  .topbar-actions > .btn.primary svg { color: #3a4fc4; }
+  .topbar-actions > .btn.primary:hover { background: #eef1ff; }
+  .topbar .notif-badge { box-shadow: 0 0 0 2px #4f68e8; }
+  .topbar .notif-pop { color: var(--text); }
   .notif-pop { position: absolute; right: 0; top: calc(100% + 10px); z-index: 15; width: 330px; max-width: calc(100vw - 32px); background: var(--surface);
                border-radius: var(--radius); box-shadow: var(--shadow-lg); border: 1px solid var(--border); overflow: hidden; }
   .notif-head { padding: 14px 16px 10px; font-weight: 600; }
@@ -877,10 +883,7 @@ function renderShell(content) {
     <main class="main">
       <div class="topbar">
         <div class="hero-orbs" aria-hidden="true"></div>
-        <div class="hero-text">
-          <p class="greet">${greeting()}${who ? `, ${esc(who)}` : ''} 👋</p>
-          <p class="hero-sub">${heroContext()}</p>
-        </div>
+        <p class="greet">${greeting()}${who ? `, ${esc(who)}` : ''} 👋</p>
         <div class="topbar-actions">${notifBell()}${topActions()}</div>
       </div>
       ${content}
@@ -931,17 +934,6 @@ function topActions() {
 function emailParts() { return String(session.email || '').split('@')[0].split(/[._+\-\d]+/).filter(w => w.length > 1); }
 function userName() { const w = emailParts()[0]; return w ? w[0].toUpperCase() + w.slice(1) : ''; }
 function initials() { const w = emailParts(); return w.length ? (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase() : '?'; }
-function heroContext() {
-  const open = unassigned().length;
-  const week = db.reports.filter(r => r.date && r.date >= daysAgoIso(6)).length;
-  const n = (v, one, many) => `<b>${v} ${v === 1 ? one : many}</b>`;
-  if (!db.reports.length) return 'Ainda não há feedback. Começa por importar comentários dos teus clientes.';
-  const parts = [];
-  if (open) parts.push(`${n(open, 'comentário', 'comentários')} por agrupar`);
-  if (week) parts.push(`${n(week, 'comentário novo', 'comentários novos')} nos últimos 7 dias`);
-  if (!parts.length) return 'Está tudo agrupado e não há comentários novos nos últimos 7 dias.';
-  return 'Tens ' + parts.join(' e ') + '.';
-}
 function greeting() { const h = new Date().getHours(); return h >= 6 && h < 12 ? 'Bom dia' : h >= 12 && h < 20 ? 'Boa tarde' : 'Boa noite'; }
 
 // Escolhe o conteúdo da área principal
