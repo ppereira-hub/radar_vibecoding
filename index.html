@@ -279,9 +279,21 @@
   .topbar-actions > .btn.primary:hover { background: #eef1ff; }
   .notif-pop { position: absolute; right: 0; top: calc(100% + 10px); z-index: 15; width: 330px; max-width: calc(100vw - 32px); background: var(--surface);
                border-radius: var(--radius); box-shadow: var(--shadow-lg); border: 1px solid var(--border); overflow: hidden; }
-  .notif-head { padding: 14px 16px 10px; font-weight: 600; }
-  .notif-item { display: flex; gap: 12px; padding: 12px 16px 16px; border-top: 1px solid var(--border); }
+  .notif-head { padding: 14px 16px 10px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .notif-list { max-height: 380px; overflow-y: auto; }
+  .notif-item { display: flex; gap: 12px; padding: 12px 16px; border: 0; border-top: 1px solid var(--border); width: 100%; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; align-items: flex-start; }
+  .notif-item:hover, .notif-item:focus-visible { background: var(--hover); outline: none; }
+  .notif-item.unread { background: var(--accent-soft); }
+  .notif-item.unread:hover { background: var(--hover); }
+  .notif-body { min-width: 0; flex: 1; display: grid; gap: 2px; }
+  .notif-body b { font-weight: 600; }
+  .notif-item:not(.unread) .notif-body b { font-weight: 500; }
+  .notif-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .notif-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-top: 6px; }
   .notif-icon { flex: none; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: var(--warn-bg); color: var(--warn-ink); }
+  .notif-icon.t-blue { background: var(--tint-blue); color: var(--tint-blue-ink); }
+  .notif-icon.t-coral { background: var(--tint-coral); color: var(--tint-coral-ink); }
+  .notif-item.unread .notif-icon { background: var(--surface); }
   .notif-icon svg { width: 18px; height: 18px; }
   /* Interruptor do modo escuro (barra lateral, acima do utilizador) */
   .theme-switch { display: flex; align-items: center; gap: 12px; width: 100%; margin: auto 0 8px; padding: 10px 14px; border: 0; border-radius: 14px; background: none;
@@ -958,20 +970,47 @@ function themeButton() {
 
 // Ações do mini hero (só no Dashboard): Resumo semanal e Importar feedback. Em Problemas, o Importar feedback fica ao lado do período.
 
-// Notificações (sino na barra lateral, na linha do logo): por agora só o aviso de comentários por agrupar
+// Notificações (13/12): o sino mostra EVENTOS (importação concluída, leitura programada que falhou, resumo semanal pronto),
+// com lido/não lido. O número de comentários por agrupar ficou só no item "Comentários" do menu.
+// Guardadas em db.notifications (as 30 mais recentes): { id, type: 'import'|'fail'|'summary', title, text, at, read }
+const NOTIF_TYPES = {
+  import:  { icon: () => ICON.upload, tint: 'blue',  go: 'agrupar',  cta: 'Agrupar' },
+  fail:    { icon: () => ICON.alert,  tint: 'coral', go: 'importar', cta: 'Ver leituras' },
+  summary: { icon: () => ICON.spark,  tint: 'blue',  go: 'summary',  cta: 'Ver resumo' }
+};
+function notify(type, title, text) {
+  if (!db) return;
+  if (!Array.isArray(db.notifications)) db.notifications = [];
+  db.notifications.unshift({ id: uid(), type, title, text: text || '', at: new Date().toISOString(), read: false });
+  db.notifications = db.notifications.slice(0, 30);
+  saveDb();
+}
+function fmtAgo(iso) {
+  const min = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (min < 1) return 'agora mesmo';
+  if (min < 60) return `há ${min} min`;
+  if (min < 60 * 24) return `há ${Math.round(min / 60)} h`;
+  return fmtDateTime(new Date(iso).getTime() / 1000);
+}
 function notifBell() {
-  const n = unassigned().length;
+  const list = db.notifications || [];
+  const n = list.filter(x => !x.read).length;
+  const items = list.map(x => {
+    const T = NOTIF_TYPES[x.type] || NOTIF_TYPES.import;
+    return `<button class="notif-item ${x.read ? '' : 'unread'}" data-action="notif-open" data-id="${x.id}">
+        <span class="notif-icon t-${T.tint}">${T.icon()}</span>
+        <span class="notif-body"><b>${esc(x.title)}</b>${x.text ? `<span class="muted small">${esc(x.text)}</span>` : ''}
+          <span class="notif-meta">${fmtAgo(x.at)} · ${T.cta}</span></span>
+        ${x.read ? '' : '<span class="notif-dot" aria-label="Não lida"></span>'}
+      </button>`;
+  }).join('');
   const pop = ui.notifOpen ? `<div class="notif-pop" role="dialog" aria-label="Notificações">
-      <div class="notif-head">Notificações</div>
-      ${n ? `<div class="notif-item">
-          <span class="notif-icon">${ICON.alert}</span>
-          <div style="min-width:0;flex:1"><b>${plural(n, 'comentário', 'comentários')} por agrupar</b>
-            <p class="muted small" style="margin:2px 0 10px">Junta-os a problemas para entrarem na lista e nos gráficos.</p>
-            <button class="btn small primary" data-action="notif-go">Agrupar</button></div>
-        </div>` : `<p class="muted" style="margin:6px 16px 16px">Não há notificações. Está tudo agrupado.</p>`}
+      <div class="notif-head">Notificações${n ? `<button class="btn link small" data-action="notif-read-all">Marcar todas como lidas</button>` : ''}</div>
+      ${list.length ? `<div class="notif-list">${items}</div>`
+        : `<p class="muted small" style="margin:4px 16px 16px">Ainda não há notificações. Aparecem aqui as importações concluídas, as leituras programadas que falharem e o resumo semanal.</p>`}
     </div>` : '';
   return `<div class="notif">
-    <button class="notif-btn" data-action="notif-toggle" aria-expanded="${!!ui.notifOpen}" aria-label="Notificações${n ? ` (${n} por agrupar)` : ''}" title="Notificações">
+    <button class="notif-btn" data-action="notif-toggle" aria-expanded="${!!ui.notifOpen}" aria-label="Notificações${n ? ` (${n} por ler)` : ''}" title="Notificações">
       ${ICON.bell}${n ? `<span class="notif-badge">${n > 99 ? '99+' : n}</span>` : ''}</button>${pop}</div>`;
 }
 
@@ -1225,6 +1264,8 @@ async function requestSummary() {
     if (!db.aiSummaries) db.aiSummaries = {};
     db.aiSummaries[period] = { summary: data.summary, watch: data.watch || [], createdAt: new Date().toISOString(), signature: summarySignature() };
     saveDb();
+    notify('summary', 'O resumo semanal está pronto', 'Últimos 7 dias, gerado com IA.');
+    if (ui.summaryOpen) db.notifications[0].read = true;   // já o está a ver: não fica por ler
     if (ui.summary === run) ui.summary = { status: 'idle', error: '' };
   } catch (e) {
     if (ui.summary === run) ui.summary = { status: 'error', period, error: e instanceof TypeError ? 'Sem ligação ao servidor. Verifica a internet e tenta outra vez.' : e.message };
@@ -1757,7 +1798,8 @@ async function runSlackSchedule(sch, auto) {
     });
   } catch (e) {
     readingIds.delete(sch.id);
-    if (auto) toast(`A leitura agendada do Slack #${sch.channelName} falhou: ${e.message}`);
+    if (auto) { toast(`A leitura agendada do Slack #${sch.channelName} falhou: ${e.message}`);
+      notify('fail', `A leitura do Slack #${sch.channelName} falhou`, e.message); }
     else ui.importError = e.message;
     render();
   }
@@ -2045,7 +2087,8 @@ async function runSheetsSchedule(sch, auto) {
     });
   } catch (e) {
     readingIds.delete(sch.id);
-    if (auto) toast(`A leitura agendada de ${AUTO_SRC.sheets.listLabel(sch)} falhou: ${e.message}`);
+    if (auto) { toast(`A leitura agendada de ${AUTO_SRC.sheets.listLabel(sch)} falhou: ${e.message}`);
+      notify('fail', `A leitura de ${AUTO_SRC.sheets.listLabel(sch)} falhou`, e.message); }
     else ui.importError = e.message.charAt(0).toUpperCase() + e.message.slice(1);
     render();
   }
@@ -2555,7 +2598,16 @@ const actions = {
   'clear-filters'() { ui.statusFilter = 'all'; ui.screenFilter = 'all'; ui.problemSearch = ''; render(); },
   // Modo escuro: guarda a escolha no browser (vale para todas as contas neste browser)
   'notif-toggle'() { ui.notifOpen = !ui.notifOpen; render(); },
-  'notif-go'() { ui.notifOpen = false; actions.go({ dataset: { view: 'agrupar' } }); },
+  // Abrir uma notificação marca-a como lida e leva ao sítio certo
+  'notif-open'(el) {
+    const x = (db.notifications || []).find(y => y.id === el.dataset.id);
+    if (!x) return;
+    x.read = true; saveDb(); ui.notifOpen = false;
+    const T = NOTIF_TYPES[x.type] || NOTIF_TYPES.import;
+    if (T.go === 'summary') { actions.go({ dataset: { view: 'dashboard' } }); actions['ai-summary'](); }
+    else actions.go({ dataset: { view: T.go } });
+  },
+  'notif-read-all'() { (db.notifications || []).forEach(x => { x.read = true; }); saveDb(); render(); },
   'toggle-theme'() {
     const next = currentTheme() === 'dark' ? 'light' : 'dark';
     try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
@@ -2726,6 +2778,8 @@ const actions = {
       render(); return;
     }
     ui.saveResult = { saved: fresh.length, excluded: r.rows.length - fresh.length };
+    const from = sch ? ` do Slack #${sch.channelName}` : gs ? ` de ${AUTO_SRC.sheets.listLabel(gs)}` : r.slackMark ? ' do Slack' : r.sheetsMark ? ' do Google Sheets' : '';
+    notify('import', `Importação concluída${from}`, `${plural(fresh.length, 'comentário guardado', 'comentários guardados')}, por agrupar.`);
     ui.review = null; ui.pasteDraft = { text: '', channel: '', date: '' };
     ui.view = 'guardado'; render();
     runSchedules();   // se havia outras leituras programadas à espera, segue para a próxima
@@ -3090,6 +3144,8 @@ function loadDemo() {
   db.problems = [p1, p2, p3, p4, p5];
   db.reports = raw.map(([text, channel, days, p]) => ({ id: uid(), text, channel, date: days === null ? null : daysAgoIso(days), link: '', problemId: p ? p.id : null, importedAt: now }));
   db.demo = true;
+  // Exemplo para o sino (fictício): uma importação concluída, por ler
+  db.notifications = [{ id: uid(), type: 'import', title: 'Importação concluída', text: `${plural(db.reports.filter(r => !r.problemId).length, 'comentário guardado', 'comentários guardados')}, por agrupar.`, at: now, read: false }];
   saveDb();
 }
 
