@@ -3,7 +3,7 @@
 Protótipo funcional para juntar o feedback dos clientes, vindo de vários canais, e organizá-lo em problemas do produto.
 
 - **Site:** https://radar-vibecoding.netlify.app
-- **Código:** um único `index.html` (HTML, CSS e JavaScript, sem frameworks) e três Netlify Edge Functions em `netlify/edge-functions/`.
+- **Código:** um único `index.html` (HTML, CSS e JavaScript, sem frameworks), três Netlify Edge Functions em `netlify/edge-functions/` e um `.gitignore` que mantém as chaves fora do git.
 - **Dados:** guardados no browser (localStorage), separados por email. Não há servidor nem base de dados.
 - **Pitch e motion da app:** [pasta no Google Drive](https://drive.google.com/drive/folders/1EIPMpPtbUljiTLxMqfxlKvu1IOh_7g_n?usp=drive_link) com o pitch e o vídeo em motion do RadarReviews.
 
@@ -45,6 +45,8 @@ Protótipo funcional para juntar o feedback dos clientes, vindo de vários canai
 ## Integrações (Netlify Edge Functions)
 
 São Edge Functions porque as Functions normais do Netlify são cortadas aos 10 segundos. Nenhuma chave está no código: ficam em **Project configuration → Environment variables** no Netlify.
+
+**Segurança das chaves:** as chaves (`GEMINI_API_KEY`, `SLACK_BOT_TOKEN`) ficam só nas variáveis do Netlify, nunca no git. O `.gitignore` deixa de fora ficheiros `.env` e `.env.*` (exceto `.env.example`), `*.pem` e `*.key`, além de ficheiros locais (`.DS_Store`, `.netlify/`, `node_modules/`). Para testar com `netlify dev`, usa um `.env` local: não entra no repositório.
 
 | Endereço | Ficheiro | Para quê | Variável no Netlify |
 |---|---|---|---|
